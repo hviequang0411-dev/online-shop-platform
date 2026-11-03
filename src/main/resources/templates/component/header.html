@@ -3,166 +3,322 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>WinMart Header</title>
+  <title>AuraShop - Nền Tảng Mua Sắm Trực Tuyến Hiện Đại</title>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Flowbite CSS -->
   <link href="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.css" rel="stylesheet" />
+  <!-- Custom Design System -->
+  <link rel="stylesheet" th:href="@{/css/theme.css}" href="/css/theme.css" />
 </head>
 
-<body th:fragment="header" class="font-sans bg-neutral-50 text-neutral-800">
+<body th:fragment="header" class="font-sans bg-slate-50 text-slate-800 antialiased selection:bg-teal-500 selection:text-white">
 <script>
   tailwind.config = {
     theme: {
       extend: {
         colors: {
-          primary: '#10B981',
-          'primary-dark': '#059669',
-          'primary-light': '#34D399',
-          accent: '#F59E0B',
-          'accent-light': '#FCD34D',
-          neutral: {
-            50: '#F9FAFB',
-            100: '#F3F4F6',
-            200: '#E5E7EB',
-            300: '#D1D5DB',
-            400: '#9CA3AF',
-            500: '#6B7280',
-            600: '#4B5563',
-            700: '#374151',
-            800: '#1F2937',
-            900: '#111827'
+          brand: {
+            teal: '#0D9488',
+            emerald: '#059669',
+            ocean: '#0284C7',
+            cyan: '#06B6D4',
+            dark: '#0F172A'
+          },
+          primary: {
+            DEFAULT: '#0D9488',
+            hover: '#0F766E',
+            light: '#2DD4BF',
+            subtle: '#CCFBF1'
+          },
+          ocean: {
+            DEFAULT: '#0284C7',
+            hover: '#0369A1',
+            light: '#38BDF8',
+            subtle: '#E0F2FE'
+          },
+          emerald: {
+            DEFAULT: '#059669',
+            hover: '#047857',
+            light: '#34D399',
+            subtle: '#D1FAE5'
           }
         },
         fontFamily: {
-          'sans': ['Inter', 'sans-serif'],
-          'display': ['Playfair Display', 'serif']
+          sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif']
+        },
+        boxShadow: {
+          'soft': '0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03)',
+          'glow': '0 8px 24px -4px rgba(13, 148, 136, 0.35)',
+          'ocean-glow': '0 8px 24px -4px rgba(2, 132, 199, 0.35)'
         }
       }
     }
   }
 </script>
-<header class="bg-white shadow-sm sticky top-0 z-50">
+
+<!-- Top Announcement Bar (Amazon/Shopee style) -->
+<div class="bg-gradient-to-r from-slate-900 via-teal-950 to-sky-950 text-slate-200 text-xs py-2 border-b border-teal-800/40">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+    <div class="flex items-center space-x-6">
+      <span class="inline-flex items-center gap-1.5 text-teal-300 font-medium">
+        <span class="flex h-2 w-2 relative">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-teal-400"></span>
+        </span>
+        Đại Tiệc Mua Sắm: Miễn phí giao hàng toàn quốc từ 300.000₫
+      </span>
+      <span class="hidden md:inline-block text-slate-400">|</span>
+      <span class="hidden md:inline-flex items-center gap-1 text-slate-300">
+        <svg class="w-3.5 h-3.5 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+        100% Hàng chính hãng
+      </span>
+    </div>
+    <div class="flex items-center space-x-5">
+      <a th:href="@{/customerService/reportForm}" class="hover:text-teal-300 transition-colors flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        Trung tâm trợ giúp
+      </a>
+      <span class="text-slate-600">|</span>
+      <span class="text-slate-300">Hotline: <strong class="text-white font-semibold">1900 8899</strong></span>
+    </div>
+  </div>
+</div>
+
+<!-- Main Sticky Header -->
+<header class="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-50 border-b border-slate-100 transition-all">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <!-- Main Header -->
-    <div class="flex items-center justify-between py-4">
-      <!-- Logo -->
-      <div class="flex items-center gap-8">
-        <a th:if="${session.loggedInUser == null}" class="font-display text-3xl font-bold text-primary">FlowShop</a>
-        <a th:if="${session.loggedInUser != null and session.loggedInUser.role.name()=='CUSTOMER'}" th:href="@{/guest}" class="font-display text-3xl font-bold text-primary">FlowShop</a>
-        <a th:if="${session.loggedInUser != null and session.loggedInUser.role.name()=='STAFF'}" th:href="@{/staff/staff-dashboard}" class="font-display text-3xl font-bold text-primary">FlowShop</a>
+    <div class="flex items-center justify-between py-3.5 gap-4 lg:gap-8">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center">
+        <a th:if="${session.loggedInUser == null}" th:href="@{/guest}" class="group flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-sky-600 flex items-center justify-center text-white shadow-md shadow-teal-600/20 group-hover:scale-105 transition-transform duration-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+          </div>
+          <div>
+            <span class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 bg-clip-text text-transparent">AuraShop</span>
+            <span class="hidden sm:block text-[10px] uppercase font-bold tracking-widest text-slate-400 -mt-1">Smart Commerce</span>
+          </div>
+        </a>
+
+        <a th:if="${session.loggedInUser != null and session.loggedInUser.role.name()=='CUSTOMER'}" th:href="@{/guest}" class="group flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-sky-600 flex items-center justify-center text-white shadow-md shadow-teal-600/20 group-hover:scale-105 transition-transform duration-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+          </div>
+          <div>
+            <span class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 bg-clip-text text-transparent">AuraShop</span>
+            <span class="hidden sm:block text-[10px] uppercase font-bold tracking-widest text-slate-400 -mt-1">Smart Commerce</span>
+          </div>
+        </a>
+
+        <a th:if="${session.loggedInUser != null and session.loggedInUser.role.name()=='STAFF'}" th:href="@{/staff/staff-dashboard}" class="group flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-600 flex items-center justify-center text-white shadow-md shadow-sky-600/20 group-hover:scale-105 transition-transform duration-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <div>
+            <span class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-teal-600 to-sky-600 bg-clip-text text-transparent">AuraPortal</span>
+            <span class="block text-[10px] uppercase font-bold tracking-widest text-teal-600 -mt-1">Staff Workspace</span>
+          </div>
+        </a>
       </div>
 
-      <!-- Search -->
-      <form th:action="@{/product/list}" method="get" class="relative w-full max-w-xl">
-        <input type="text" name="keyword" th:value="${keyword}"
-               placeholder="Tìm kiếm sản phẩm..."
-               class="w-full px-4 py-3 pr-12 border border-neutral-200 rounded-xl
-                      focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"/>
-        <button type="submit"
-                class="absolute right-3 top-1/2 transform -translate-y-1/2 text-neutral-400 hover:text-primary">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-          </svg>
-        </button>
-      </form>
+      <!-- Modern Search Bar (Amazon & Shopee fusion) -->
+      <div class="flex-1 max-w-2xl mx-auto">
+        <form th:action="@{/product/list}" method="get" class="relative group">
+          <div class="flex items-center rounded-2xl border border-slate-200/90 bg-slate-50/70 p-1 pl-4 transition-all duration-300 group-hover:border-teal-400 group-hover:bg-white focus-within:border-teal-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-teal-500/10 shadow-sm">
+            
+            <svg class="w-5 h-5 text-slate-400 group-hover:text-teal-600 transition-colors mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
 
-      <!-- Actions (Cart + Member) -->
-      <div class="flex items-center space-x-6">
-        <!-- Cart -->
-        <div class="relative">
-          <a th:if="${session.loggedInUser != null and session.loggedInUser.role.name() == 'CUSTOMER'}"
-             th:href="@{/cart/cart-list}"
-             class="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <input type="text" name="keyword" th:value="${keyword}"
+                   placeholder="Tìm kiếm điện thoại, laptop, thời trang, đồ gia dụng..."
+                   class="w-full bg-transparent border-none text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-0 py-1.5" />
+            
+            <button type="submit"
+                    class="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-teal-500/20 active:scale-95 shrink-0 flex items-center gap-1.5">
+              <span>Tìm</span>
+              <svg class="w-4 h-4 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Header Action Group -->
+      <div class="flex items-center space-x-3 sm:space-x-5">
+        
+        <!-- Wishlist / Favorites -->
+        <a th:href="@{/favoriteScreen/favorite}" 
+           class="p-2.5 rounded-xl text-slate-600 hover:text-teal-600 hover:bg-teal-50/60 transition-all duration-200 relative group hidden sm:flex items-center justify-center"
+           title="Sản phẩm yêu thích">
+          <svg class="w-6 h-6 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+          </svg>
+        </a>
+
+        <!-- Cart Button -->
+        <a th:if="${session.loggedInUser != null and session.loggedInUser.role.name() == 'CUSTOMER'}"
+           th:href="@{/cart/cart-list}"
+           class="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-700 hover:to-sky-700 text-white rounded-xl font-medium text-sm transition-all duration-200 shadow-md shadow-teal-600/20 active:scale-95 group">
+          <div class="relative">
+            <svg class="w-5 h-5 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M3 3h2l.4 2M7 13h10l3-8H6.4M7 13l-1.6-8M7 13l-2 9m12-9l-2 9M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"/>
             </svg>
-            (<span id="cart-count">0</span>)
+          </div>
+          <span class="hidden md:inline font-semibold">Giỏ hàng</span>
+          <span id="cart-count" class="bg-white text-teal-700 text-xs font-bold px-2 py-0.5 rounded-full shadow-inner">0</span>
+        </a>
+
+        <!-- Unauthenticated Guest -->
+        <div th:if="${session.loggedInUser==null}" class="flex items-center space-x-2">
+          <a th:href="@{/authority/signin}"
+             class="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-teal-600 hover:bg-teal-50/60 rounded-xl transition-all duration-200">
+            Đăng nhập
+          </a>
+          <a th:href="@{/authority/signup}"
+             class="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 rounded-xl shadow-sm hover:shadow-teal-500/20 transition-all duration-200 active:scale-95">
+            Đăng ký
           </a>
         </div>
 
-
-        <!-- Nếu chưa đăng nhập -->
-        <a th:if="${session.loggedInUser==null}"
-           th:href="@{/authority/signin}"
-           class="flex items-center gap-2 px-4 py-2 text-neutral-600 hover:text-primary transition-colors">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
-          </svg>
-          Đăng nhập
-        </a>
-
-        <!-- Nếu CUSTOMER đăng nhâp -->
+        <!-- CUSTOMER Dropdown Menu -->
         <div th:if="${session.loggedInUser != null and session.loggedInUser.role.name() == 'CUSTOMER'}" class="relative">
           <button id="memberDropdownButton" data-dropdown-toggle="memberDropdown"
-                  class="flex items-center gap-2 px-4 py-2 text-neutral-600 hover:text-primary transition-colors">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-            </svg>
-            <span th:text="${session.loggedInUser.getUsername().toUpperCase()}">Hội viên</span>
-            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-            </svg>
+                  class="flex items-center gap-2.5 p-1.5 sm:px-3 sm:py-2 rounded-xl text-slate-700 hover:bg-slate-100/80 transition-all duration-200">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-500 text-white font-bold text-xs flex items-center justify-center shadow-sm">
+              <span th:text="${#strings.substring(session.loggedInUser.getUsername(), 0, 1).toUpperCase()}">U</span>
+            </div>
+            <div class="hidden md:block text-left">
+              <span class="block text-xs font-bold text-slate-800 leading-tight truncate max-w-[100px]" th:text="${session.loggedInUser.getUsername()}">Username</span>
+              <span class="block text-[10px] text-teal-600 font-medium">Khách hàng VIP</span>
+            </div>
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </button>
 
-          <!-- Dropdown -->
-          <div id="memberDropdown"
-               class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow-lg w-64 border border-neutral-200">
-            <div class="px-4 py-3 text-sm text-neutral-900 border-b border-neutral-100">
-              <div class="font-medium" th:text="${session.loggedInUser.getUsername().toUpperCase()}">Xin chào</div>
-              <div class="text-neutral-500" th:text="${session.loggedInUser.getEmail()}">email@example.com</div>
+          <div id="memberDropdown" class="z-50 hidden bg-white divide-y divide-slate-100 rounded-2xl shadow-xl w-64 border border-slate-100 overflow-hidden">
+            <div class="p-4 bg-gradient-to-r from-emerald-50/60 to-teal-50/60 border-b border-slate-100">
+              <div class="font-bold text-slate-800 text-sm" th:text="${session.loggedInUser.getUsername()}">Tên tài khoản</div>
+              <div class="text-xs text-slate-500 truncate" th:text="${session.loggedInUser.getEmail()}">email@example.com</div>
             </div>
-            <ul class="py-2 text-sm text-neutral-700">
-              <li><a th:href="@{/customerService/reportHistoryForCustomer}" class="block px-4 py-2 hover:bg-neutral-50">Report Issue</a></li>
-              <li><a th:href="@{/order/order-list}" class="block px-4 py-2 hover:bg-neutral-50">Đơn hàng</a></li>
-              <li><a th:href="@{/profile/view}" class="block px-4 py-2 hover:bg-neutral-50">Trang cá nhân </a></li>
+            <ul class="py-2 text-sm text-slate-700">
+              <li>
+                <a th:href="@{/profile/view}" class="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 hover:text-teal-600 transition-colors">
+                  <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                  Hồ sơ cá nhân
+                </a>
+              </li>
+              <li>
+                <a th:href="@{/order/order-list}" class="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 hover:text-teal-600 transition-colors">
+                  <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                  Đơn hàng của tôi
+                </a>
+              </li>
+              <li>
+                <a th:href="@{/favoriteScreen/favorite}" class="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 hover:text-teal-600 transition-colors">
+                  <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                  Sản phẩm yêu thích
+                </a>
+              </li>
+              <li>
+                <a th:href="@{/customerService/reportHistoryForCustomer}" class="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 hover:text-teal-600 transition-colors">
+                  <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                  Lịch sử khiếu nại & CSKH
+                </a>
+              </li>
             </ul>
-            <div class="py-2 border-t border-neutral-100">
-              <a th:href="@{/authority/logout}" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Đăng xuất</a>
+            <div class="p-2 border-t border-slate-100">
+              <a th:href="@{/authority/logout}" class="flex items-center gap-2.5 px-3 py-2 text-sm text-rose-600 font-medium hover:bg-rose-50 rounded-xl transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                Đăng xuất
+              </a>
             </div>
           </div>
         </div>
-        <!-- Nếu STAFF đăng nhâp -->
+
+        <!-- STAFF Dropdown Menu -->
         <div th:if="${session.loggedInUser != null and session.loggedInUser.role.name() == 'STAFF'}" class="relative">
           <button id="staffDropdownButton" data-dropdown-toggle="staffDropdown"
-                  class="flex items-center gap-2 px-4 py-2 text-neutral-600 hover:text-primary transition-colors">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-            </svg>
-            <span th:text="${session.loggedInUser.getUsername().toUpperCase()}">Hội viên</span>
-            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-            </svg>
+                  class="flex items-center gap-2.5 p-1.5 sm:px-3 sm:py-2 rounded-xl text-slate-700 hover:bg-slate-100/80 transition-all duration-200">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-sky-600 to-teal-600 text-white font-bold text-xs flex items-center justify-center shadow-sm">
+              <span th:text="${#strings.substring(session.loggedInUser.getUsername(), 0, 1).toUpperCase()}">S</span>
+            </div>
+            <div class="hidden md:block text-left">
+              <span class="block text-xs font-bold text-slate-800 leading-tight truncate max-w-[100px]" th:text="${session.loggedInUser.getUsername()}">Staff</span>
+              <span class="block text-[10px] text-sky-600 font-semibold uppercase">Quản trị viên</span>
+            </div>
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </button>
 
-          <!-- Dropdown -->
-          <div id="staffDropdown"
-               class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow-lg w-64 border border-neutral-200">
-            <div class="px-4 py-3 text-sm text-neutral-900 border-b border-neutral-100">
-              <div class="font-medium" th:text="${session.loggedInUser.getUsername().toUpperCase()}">Xin chào</div>
-              <div class="text-neutral-500" th:text="${session.loggedInUser.getEmail()}">email@example.com</div>
+          <div id="staffDropdown" class="z-50 hidden bg-white divide-y divide-slate-100 rounded-2xl shadow-xl w-64 border border-slate-100 overflow-hidden">
+            <div class="p-4 bg-gradient-to-r from-sky-50 to-teal-50 border-b border-slate-100">
+              <div class="font-bold text-slate-800 text-sm" th:text="${session.loggedInUser.getUsername()}">Nhân viên hệ thống</div>
+              <div class="text-xs text-sky-600 font-medium">Bảng điều khiển quản trị</div>
             </div>
-            <ul class="py-2 text-sm text-neutral-700">
-              <li><a th:href="@{/staff/sales-statistics}" class="block px-4 py-2 hover:bg-neutral-50">Bảng điều khiển </a></li>
-              <li><a th:href="@{/staff/inventory-detail}" class="block px-4 py-2 hover:bg-neutral-50">Số lượng hàng </a></li>
-              <li><a th:href="@{/customerService/reportViewForStaff}" class="block px-4 py-2 hover:bg-neutral-50">Xem feedback</a></li>
-              <li><a th:href="@{/product}" class="block px-4 py-2 hover:bg-neutral-50">Sản phẩm</a></li>
-              <li><a th:href="@{/product/import}" class="block px-4 py-2 hover:bg-neutral-50">Thêm sản phẩm </a></li>
-              <li><a th:href="@{/suppliers}" class="block px-4 py-2 hover:bg-neutral-50">Nhà cung cấp</a></li>
-              <li><a th:href="@{/staff/orders}" class="block px-4 py-2 hover:bg-neutral-50">Đơn hàng</a></li>
-
+            <ul class="py-2 text-sm text-slate-700">
+              <li><a th:href="@{/staff/sales-statistics}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-50 hover:text-sky-600 transition-colors">📊 Báo cáo doanh số</a></li>
+              <li><a th:href="@{/staff/inventory-detail}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-50 hover:text-sky-600 transition-colors">📦 Quản lý tồn kho</a></li>
+              <li><a th:href="@{/staff/orders}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-50 hover:text-sky-600 transition-colors">📋 Xử lý đơn hàng</a></li>
+              <li><a th:href="@{/product}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-50 hover:text-sky-600 transition-colors">🛍️ Danh mục sản phẩm</a></li>
+              <li><a th:href="@{/product/import}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-50 hover:text-sky-600 transition-colors">➕ Nhập hàng mới</a></li>
+              <li><a th:href="@{/suppliers}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-50 hover:text-sky-600 transition-colors">🏢 Quản lý đối tác</a></li>
+              <li><a th:href="@{/customerService/reportViewForStaff}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-50 hover:text-sky-600 transition-colors">💬 Phản hồi khiếu nại</a></li>
             </ul>
-            <div class="py-2 border-t border-neutral-100">
-              <a th:href="@{/authority/logout}" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Đăng xuất</a>
+            <div class="p-2 border-t border-slate-100">
+              <a th:href="@{/authority/logout}" class="flex items-center gap-2 px-3 py-2 text-sm text-rose-600 font-medium hover:bg-rose-50 rounded-xl transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                Đăng xuất
+              </a>
             </div>
           </div>
         </div>
 
       </div>
     </div>
+
+    <!-- Secondary Category Nav (Shopee/Amazon inspiration) -->
+    <nav class="hidden md:flex items-center justify-between border-t border-slate-100 py-2.5 text-xs font-semibold text-slate-600">
+      <div class="flex items-center space-x-7">
+        <a th:href="@{/guest}" class="flex items-center gap-1.5 text-teal-600 hover:text-teal-700 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          Trang chủ
+        </a>
+        <a th:href="@{/product/list}" class="hover:text-teal-600 transition-colors flex items-center gap-1">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          Tất cả sản phẩm
+        </a>
+        <a th:href="@{/guest(sort='createdAt,desc')}" class="hover:text-teal-600 transition-colors flex items-center gap-1">
+          <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          Hàng mới về
+        </a>
+        <a th:href="@{/guest(sort='price,desc')}" class="hover:text-teal-600 transition-colors flex items-center gap-1">
+          <span class="inline-block w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+          Top cao cấp
+        </a>
+        <a th:href="@{/customerService/reportForm}" class="hover:text-teal-600 transition-colors">
+          Hỗ trợ & Bảo hành
+        </a>
+      </div>
+
+      <div class="flex items-center space-x-4 text-slate-400">
+        <span class="flex items-center gap-1 text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full font-medium">
+          🔥 Flash Deal giảm tới 50%
+        </span>
+      </div>
+    </nav>
   </div>
 </header>
 
@@ -173,8 +329,11 @@
   async function updateCartCount() {
     try {
       const res = await fetch('/cart/count');
-      const count = await res.text();
-      document.getElementById('cart-count').textContent = count;
+      if (res.ok) {
+        const count = await res.text();
+        const badge = document.getElementById('cart-count');
+        if (badge) badge.textContent = count;
+      }
     } catch (e) {
       console.error("Lỗi lấy giỏ hàng:", e);
     }

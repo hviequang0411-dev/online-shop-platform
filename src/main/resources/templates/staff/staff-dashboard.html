@@ -1,169 +1,163 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff Dashboard - Smart Shop</title>
+    <title>Bảng Điều Khiển Quản Trị - AuraShop</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" th:href="@{/css/theme.css}" href="/css/theme.css" />
 </head>
-<body class="bg-gray-100">
-<div th:replace="~{component/header :: header}"></div>
-<script>
-    tailwind.config = {
-        theme: {
-            extend: {
-                colors: {
-                    primary: '#10B981',
-                    'primary-dark': '#059669',
-                    'primary-light': '#34D399',
-                    accent: '#F59E0B',
-                    'accent-light': '#FCD34D',
-                    neutral: {
-                        50: '#F9FAFB',
-                        100: '#F3F4F6',
-                        200: '#E5E7EB',
-                        300: '#D1D5DB',
-                        400: '#9CA3AF',
-                        500: '#6B7280',
-                        600: '#4B5563',
-                        700: '#374151',
-                        800: '#1F2937',
-                        900: '#111827'
-                    }
-                },
-                fontFamily: {
-                    'sans': ['Inter', 'sans-serif'],
-                    'display': ['Playfair Display', 'serif']
-                }
-            }
-        }
-    }
-</script>
-<!-- Main Content Area with left margin to account for sidebar -->
-<div class="ml-14 transition-all duration-300">
-    <!-- Dashboard Content -->
-    <div class="container mx-auto px-4 py-8">
+<body class="font-sans bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
 
-        <!-- Dashboard Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+<div>
+    <!-- Header -->
+    <div th:replace="~{component/header :: header}"></div>
+
+    <!-- Main Content Area -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        
+        <!-- Header Banner -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-sky-600 to-teal-600 text-white flex items-center justify-center shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Trung Tâm Quản Trị Hệ Thống</h1>
+                    <p class="text-xs text-slate-500">Giám sát hoạt động kinh doanh, tồn kho và xử lý đơn hàng</p>
+                </div>
+            </div>
+
+            <!-- Quick Action Links -->
+            <div class="flex items-center gap-2">
+                <a th:href="@{/staff/orders}" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-teal-600 font-bold text-xs shadow-sm transition-all">
+                    Xem Đơn Hàng
+                </a>
+                <a th:href="@{/product/import}" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs shadow-md transition-all">
+                    + Nhập Sản Phẩm Mới
+                </a>
+            </div>
+        </div>
+
+        <!-- Dashboard KPI Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            
             <!-- Orders Today -->
-            <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 hover:border-teal-300 transition-all">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Đơn hàng hôm nay</p>
-                        <p class="text-2xl font-bold text-gray-900" th:text="${ordersToday}">0</p>
-                        <p class="text-xs text-green-600 mt-1">Đơn được đặt trong ngày</p>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Đơn Hàng Hôm Nay</p>
+                        <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1" th:text="${ordersToday} ?: 0">0</p>
+                        <span class="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-semibold mt-1">
+                            <span>●</span> Đơn phát sinh trong ngày
+                        </span>
                     </div>
-                    <div class="bg-blue-100 p-3 rounded-full">
-                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
-                        </svg>
+                    <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
                     </div>
                 </div>
             </div>
 
-            <!-- Pending Support Tickets -->
-            <div class="bg-white rounded-lg shadow-md p-6">
+            <!-- Support Tickets -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 hover:border-rose-300 transition-all">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Ticket chưa xử lý</p>
-                        <p class="text-2xl font-bold text-red-600">0</p>
-                        <p class="text-xs text-red-500 mt-1">Cần xử lý ngay</p>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Ticket CSKH Chờ Xử Lý</p>
+                        <p class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1">0</p>
+                        <span class="inline-flex items-center gap-1 text-[11px] text-rose-600 font-semibold mt-1">
+                            Cần phản hồi kịp thời
+                        </span>
                     </div>
-                    <div class="bg-red-100 p-3 rounded-full">
-                        <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.464 0L4.35 16.5c-.77.833.192 2.5 1.732 2.5z"/>
-                        </svg>
+                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.464 0L4.35 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
                     </div>
                 </div>
             </div>
 
             <!-- Low Stock Warning -->
-            <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 hover:border-amber-300 transition-all">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Sắp hết hàng</p>
-                        <p class="text-2xl font-bold text-orange-600" th:text="${lowStockProducts}">0</p>
-                        <p class="text-xs text-orange-500 mt-1">Loại hàng cần nhập</p>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Mặt Hàng Sắp Hết</p>
+                        <p class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1" th:text="${lowStockProducts} ?: 0">0</p>
+                        <span class="inline-flex items-center gap-1 text-[11px] text-amber-600 font-semibold mt-1">
+                            Cần lên đơn nhập thêm
+                        </span>
                     </div>
-                    <div class="bg-orange-100 p-3 rounded-full">
-                        <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                        </svg>
+                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                     </div>
                 </div>
             </div>
 
             <!-- Total Products -->
-            <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 hover:border-sky-300 transition-all">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Tổng số loại sản phẩm</p>
-                        <p class="text-2xl font-bold text-gray-900" th:text="${totalProducts}">0</p>
-                        <p class="text-xs text-gray-500 mt-1">Đang quản lý</p>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Tổng Số Loại Sản Phẩm</p>
+                        <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1" th:text="${totalProducts} ?: 0">0</p>
+                        <span class="inline-flex items-center gap-1 text-[11px] text-sky-600 font-semibold mt-1">
+                            Đang phân phối & quản lý
+                        </span>
                     </div>
-                    <div class="bg-purple-100 p-3 rounded-full">
-                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.99 1.99 0 013 12V7a4 4 0 014-4z"/>
-                        </svg>
+                    <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.99 1.99 0 013 12V7a4 4 0 014-4z"/></svg>
                     </div>
                 </div>
             </div>
+
         </div>
 
-        <!-- Low Stock Alert Section -->
-        <div class="bg-gradient-to-r from-orange-50 to-red-50 border-l-4 border-orange-400 rounded-lg shadow-md p-6 mb-8">
-            <div class="flex items-start">
-                <div class="bg-orange-100 p-2 rounded-full mr-4 mt-1">
-                    <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.464 0L4.35 16.5c-.77.833.192 2.5 1.732 2.5z"/>
-                    </svg>
+        <!-- Inventory Warning Alert Banner -->
+        <div class="rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50/60 via-orange-50/40 to-white p-6 sm:p-8 shadow-sm">
+            <div class="flex flex-col sm:flex-row items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.464 0L4.35 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
                 </div>
-                <div class="flex-1">
-                    <h3 class="text-lg font-semibold text-orange-800 mb-2">⚠️ Cảnh báo tồn kho</h3>
-                    <div class="space-y-2">
-                        <div class="bg-white rounded-lg p-3 border border-orange-200">
-                            <div class="flex justify-between items-center">
-                                <div>
-                                    <p class="font-medium text-gray-800">Sản phẩm sắp hết hàng (≤ 10 sản phẩm)</p>
-                                    <p class="text-sm text-gray-600">Cần nhập hàng trong vài ngày tới</p>
-                                </div>
-                                <span class="bg-orange-100 text-orange-800 text-sm font-medium px-3 py-1 rounded-full">
-                                    <span th:text="${lowStockProducts}">0</span> loại
-                                </span>
+                <div class="flex-1 space-y-4">
+                    <div>
+                        <h2 class="text-base font-bold text-amber-900">Thông Báo Quản Trị Kho Hàng</h2>
+                        <p class="text-xs text-slate-600 mt-0.5">Một số mặt hàng đã chạm ngưỡng cảnh báo tồn kho tối thiểu.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                        <div class="p-4 rounded-2xl bg-white border border-amber-200/80 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="font-bold text-slate-800">Sắp hết hàng (≤ 10 sản phẩm)</p>
+                                <p class="text-[11px] text-slate-500">Cần lên kế hoạch bổ sung</p>
                             </div>
+                            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold" th:text="${lowStockProducts} ?: 0">0</span>
                         </div>
-                        <div class="bg-white rounded-lg p-3 border border-red-200">
-                            <div class="flex justify-between items-center">
-                                <div>
-                                    <p class="font-medium text-gray-800">Sản phẩm hết hàng (= 0 sản phẩm)</p>
-                                    <p class="text-sm text-gray-600">Cần nhập hàng ngay lập tức</p>
-                                </div>
-                                <span class="bg-red-100 text-red-800 text-sm font-medium px-3 py-1 rounded-full">
-                                    <span th:text="${outOfStockProducts}">0</span> loại
-                                </span>
+
+                        <div class="p-4 rounded-2xl bg-white border border-rose-200/80 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="font-bold text-slate-800">Đã hết hàng (= 0 sản phẩm)</p>
+                                <p class="text-[11px] text-slate-500">Tạm dừng bán trên hệ thống</p>
                             </div>
+                            <span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-extrabold" th:text="${outOfStockProducts} ?: 0">0</span>
                         </div>
                     </div>
-                    <div class="mt-4">
-                        <a th:href="@{/staff/inventory-detail}" class="inline-flex items-center px-4 py-2 bg-orange-600 text-white text-sm font-medium rounded-lg hover:bg-orange-700 transition-colors">
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                        </svg>
-                            Xem chi tiết tồn kho
+
+                    <div>
+                        <a th:href="@{/staff/inventory-detail}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition-all">
+                            <span>Xem Chi Tiết Tồn Kho</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                         </a>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+
+    </main>
 </div>
+
+<!-- Footer -->
+<div th:replace="~{component/footer :: footer}"></div>
 
 </body>
 </html>

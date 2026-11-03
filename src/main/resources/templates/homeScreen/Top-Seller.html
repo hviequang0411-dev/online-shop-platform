@@ -1,88 +1,134 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Top Sellers Banner</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Top Sellers Carousel</title>
 </head>
-<body th:fragment="hotproduct" class="min-h-screen bg-white p-6">
-<div class="mx-auto max-w-6xl">
+<body th:fragment="hotproduct" class="bg-transparent py-4">
+<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <!-- Top Sellers Banner -->
     <section
             id="top-sellers"
-            class="relative mb-8 overflow-hidden rounded-2xl border-2 border-gray-400 bg-white shadow-sm"
+            class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-teal-950 to-sky-950 border border-teal-800/40 shadow-xl shadow-teal-950/20"
             data-rotate-interval="5000"
             th:attr="data-max-items=${#lists.size(product5)}"
             aria-label="Top seller products"
             aria-roledescription="carousel"
             aria-live="polite"
     >
+        <!-- Background Ambient Glows -->
+        <div class="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-emerald-500/10 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-sky-500/10 blur-3xl"></div>
+
         <!-- Slides -->
-        <div class="relative h-[22rem]">
+        <div class="relative h-[24rem] sm:h-[22rem]">
             <!-- Loop through each product to create a slide -->
             <div th:each="product, iterStat : ${product5}"
-                 class="ts-slide absolute inset-0 grid grid-cols-1 items-center gap-6 p-6 transition-opacity duration-700 md:grid-cols-2 md:p-10"
-                 th:classappend="${iterStat.index == 0} ? 'opacity-100' : 'opacity-0'"
+                 class="ts-slide absolute inset-0 grid grid-cols-1 items-center gap-6 p-6 sm:p-10 transition-all duration-700 md:grid-cols-12"
+                 th:classappend="${iterStat.index == 0} ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-98 pointer-events-none z-0'"
                  th:data-index="${iterStat.index}"
                  th:aria-hidden="${iterStat.index != 0}">
 
-                <!-- Product Info -->
-                <div class="space-y-3">
-                    <span class="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
-                        Top Seller
-                    </span>
-                    <h2 class="text-2xl font-semibold text-gray-900" th:text="${product.name}">
-                        Wireless Headphones
-                    </h2>
-                    <p class="text-gray-600" th:text="${product.description}">
-                        Noise-cancelling, 30h battery, and ultra-soft cushions for all-day comfort.
-                    </p>
-                    <div class="flex items-center gap-3">
-                        <span class="text-lg font-semibold text-gray-900"
-                              th:text="'$' + ${#numbers.formatDecimal(product.price, 1, 'COMMA', 2, 'POINT')}">
-                            $89.00
+                <!-- Product Info (7 cols on md) -->
+                <div class="space-y-4 md:col-span-7 z-10">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-teal-400/30 px-3 py-1 text-xs font-bold text-teal-300">
+                            <span class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span>
+                            🔥 TOP BÁN CHẠY HÀNG ĐẦU
                         </span>
+                        <span class="hidden sm:inline-flex items-center rounded-full bg-sky-500/20 border border-sky-400/30 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300">
+                            Freeship toàn quốc
+                        </span>
+                    </div>
+
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight line-clamp-2" th:text="${product.name}">
+                        Tên sản phẩm nổi bật
+                    </h2>
+
+                    <p class="text-slate-300 text-sm line-clamp-2 leading-relaxed" th:text="${product.description}">
+                        Mô tả sản phẩm cao cấp với công nghệ tiên tiến, chất lượng vượt trội và trải nghiệm hoàn hảo cho người dùng.
+                    </p>
+
+                    <!-- Price & Stock Indicator -->
+                    <div class="flex flex-wrap items-baseline gap-3 pt-1">
+                        <span class="text-2xl sm:text-3xl font-black bg-gradient-to-r from-teal-300 to-sky-300 bg-clip-text text-transparent"
+                              th:text="${#numbers.formatInteger(product.price, 0, 'COMMA')} + '₫'">
+                            890,000₫
+                        </span>
+                        <span class="text-xs text-emerald-400 font-semibold bg-emerald-950/80 border border-emerald-500/30 px-2 py-0.5 rounded-md">
+                            Còn hàng trong kho
+                        </span>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex items-center gap-3 pt-2">
+                        <a th:href="@{'/product/detailproduct/' + ${product.product_id}}"
+                           class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 hover:from-emerald-600 hover:to-sky-600 text-white font-semibold text-sm shadow-lg shadow-teal-500/25 transition-all duration-200 active:scale-95">
+                            <span>Xem Chi Tiết</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        </a>
+                        
+                        <form th:action="@{/cart/add}" method="post" class="inline-block">
+                            <input type="hidden" name="productId" th:value="${product.product_id}" />
+                            <input type="hidden" name="quantity" value="1" />
+                            <button type="submit"
+                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-medium text-sm backdrop-blur-sm transition-all duration-200 active:scale-95">
+                                <svg class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l3-8H6.4M7 13l-1.6-8M7 13l-2 9m12-9l-2 9M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"/></svg>
+                                <span>Thêm vào giỏ</span>
+                            </button>
+                        </form>
                     </div>
                 </div>
 
-                <!-- Product Image -->
-                <div class="relative h-60 w-full overflow-hidden rounded-xl md:h-72">
-                    <img
-                            th:src="${product.imageUrl}"
-                            th:alt="${product.name}"
-                            class="h-full w-full object-cover"
-                            loading="lazy"
-                    />
+                <!-- Product Image (5 cols on md) -->
+                <div class="relative h-44 sm:h-64 w-full md:col-span-5 flex items-center justify-center">
+                    <div class="relative w-full h-full max-w-sm rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-slate-900/40 p-2">
+                        <img th:src="${product.imageUrl}"
+                             th:alt="${product.name}"
+                             class="h-full w-full object-cover rounded-xl transition-transform duration-500 hover:scale-105"
+                             loading="lazy" />
+                    </div>
                 </div>
             </div>
         </div>
 
+        <!-- Slider Navigation Controls -->
+        <button id="ts-prev" aria-label="Slide trước"
+                class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/10 hover:bg-white/25 text-white backdrop-blur-md flex items-center justify-center border border-white/20 transition-all z-20">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <button id="ts-next" aria-label="Slide tiếp theo"
+                class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/10 hover:bg-white/25 text-white backdrop-blur-md flex items-center justify-center border border-white/20 transition-all z-20">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </button>
+
         <!-- Dots -->
-        <div class="pointer-events-none absolute bottom-3 left-0 right-0 flex justify-center gap-2 md:bottom-4">
-            <span th:each="product, iterStat : ${product5}"
-                  class="ts-dot h-2 w-2 rounded-full"
-                  th:classappend="${iterStat.index == 0} ? 'bg-indigo-600' : 'bg-gray-300'">
-            </span>
+        <div class="absolute bottom-4 left-0 right-0 flex justify-center items-center gap-2 z-20">
+            <button th:each="product, iterStat : ${product5}"
+                    type="button"
+                    th:attr="data-slide-to=${iterStat.index}"
+                    class="ts-dot h-2 rounded-full transition-all duration-300"
+                    th:classappend="${iterStat.index == 0} ? 'w-8 bg-gradient-to-r from-emerald-400 to-sky-400' : 'w-2 bg-white/30 hover:bg-white/60'">
+            </button>
         </div>
     </section>
 </div>
 
-
 <script>
-    // Minimal auto-rotate (5s) with optional max items limit (data-max-items)
     (function () {
         const root = document.getElementById('top-sellers');
         if (!root) return;
 
         const slides = Array.from(root.querySelectorAll('.ts-slide'));
-        let dots      = Array.from(root.querySelectorAll('.ts-dot'));
+        let dots = Array.from(root.querySelectorAll('.ts-dot'));
+        const prevBtn = document.getElementById('ts-prev');
+        const nextBtn = document.getElementById('ts-next');
 
-        const interval = parseInt(root.dataset.rotateInterval || '3000', 10);
+        const interval = parseInt(root.dataset.rotateInterval || '5000', 10);
         const maxAttr  = parseInt(root.dataset.maxItems || slides.length, 10);
         const MAX      = Math.max(1, Math.min(maxAttr, slides.length));
 
-        // If more slides/dots than MAX, trim extra dots to keep indicators accurate
         if (dots.length > MAX) {
             dots.slice(MAX).forEach(d => d.remove());
             dots = Array.from(root.querySelectorAll('.ts-dot'));
@@ -92,30 +138,55 @@
         function show(idx) {
             slides.forEach((el, n) => {
                 const active = n === idx;
-                el.style.zIndex = active ? 1 : 0;
-                el.classList.toggle('opacity-100', active);
-                el.classList.toggle('opacity-0', !active);
+                el.style.zIndex = active ? 10 : 0;
+                if (active) {
+                    el.classList.remove('opacity-0', 'scale-98', 'pointer-events-none');
+                    el.classList.add('opacity-100', 'scale-100');
+                } else {
+                    el.classList.add('opacity-0', 'scale-98', 'pointer-events-none');
+                    el.classList.remove('opacity-100', 'scale-100');
+                }
                 el.setAttribute('aria-hidden', active ? 'false' : 'true');
             });
+
             dots.forEach((dot, n) => {
                 const active = n === idx;
-                dot.classList.toggle('bg-indigo-600', active);
-                dot.classList.toggle('bg-gray-300', !active);
-                dot.classList.toggle('dark:bg-gray-600', !active);
+                if (active) {
+                    dot.className = 'ts-dot h-2 w-8 rounded-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-300';
+                } else {
+                    dot.className = 'ts-dot h-2 w-2 rounded-full bg-white/30 hover:bg-white/60 transition-all duration-300';
+                }
             });
+            i = idx;
         }
 
-        show(i);
+        function next() {
+            show((i + 1) % MAX);
+        }
 
-        // Respect reduced motion and pause when tab hidden
+        function prev() {
+            show((i - 1 + MAX) % MAX);
+        }
+
+        if (prevBtn) prevBtn.addEventListener('click', prev);
+        if (nextBtn) nextBtn.addEventListener('click', next);
+
+        dots.forEach((dot, idx) => {
+            dot.addEventListener('click', () => show(idx));
+        });
+
+        show(0);
+
         const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (prefersReduced) return;
 
         let timer = setInterval(next, interval);
-        function next() {
-            i = (i + 1) % MAX;
-            show(i);
-        }
+
+        root.addEventListener('mouseenter', () => clearInterval(timer));
+        root.addEventListener('mouseleave', () => {
+            clearInterval(timer);
+            timer = setInterval(next, interval);
+        });
 
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {

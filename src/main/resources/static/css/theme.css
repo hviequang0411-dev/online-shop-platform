@@ -1,0 +1,140 @@
+/* ==========================================================================
+   AuraShop / Ocean-Emerald Modern Design System
+   Harmonious blend of Emerald Green (#059669), Teal (#0D9488) & Ocean Blue (#0284C7)
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --color-primary: #0D9488;        /* Modern Teal */
+  --color-primary-dark: #0F766E;   /* Deep Teal */
+  --color-primary-light: #2DD4BF;  /* Cyan-Teal Light */
+  --color-secondary: #0284C7;      /* Ocean Blue */
+  --color-secondary-dark: #0369A1; /* Deep Ocean */
+  --color-emerald: #059669;        /* Pure Emerald */
+  --color-accent: #F59E0B;         /* Amber Star / Warm highlight */
+  --color-surface: #FFFFFF;
+  --color-bg: #F8FAFC;             /* Modern Slate 50 */
+  --color-border: #E2E8F0;
+  
+  --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  
+  --gradient-ocean-emerald: linear-gradient(135deg, #059669 0%, #0D9488 45%, #0284C7 100%);
+  --gradient-ocean-emerald-hover: linear-gradient(135deg, #047857 0%, #0F766E 45%, #0369A1 100%);
+  --gradient-subtle: linear-gradient(135deg, rgba(5, 150, 105, 0.08) 0%, rgba(13, 148, 136, 0.06) 50%, rgba(2, 132, 199, 0.08) 100%);
+  --gradient-hero: linear-gradient(135deg, #0f172a 0%, #134e4a 55%, #075985 100%);
+  --gradient-card: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+  
+  --shadow-soft-sm: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+  --shadow-soft: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+  --shadow-soft-lg: 0 12px 32px -4px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+  --shadow-glow: 0 8px 24px -4px rgba(13, 148, 136, 0.35);
+}
+
+body {
+  font-family: var(--font-main) !important;
+  background-color: var(--color-bg);
+  color: #1E293B;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Brand Gradient Utilities */
+.bg-gradient-brand {
+  background: var(--gradient-ocean-emerald) !important;
+}
+
+.bg-gradient-brand-hover:hover {
+  background: var(--gradient-ocean-emerald-hover) !important;
+}
+
+.bg-gradient-subtle {
+  background: var(--gradient-subtle) !important;
+}
+
+.bg-gradient-hero {
+  background: var(--gradient-hero) !important;
+}
+
+.text-gradient-brand {
+  background: var(--gradient-ocean-emerald);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Modern Card Interactions */
+.product-card-modern {
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: 1rem;
+  transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: var(--shadow-soft-sm);
+  position: relative;
+  overflow: hidden;
+}
+
+.product-card-modern:hover {
+  transform: translateY(-4px);
+  border-color: rgba(45, 212, 191, 0.6);
+  box-shadow: 0 16px 32px -8px rgba(13, 148, 136, 0.15), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+}
+
+/* Glassmorphism */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.glass-nav {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.7);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Badges */
+.badge-discount {
+  background: linear-gradient(135deg, #EF4444 0%, #F43F5E 100%);
+  color: #FFFFFF;
+  font-weight: 700;
+  border-radius: 0.5rem;
+  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
+}
+
+.badge-top-seller {
+  background: linear-gradient(135deg, #059669 0%, #0284C7 100%);
+  color: #FFFFFF;
+  font-weight: 600;
+  border-radius: 9999px;
+}
+
+/* Button glow */
+.btn-brand-glow {
+  background: var(--gradient-ocean-emerald);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.3);
+  transition: all 0.2s ease;
+}
+.btn-brand-glow:hover {
+  background: var(--gradient-ocean-emerald-hover);
+  box-shadow: 0 6px 20px rgba(13, 148, 136, 0.45);
+  transform: translateY(-1px);
+}
+

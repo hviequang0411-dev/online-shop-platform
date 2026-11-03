@@ -1,414 +1,361 @@
 <!DOCTYPE html>
-<html lang="vi" class="scroll-smooth">
+<html lang="vi" class="scroll-smooth" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thông Tin Sản Phẩm - FlowShop</title>
+    <title th:text="${product.name} + ' - AuraShop'">Chi Tiết Sản Phẩm - AuraShop</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#10B981',
-                        'primary-dark': '#059669',
-                        'primary-light': '#34D399',
-                        accent: '#F59E0B',
-                        'accent-light': '#FCD34D',
-                        neutral: {
-                            50: '#F9FAFB',
-                            100: '#F3F4F6',
-                            200: '#E5E7EB',
-                            300: '#D1D5DB',
-                            400: '#9CA3AF',
-                            500: '#6B7280',
-                            600: '#4B5563',
-                            700: '#374151',
-                            800: '#1F2937',
-                            900: '#111827'
-                        }
-                    },
-                    fontFamily: {
-                        'sans': ['Inter', 'sans-serif'],
-                        'display': ['Playfair Display', 'serif']
-                    }
-                }
-            }
-        }
-    </script>
+    <link rel="stylesheet" th:href="@{/css/theme.css}" href="/css/theme.css" />
 </head>
-<body class="font-sans bg-neutral-50 text-neutral-800">
-<!-- Header -->
-<div th:replace="~{component/header :: header}"></div>
+<body class="font-sans bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
 
-<!-- Breadcrumb -->
-<div class="bg-white border-b border-neutral-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <nav class="flex items-center gap-2 text-sm text-neutral-600">
-            <a href="index.html" class="hover:text-primary transition-colors">Trang chủ</a>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-            </svg>
-            <span class="text-neutral-800 font-medium" th:text="${product.name}"></span>
-        </nav>
+<div>
+    <!-- Header -->
+    <div th:replace="~{component/header :: header}"></div>
+
+    <!-- Breadcrumb -->
+    <div class="bg-white border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <nav class="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <a th:href="@{/guest}" class="hover:text-teal-600 transition-colors flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    Trang chủ
+                </a>
+                <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+                <a th:href="@{/product/list}" class="hover:text-teal-600 transition-colors">Sản phẩm</a>
+                <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+                <span class="text-slate-800 font-bold truncate max-w-xs" th:text="${product.name}">Tên sản phẩm</span>
+            </nav>
+        </div>
     </div>
+
+    <!-- Product Detail Section (Amazon/Shopee Layout) -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            
+            <!-- Left: Product Image Showcase (5 cols on lg) -->
+            <div class="lg:col-span-5 lg:sticky lg:top-24">
+                <div class="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+                    <div class="relative overflow-hidden rounded-2xl bg-slate-100 aspect-square group">
+                        <img th:src="${product.imageUrl}" th:alt="${product.name}" id="mainImage"
+                             class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        
+                        <!-- Discount Badge -->
+                        <div th:if="${product.discount > 0}"
+                             class="absolute top-4 left-4 badge-discount text-xs px-3 py-1 font-bold">
+                            <span th:text="'-' + ${product.discount} + '%'">-10%</span>
+                        </div>
+                    </div>
+
+                    <!-- Trust indicators under image -->
+                    <div class="grid grid-cols-3 gap-2 pt-2 text-center text-[11px] text-slate-500">
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center">
+                            <span class="text-teal-600 font-bold mb-0.5">100%</span>
+                            <span>Chính hãng</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center">
+                            <span class="text-teal-600 font-bold mb-0.5">30 Ngày</span>
+                            <span>Đổi trả miễn phí</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center">
+                            <span class="text-teal-600 font-bold mb-0.5">Freeship</span>
+                            <span>Đơn từ 300K</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Product Info & Buy Box (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Main Info Card -->
+                <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6">
+                    
+                    <div>
+                        <!-- Brand & SKU Tag -->
+                        <div class="flex items-center gap-3 mb-2 text-xs">
+                            <span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 font-bold" th:text="'Thương hiệu: ' + (${product.brand} ?: 'Aura')"></span>
+                            <span class="text-slate-400">|</span>
+                            <span class="text-slate-500" th:text="'Mã SKU: ' + (${product.sku} ?: 'AURA-' + ${product.product_id})"></span>
+                        </div>
+
+                        <!-- Product Title -->
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight" th:text="${product.name}">
+                            Tên Sản Phẩm Chính Hãng Cao Cấp
+                        </h1>
+                    </div>
+
+                    <!-- Rating and Reviews Meta (Shopee style) -->
+                    <div class="flex flex-wrap items-center gap-4 py-3 px-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-extrabold text-slate-900 text-sm" th:text="${product.rating ?: 5.0}">5.0</span>
+                            <div class="flex text-amber-400 text-sm">
+                                <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+                            </div>
+                        </div>
+                        <span class="text-slate-300">|</span>
+                        <span class="text-slate-600 font-medium" th:text="${product.reviewCount ?: 86} + ' Đánh giá'">86 Đánh giá</span>
+                        <span class="text-slate-300">|</span>
+                        <span class="text-slate-600 font-medium" th:text="'Đã bán ' + (${product.soldCount ?: 1240})">Đã bán 1.2k</span>
+                        <span class="text-slate-300">|</span>
+                        <span class="inline-flex items-center gap-1 text-emerald-600 font-semibold">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span th:text="${product.status ?: 'Còn hàng'}">Còn hàng</span>
+                        </span>
+                    </div>
+
+                    <!-- Price Box (Shopee/Amazon Flash Deal style) -->
+                    <div class="p-6 rounded-2xl bg-gradient-to-r from-emerald-50/70 via-teal-50/70 to-sky-50/70 border border-teal-100 space-y-2">
+                        <div class="flex items-baseline gap-4">
+                            <span class="text-3xl sm:text-4xl font-black bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 bg-clip-text text-transparent"
+                                  th:text="${#numbers.formatInteger(product.salePrice ?: product.price, 0, 'COMMA')} + '₫'">
+                                990.000₫
+                            </span>
+                            
+                            <span th:if="${product.salePrice != null and product.price > product.salePrice}"
+                                  class="text-base text-slate-400 line-through"
+                                  th:text="${#numbers.formatInteger(product.price, 0, 'COMMA')} + '₫'">
+                                1.290.000₫
+                            </span>
+
+                            <span th:if="${product.salePrice != null and product.price > product.salePrice}"
+                                  class="badge-discount text-xs px-2.5 py-1">
+                                <span th:text="'Tiết kiệm ' + ${#numbers.formatInteger(product.price - product.salePrice, 0, 'COMMA')} + '₫'">Tiết kiệm</span>
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-teal-800 font-medium">⚡ Cam kết giá tốt nhất thị trường - Tặng kèm mã Freeship khi thanh toán</p>
+                    </div>
+
+                    <!-- Quantity Selector & Inventory -->
+                    <div class="space-y-3 pt-2">
+                        <div class="flex items-center gap-4">
+                            <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Số Lượng:</span>
+                            <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 overflow-hidden shadow-inner">
+                                <button type="button" class="w-9 h-9 flex items-center justify-center hover:bg-slate-200 text-slate-700 text-sm font-bold transition-colors" onclick="decreaseQuantity()">−</button>
+                                <input type="number" id="quantity" value="1" min="1" th:max="${product.quantity ?: 99}"
+                                       class="w-14 text-center border-0 bg-transparent focus:ring-0 text-sm font-extrabold text-slate-800"
+                                       aria-label="Số lượng sản phẩm">
+                                <button type="button" class="w-9 h-9 flex items-center justify-center hover:bg-slate-200 text-slate-700 text-sm font-bold transition-colors" onclick="increaseQuantity()">+</button>
+                            </div>
+                            <span class="text-xs text-slate-500" th:text="'(Kho còn ' + (${product.quantity ?: 50}) + ' sản phẩm)'"></span>
+                        </div>
+                    </div>
+
+                    <!-- Actions (Buy Box) -->
+                    <div class="space-y-3 pt-4 border-t border-slate-100">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Add to cart -->
+                            <button type="button"
+                                    th:onclick="|addToCart(${product.product_id})|"
+                                    class="w-full flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-2xl bg-teal-50 border-2 border-teal-600 text-teal-700 hover:bg-teal-600 hover:text-white font-bold text-sm shadow-sm transition-all duration-200 active:scale-98">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l3-8H6.4M7 13l-1.6-8M7 13l-2 9m12-9l-2 9M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"/></svg>
+                                <span>Thêm Vào Giỏ</span>
+                            </button>
+
+                            <!-- Buy now (direct) -->
+                            <button type="button"
+                                    th:onclick="|buyNow(${product.product_id})|"
+                                    class="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm shadow-md shadow-teal-600/25 transition-all duration-200 active:scale-98">
+                                <span>Mua Ngay</span>
+                            </button>
+                        </div>
+
+                        <!-- Secondary Actions (Wishlist + Report) -->
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <form th:method="post" th:action="@{/favoriteScreen/add/{id}(id=${product.product_id})}" class="w-full">
+                                <button type="submit"
+                                        class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-rose-500 text-xs font-semibold transition-all">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                                    <span>Yêu Thích</span>
+                                </button>
+                            </form>
+
+                            <a th:href="@{/customerService/reportForm}"
+                               class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-teal-600 text-xs font-semibold transition-all">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                <span>Báo Cáo Sự Cố</span>
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Product Tabs Section (Amazon detail tabs) -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <!-- Tab Headers -->
+            <div class="flex border-b border-slate-200/80 px-6 pt-4 gap-4 overflow-x-auto" role="tablist">
+                <button role="tab" id="tab-desc-btn"
+                        class="tab-btn px-6 py-4 font-bold text-sm border-b-2 border-teal-600 text-teal-600 transition-colors"
+                        onclick="switchTab('description', this)">
+                    Mô Tả Sản Phẩm
+                </button>
+                <button role="tab" id="tab-specs-btn"
+                        class="tab-btn px-6 py-4 font-bold text-sm border-b-2 border-transparent text-slate-500 hover:text-teal-600 transition-colors"
+                        onclick="switchTab('specifications', this)">
+                    Thông Số Kỹ Thuật
+                </button>
+                <button role="tab" id="tab-related-btn"
+                        class="tab-btn px-6 py-4 font-bold text-sm border-b-2 border-transparent text-slate-500 hover:text-teal-600 transition-colors"
+                        onclick="switchTab('related', this)">
+                    Sản Phẩm Tương Tự
+                </button>
+            </div>
+
+            <!-- Tab Panels -->
+            <div class="p-6 sm:p-10">
+                <!-- Tab: Description -->
+                <div id="description" class="tab-content space-y-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 mb-3">Tổng quan sản phẩm</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed" th:text="${product.description}">
+                            Mô tả sản phẩm được trình bày chi tiết và rõ ràng nhằm giúp quý khách dễ dàng nắm bắt thông tin tính năng, công dụng và trải nghiệm.
+                        </p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                        <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Lưu ý & Hạn sử dụng</h4>
+                        <p class="text-xs text-slate-600" th:text="${product.expiry} ?: 'Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp.'"></p>
+                    </div>
+                </div>
+
+                <!-- Tab: Specifications -->
+                <div id="specifications" class="tab-content hidden space-y-4">
+                    <h3 class="text-lg font-bold text-slate-900 mb-4">Chi tiết kỹ thuật</h3>
+                    <div class="divide-y divide-slate-100 max-w-2xl text-xs">
+                        <div class="flex justify-between py-3">
+                            <span class="text-slate-500">Thương hiệu:</span>
+                            <span class="font-bold text-slate-800" th:text="${product.brand} ?: 'AuraShop'"></span>
+                        </div>
+                        <div class="flex justify-between py-3">
+                            <span class="text-slate-500">Quy cách / Dung tích:</span>
+                            <span class="font-bold text-slate-800" th:text="${product.feature} ?: 'Tiêu chuẩn nhà sản xuất'"></span>
+                        </div>
+                        <div class="flex justify-between py-3">
+                            <span class="text-slate-500">Xuất xứ:</span>
+                            <span class="font-bold text-slate-800" th:text="${product.origin} ?: 'Chính hãng'"></span>
+                        </div>
+                        <div class="flex justify-between py-3">
+                            <span class="text-slate-500">Bảo hành:</span>
+                            <span class="font-bold text-emerald-600">12 tháng chính hãng</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Related Products -->
+                <div id="related" class="tab-content hidden space-y-6">
+                    <h3 class="text-lg font-bold text-slate-900">Có thể bạn cũng thích</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div th:each="rel : ${relatedProducts}"
+                             class="product-card-modern group p-4 flex flex-col justify-between">
+                            <a th:href="@{'/product/detailproduct/' + ${rel.product_id}}" class="block overflow-hidden rounded-xl bg-slate-100 mb-3 aspect-square">
+                                <img th:src="${rel.imageUrl}" th:alt="${rel.name}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                            </a>
+                            <div>
+                                <h4 class="font-bold text-xs text-slate-800 hover:text-teal-600 line-clamp-2 mb-2">
+                                    <a th:href="@{'/product/detailproduct/' + ${rel.product_id}}" th:text="${rel.name}">Tên sản phẩm</a>
+                                </h4>
+                                <span class="text-sm font-black text-teal-600 block mb-3"
+                                      th:text="${#numbers.formatDecimal(rel.salePrice ?: rel.price, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                            </div>
+                            <a th:href="@{'/product/detailproduct/' + ${rel.product_id}}"
+                               class="w-full text-center py-2 px-3 rounded-xl bg-slate-100 hover:bg-teal-600 hover:text-white text-slate-700 text-xs font-semibold transition-colors">
+                                Xem Ngay
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
 </div>
 
-<!-- Product Detail Section -->
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
-        <!-- Product Images -->
-        <div>
-            <div class="relative mb-6 group">
-                <img th:src="${product.imageUrl}" th:alt="${product.name}" id="mainImage"
-                     class="w-full h-96 lg:h-[500px] object-cover rounded-2xl cursor-zoom-in transition-transform duration-300 group-hover:scale-105">
-                <div th:if="${product.discount > 0}"
-                     class="absolute top-6 left-6 bg-red-500 text-white px-4 py-2 rounded-full text-lg font-bold"
-                     th:text="'-' + ${product.discount} + '%'"></div>
-                <!-- Zoom overlay -->
-                <div class="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-10 transition-all duration-300 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100">
-                    <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                    </svg>
-                </div>
-            </div>
-        </div>
-
-        <!-- Product Information -->
-        <div>
-            <h1 class="font-display text-4xl font-bold text-neutral-800 mb-6" th:text="${product.name}"></h1>
-
-            <!-- Rating and Reviews -->
-            <div class="flex items-center gap-6 mb-6">
-                <div class="flex items-center gap-2">
-                    <div class="flex text-yellow-400" th:with="rating=${product.rating}">
-                        <svg th:each="i : ${#numbers.sequence(1, 5)}" th:class="${i <= rating} ? 'w-6 h-6 fill-current' : 'w-6 h-6 text-neutral-300 fill-current'" viewBox="0 0 20 20">
-                            <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/>
-                        </svg>
-                    </div>
-                    <span class="text-lg font-medium" th:text="'(' + ${product.rating} + '/5)'"></span>
-                </div>
-                <span class="text-neutral-300">|</span>
-                <span class="text-neutral-600" th:text="${product.reviewCount} + ' đánh giá'"></span>
-                <span class="text-neutral-300">|</span>
-                <span class="text-neutral-600" th:text="'Đã bán ' + ${product.soldCount}"></span>
-            </div>
-
-            <!-- Price -->
-            <div class="flex items-center gap-6 mb-8">
-                <span class="text-5xl font-bold text-primary" th:text="${#numbers.formatInteger(product.salePrice, 0, 'COMMA')} + '₫'"></span>
-                <span class="text-2xl text-neutral-400 line-through" th:text="${#numbers.formatInteger(product.price, 0, 'COMMA')} + '₫'"></span>
-                <span class="bg-red-100 text-red-600 px-4 py-2 rounded-lg text-lg font-semibold"
-                      th:text="'Tiết kiệm ' + ${#numbers.formatInteger(product.price - product.salePrice, 0, 'COMMA')} + '₫'"></span>
-            </div>
-
-
-
-
-            <!-- Product Details -->
-            <div class="space-y-4 mb-8">
-                <div class="flex items-center justify-between py-4 border-b border-neutral-100">
-                    <span class="text-neutral-600 text-lg">SKU:</span>
-                    <span class="font-semibold text-lg" th:text="${product.sku}"></span>
-                </div>
-                <div class="flex items-center justify-between py-4 border-b border-neutral-100">
-                    <span class="text-neutral-600 text-lg">Tình trạng:</span>
-                    <span class="text-primary font-semibold flex items-center gap-3 text-lg">
-                            <div class="w-3 h-3 bg-primary rounded-full"></div>
-                            <span th:text="${product.status}"></span>
-                        </span>
-                </div>
-                <div class="flex items-center justify-between py-4 border-b border-neutral-100">
-                    <span class="text-neutral-600 text-lg">Thương hiệu:</span>
-                    <span class="font-semibold text-lg" th:text="${product.brand}"></span>
-                </div>
-            </div>
-
-            <!-- Quantity Selector -->
-            <div class="flex items-center gap-6 mb-8">
-                <span class="text-neutral-600 text-lg">Số lượng:</span>
-                <div class="flex items-center border border-neutral-200 rounded-xl">
-                    <button class="px-6 py-3 hover:bg-neutral-50 text-xl font-semibold" onclick="decreaseQuantity()">-</button>
-                    <input type="number" id="quantity" value="1" min="1" th:max="${product.quantity}"
-                           class="w-24 text-center border-0 focus:outline-none text-xl font-semibold"
-                           aria-label="Số lượng sản phẩm">
-                    <button class="px-6 py-3 hover:bg-neutral-50 text-xl font-semibold" onclick="increaseQuantity()">+</button>
-                </div>
-                <span class="text-neutral-500" th:text="'Còn ' + ${product.quantity} + ' sản phẩm'"></span>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="space-y-4">
-                <button type="button"
-                        th:onclick="|addToCart(${product.product_id})|"
-                        class="w-full bg-primary text-white py-5 rounded-xl font-bold hover:bg-primary-dark transition-colors text-xl">
-                    THÊM VÀO GIỎ HÀNG
-                </button>
-                    <div class="grid grid-cols-2 gap-4">
-                        <form th:method="post" th:action="@{/favoriteScreen/add/{id}(id=${product.product_id})}">
-                            <button type="submit" class="border-2 border-primary text-primary py-4 rounded-xl font-semibold hover:bg-primary hover:text-white transition-colors flex items-center justify-center gap-3 text-lg">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
-                            </svg>
-                            Yêu thích
-                            </button>
-                        </form>
-                        <a th:href="@{/customerService/reportForm}" class="border border-neutral-200 text-neutral-600 py-4 rounded-xl font-semibold hover:bg-neutral-50 transition-colors flex items-center justify-center gap-3 text-lg">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z"></path>
-                        </svg>
-                        Báo cáo
-                        </a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Product Details Tabs -->
-    <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
-        <!-- Tab Navigation -->
-        <div class="flex border-b border-neutral-200" role="tablist">
-            <button role="tab" aria-selected="true" aria-controls="description"
-                    class="px-8 py-6 font-semibold text-primary border-b-2 border-primary text-lg"
-                    onclick="switchTab('description', this)">Mô tả sản phẩm</button>
-            <button role="tab" aria-selected="false" aria-controls="specifications"
-                    class="px-8 py-6 font-semibold text-neutral-600 hover:text-primary text-lg"
-                    onclick="switchTab('specifications', this)">Thông số kỹ thuật</button>
-            <button role="tab" aria-selected="false" aria-controls="reviews"
-                    class="px-8 py-6 font-semibold text-neutral-600 hover:text-primary text-lg"
-                    th:text="'Đánh giá (' + ${product.reviewCount} + ')'"></button>
-            <button role="tab" aria-selected="false" aria-controls="related"
-                    class="px-8 py-6 font-semibold text-neutral-600 hover:text-primary text-lg"
-                    onclick="switchTab('related', this)">Sản phẩm liên quan</button>
-        </div>
-
-        <!-- Tab Content -->
-        <div class="p-8">
-            <div id="description" class="tab-content" role="tabpanel" aria-labelledby="description">
-                <div class="prose max-w-none text-neutral-600">
-                    <h3 class="font-display text-2xl font-semibold mb-6 text-neutral-800">Về sản phẩm</h3>
-                    <p class="text-lg mb-6 leading-relaxed" th:text="${product.description}"></p>
-                    <h4 class="font-semibold text-xl text-neutral-800 mb-4">Đặc điểm nổi bật:</h4>
-                    <ul class="space-y-4 mb-8">
-                        <li class="flex items-start gap-4">
-                            <svg class="w-6 h-6 text-primary mt-1 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span class="text-lg"  th:text="${product.expiry}">Bổ sung canxi tự nhiên giúp xương chắc khỏe</span>
-                        </li>
-                        <!-- Thêm các đặc điểm khác nếu cần, có thể động hóa từ cơ sở dữ liệu -->
-                    </ul>
-                    <div class="bg-neutral-50 rounded-2xl p-8">
-                        <h4 class="font-semibold text-xl text-neutral-800 mb-4" >Hướng dẫn sử dụng:</h4>
-                        <p class="text-lg" th:text="${product.expiry}"></p>
-                    </div>
-                </div>
-            </div>
-
-            <div id="specifications" class="tab-content hidden" role="tabpanel" aria-labelledby="specifications">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
-                    <div class="space-y-6">
-                        <h3 class="font-display text-2xl font-semibold text-neutral-800">Thông tin sản phẩm</h3>
-                        <div class="space-y-4">
-                            <div class="flex justify-between py-4 border-b border-neutral-100">
-                                <span class="text-neutral-600 text-lg">Thương hiệu:</span>
-                                <span class="font-semibold text-lg" th:text="${product.brand}"></span>
-                            </div>
-                            <div class="flex justify-between py-4 border-b border-neutral-100">
-                                <span class="text-neutral-600 text-lg">Dung tích:</span>
-                                <span class="font-semibold text-lg" th:text="${product.feature}"></span>
-                            </div>
-                            <div class="flex justify-between py-4 border-b border-neutral-100">
-                                <span class="text-neutral-600 text-lg">Xuất xứ:</span>
-                                <span class="font-semibold text-lg" th:text="${product.origin}">Việt Nam</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="related" class="tab-content hidden">
-                <h3 class="font-display text-2xl font-semibold text-neutral-800 mb-8">
-                    Sản phẩm liên quan
-                </h3>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                    <a th:each="rel : ${relatedProducts}"
-                       th:href="@{/product/detailproduct/{id}(id=${rel.product_id})}"
-                       class="block bg-white border border-neutral-200 rounded-2xl overflow-hidden hover:shadow-lg transition-shadow">
-
-                        <img th:src="${rel.imageUrl}"
-                             th:alt="${rel.name}"
-                             class="w-full h-48 object-cover">
-
-                        <div class="p-6">
-                            <h4 class="font-semibold text-lg mb-3" th:text="${rel.name}"></h4>
-                            <div class="text-primary font-bold text-xl"
-                                 th:text="${#numbers.formatDecimal(rel.salePrice, 0, 'COMMA', 0, 'POINT')} + ' ₫'">
-                            </div>
-                        </div>
-                    </a>
-                </div>
-
-                <!-- Pagination -->
-                <div class="flex justify-center mt-6 space-x-2">
-                    <a th:each="pageNum : ${pageNumbers}"
-                       th:href="@{/product/detailproduct/{id}(id=${product.product_id}, page=${pageNum}, size=4)}"
-                       th:text="${pageNum + 1}"
-                       th:classappend="${pageNum == currentPage} ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-800'"
-                       class="px-3 py-1 rounded-md">
-                    </a>
-                </div>
-            </div>
-
-
-
-        </div>
-        </div>
-    </div>
-</main>
-
 <!-- Footer -->
-<footer class="bg-neutral-800 text-white py-16 mt-16">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-            <div>
-                <h3 class="font-display text-2xl font-bold text-primary mb-6">WinMart</h3>
-                <p class="text-neutral-300 mb-6 leading-relaxed">
-                    Công Ty Cổ Phần Dịch Vụ Thương Mại Tổng Hợp WinCommerce
-                </p>
-                <p class="text-sm text-neutral-400 leading-relaxed">
-                    Mã số doanh nghiệp: 0104918404 Đăng ký lần đầu ngày 20 tháng 09 năm 2010, đăng ký thay đổi lần thứ 48, ngày 30 tháng 06 năm 2023
-                </p>
-            </div>
-
-            <div>
-                <h4 class="font-semibold text-lg mb-6">Về chúng tôi</h4>
-                <ul class="space-y-3 text-neutral-300">
-                    <li><a href="#" class="hover:text-primary transition-colors">Giới thiệu về WinMart</a></li>
-                    <li><a href="#" class="hover:text-primary transition-colors">Danh sách cửa hàng</a></li>
-                    <li><a href="#" class="hover:text-primary transition-colors">Quản lý chất lượng</a></li>
-                    <li><a href="#" class="hover:text-primary transition-colors">Chính sách bảo mật</a></li>
-                    <li><a href="#" class="hover:text-primary transition-colors">Điều khoản và điều kiện giao dịch</a></li>
-                </ul>
-            </div>
-
-            <div>
-                <h4 class="font-semibold text-lg mb-6">Hỗ trợ khách hàng</h4>
-                <ul class="space-y-3 text-neutral-300">
-                    <li><a href="#" class="hover:text-primary transition-colors">Trung tâm hỗ trợ khách hàng</a></li>
-                    <li><a href="#" class="hover:text-primary transition-colors">Chính sách giao hàng</a></li>
-                    <li><a href="#" class="hover:text-primary transition-colors">Chính sách thanh toán</a></li>
-                    <li><a href="#" class="hover:text-primary transition-colors">Chính sách đổi trả</a></li>
-                    <li><a href="#" class="hover:text-primary transition-colors">Đánh giá góp ý</a></li>
-                </ul>
-            </div>
-
-            <div>
-                <h4 class="font-semibold text-lg mb-6">Chăm sóc khách hàng</h4>
-                <div class="space-y-4 text-neutral-300">
-                    <p>Mua Online: 0247 1066866</p>
-                    <p>Email: cskh@winmart.masangroup.com</p>
-                    <div class="pt-4">
-                        <p class="mb-4">Kết nối với chúng tôi</p>
-                        <div class="flex gap-4">
-                            <a href="#" class="bg-blue-600 p-3 rounded-lg hover:bg-blue-700 transition-colors">
-                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/>
-                                </svg>
-                            </a>
-                            <a href="#" class="bg-red-600 p-3 rounded-lg hover:bg-red-700 transition-colors">
-                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                                </svg>
-                            </a>
-                            <a href="#" class="bg-blue-500 p-3 rounded-lg hover:bg-blue-600 transition-colors">
-                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.174-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.347-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.402.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.357-.629-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24.009 12.017 24.009c6.624 0 11.99-5.367 11.99-11.988C24.007 5.367 18.641.001 12.017.001z"/>
-                                </svg>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div>
-</footer>
+<div th:replace="~{component/footer :: footer}"></div>
 
 <script>
     function addToCart(productId) {
+        const qty = document.getElementById('quantity')?.value || 1;
         fetch('/cart/add', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams({
                 productId: productId,
-                quantity: 1
+                quantity: qty
             })
         })
-            .then(res => {
-                if (res.redirected) {
-                    if (res.url.includes("/authority/signin")) {
-                        // chưa login → bắt đi đăng nhập
-                        window.location.href = res.url;
-                    } else {
-                        // đã login → hiện confirm
-                        if (confirm("✅ Đã thêm sản phẩm vào giỏ hàng!\n\nBạn có muốn xem giỏ hàng không?")) {
-                            window.location.href = res.url; // bấm OK → sang cart-list
-                        }
-                        // bấm Hủy → ở lại trang hiện tại
-                    }
+        .then(res => {
+            if (res.redirected) {
+                if (res.url.includes("/authority/signin")) {
+                    window.location.href = res.url;
                 } else {
-                    alert("✅ Đã thêm sản phẩm vào giỏ hàng!");
+                    if (confirm("✅ Đã thêm " + qty + " sản phẩm vào giỏ hàng!\n\nBạn có muốn chuyển sang giỏ hàng ngay không?")) {
+                        window.location.href = res.url;
+                    }
                 }
-            })
-            .catch(err => console.error(err));
+            } else {
+                alert("✅ Đã thêm sản phẩm vào giỏ hàng thành công!");
+            }
+        })
+        .catch(err => console.error(err));
     }
 
-
-
-
-
+    function buyNow(productId) {
+        const qty = document.getElementById('quantity')?.value || 1;
+        fetch('/cart/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                productId: productId,
+                quantity: qty
+            })
+        })
+        .then(res => {
+            window.location.href = '/cart/cart-list';
+        })
+        .catch(err => {
+            window.location.href = '/cart/cart-list';
+        });
+    }
 
     function increaseQuantity() {
         const input = document.getElementById('quantity');
-        const max = parseInt(input.max);
-        const current = parseInt(input.value);
+        const max = parseInt(input.max) || 999;
+        const current = parseInt(input.value) || 1;
         if (current < max) input.value = current + 1;
     }
 
     function decreaseQuantity() {
         const input = document.getElementById('quantity');
-        const current = parseInt(input.value);
+        const current = parseInt(input.value) || 1;
         if (current > 1) input.value = current - 1;
     }
 
-    // Chặn người dùng nhập số lượng ngoài khoảng [1, max]
-    document.addEventListener("DOMContentLoaded", () => {
-        const input = document.getElementById('quantity');
-        if (input) {
-            input.addEventListener('input', function() {
-                const max = parseInt(this.max);
-                let val = parseInt(this.value);
-                if (isNaN(val) || val < 1) val = 1;
-                if (val > max) val = max;
-                this.value = val;
-            });
-        }
-    });
-
     function switchTab(tabId, element) {
         document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
-        document.getElementById(tabId).classList.remove('hidden');
-        document.querySelectorAll('.flex.border-b button').forEach(btn => {
-            btn.classList.remove('text-primary', 'border-primary');
-            btn.classList.add('text-neutral-600', 'border-transparent');
+        const target = document.getElementById(tabId);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('border-teal-600', 'text-teal-600');
+            btn.classList.add('border-transparent', 'text-slate-500');
         });
-        element.classList.add('text-primary', 'border-primary');
-        element.classList.remove('text-neutral-600', 'border-transparent');
+        element.classList.add('border-teal-600', 'text-teal-600');
+        element.classList.remove('border-transparent', 'text-slate-500');
     }
-
-
 </script>
 
 </body>

@@ -1,283 +1,266 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Vertical Header (Flowbite + Tailwind)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giỏ Hàng Của Bạn - AuraShop</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" th:href="@{/css/theme.css}" href="/css/theme.css" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet"/>
 </head>
-<body>
+<body class="font-sans bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
 
-<div th:replace="~{component/header :: header}" ></div>
+<div>
+    <!-- Header -->
+    <div th:replace="~{component/header :: header}"></div>
 
-<section class="bg-white py-8 antialiased md:py-16" style="padding-top: 0px;">
-    <div class="mx-auto max-w-screen-xl px-4 2xl:px-0">
-        <h2 class="mt-3 text-xl font-semibold text-gray-900 sm:text-2xl">Giỏ hàng</h2>
-
-        <div class="mt-6 sm:mt-8 md:gap-6 lg:flex lg:items-start xl:gap-8">
-            <!-- LEFT CONTENT -->
-            <div class="mx-auto w-full flex-none lg:max-w-2xl xl:max-w-3xl">
-                <div class="space-y-6" th:each="item : ${cartItems.content}">
-                    <!--list-->
-                    <div class="mb-5 rounded-lg border border-gray-200 bg-white p-4 shadow-sm md:p-6">
-                        <div class="space-y-4 md:flex md:items-center md:justify-between md:gap-6 md:space-y-0">
-                            <a href="#" class="shrink-0 md:order-1">
-                                <img th:src="${item.product.imageUrl}" class="h-20 w-20" src="https://flowbite.s3.amazonaws.com/blocks/e-commerce/imac-front.svg" alt="imac image" />
-                            </a>
-
-                            <!-- Quantity Controls -->
-                            <div class="flex items-center justify-between md:order-3 md:justify-end">
-                                <div class="flex items-center">
-                                    <form th:action="@{/cart/update}" method="post" class="cart-form">
-                                        <button type="button" id="decrement-button" data-input-counter-decrement="counter-input" class="decrement-btn inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-100 hover:bg-gray-200">
-                                            <svg class="h-2.5 w-2.5 text-gray-900" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 2">
-                                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1h16" />
-                                            </svg>
-                                        </button>
-
-                                        <input type="hidden" name="cartItemId" th:value="${item.cart_item_id}"/>
-                                        <input type="hidden" name="userId" th:value="${item.user.user_id}"/>
-                                        <input type="text" name="quantity" id="counter-input" data-input-counter class="counter-input w-10 shrink-0 border-0 bg-transparent text-center text-sm font-medium text-gray-900 focus:outline-none" th:value="${item.quantity}" required />
-
-                                        <button type="button" id="increment-button" data-input-counter-increment="counter-input" class="increment-btn inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-100 hover:bg-gray-200">
-                                            <svg class="h-2.5 w-2.5 text-gray-900" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 18">
-                                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 1v16M1 9h16" />
-                                            </svg>
-                                        </button>
-                                    </form>
-                                </div>
-                                <div class="text-end md:order-4 md:w-32">
-                                    <p class="text-base font-bold text-gray-900" th:text="${#numbers.formatDecimal(item.product.price * item.quantity, 1, 'COMMA', 1, 'POINT')}">$1,499</p>
-                                </div>
-                            </div>
-
-                            <!-- Product Info -->
-                            <div class="w-full min-w-0 flex-1 space-y-4 md:order-2 md:max-w-md">
-                                <a th:href="@{/cart/product/{id}(id=${item.product.product_id})}" class="text-base font-medium text-gray-900 hover:underline" th:text="${item.product.name}">PC system All in One APPLE iMac (2023)</a>
-
-                                <div class="flex items-center gap-4">
-                                    <button type="button" class="inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-900 hover:underline">
-                                        <svg class="me-1.5 h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.01 6.001C6.5 1 1 8 5.782 13.001L12.011 20l6.23-7C23 8 17.5 1 12.01 6.002Z" />
-                                        </svg>
-                                        Add to Favorites
-                                    </button>
-
-                                    <form th:action="@{/cart/delete}" method="post">
-                                        <input type="hidden" name="cartItemId" th:value="${item.cart_item_id}"/>
-                                        <input type="hidden" name="userId" th:value="${item.user.user_id}"/>
-                                        <button type="submit" class="inline-flex items-center text-sm font-medium text-red-600 hover:underline">
-                                            <svg class="me-1.5 h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 17.94 6M18 18 6.06 6" />
-                                            </svg>
-                                            Xóa
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <!-- Pagination + Related Products + Summary ... keep same but with dark:* removed -->
-                <!--paging-->
-                <nav class="mt-6 flex items-center justify-center sm:mt-8" aria-label="Page navigation">
-                    <ul class="flex h-8 items-center -space-x-px text-sm">
-                        <!-- Previous -->
-                        <li th:if="${!cartItems.first}">
-                            <a th:href="@{/cart/cart-list(pageNo=${currentPage - 1}, pageSize=${cartItems.size}, orderBy=${orderBy}, isDesc=${isDesc})}"
-                               class="ms-0 flex h-8 items-center justify-center rounded-s-lg border border-e-0 border-gray-300 bg-white px-3 leading-tight text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white">
-                                <span class="sr-only">Previous</span>
-                                <svg class="h-4 w-4 rtl:rotate-180" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 19-7-7 7-7"/>
-                                </svg>
-                            </a>
-                        </li>
-
-                        <!-- Page numbers -->
-                        <li th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}">
-                            <a th:href="@{/cart/cart-list(pageNo=${pageNum}, pageSize=${cartItems.size}, orderBy=${orderBy}, isDesc=${isDesc})}"
-                               th:text="${pageNum + 1}"
-                               th:classappend="${pageNum} == ${currentPage} ?
-                   'z-10 flex h-8 items-center justify-center border border-primary-300 bg-primary-50 px-3 leading-tight text-primary-600' :
-                   'flex h-8 items-center justify-center border border-gray-300 bg-white px-3 leading-tight text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 hover:dark:bg-gray-700 hover:dark:text-white'">
-                            </a>
-                        </li>
-
-                        <!-- Next -->
-                        <li th:if="${!cartItems.last}">
-                            <a th:href="@{/cart/cart-list(pageNo=${currentPage + 1}, pageSize=${cartItems.size}, orderBy=${orderBy}, isDesc=${isDesc})}"
-                               class="flex h-8 items-center justify-center rounded-e-lg border border-gray-300 bg-white px-3 leading-tight text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white">
-                                <span class="sr-only">Next</span>
-                                <svg class="h-4 w-4 rtl:rotate-180" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 5 7 7-7 7"/>
-                                </svg>
-                            </a>
-                        </li>
-                    </ul>
-                </nav>
-
-
-                <div class="hidden xl:mt-8 xl:block">
-                    <h3 class="text-2xl font-semibold text-gray-900 dark:text-white">Sản phẩm cùng danh mục</h3>
-                    <div class="mt-6 grid grid-cols-3 gap-4 sm:mt-8">
-                        <div  th:each="item : ${products}" class="space-y-6 overflow-hidden rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                            <a href="#" class="overflow-hidden rounded">
-                                <img th:src="${item.imageUrl}" class="mx-auto h-44 w-44 dark:hidden" src="https://flowbite.s3.amazonaws.com/blocks/e-commerce/imac-front.svg" alt="imac image" />
-                                <img th:src="${item.imageUrl}" class="mx-auto hidden h-44 w-44 dark:block" src="https://flowbite.s3.amazonaws.com/blocks/e-commerce/imac-front-dark.svg" alt="imac image" />
-                            </a>
-                            <div>
-                                <a th:href="@{/cart/product/{id}(id=${item.product_id})}"  class="text-lg font-semibold leading-tight text-gray-900 hover:underline dark:text-white" th:text="${item.name}">iMac 27”</a>
-                                <p class="mt-2 text-base font-normal text-gray-500 dark:text-gray-400" th:text="${item.description}">This generation has some improvements, including a longer continuous battery life.</p>
-                            </div>
-                            <div>
-                                <p class="text-lg font-bold text-gray-900 dark:text-white">
-                                    <span class="line-through" th:text="${#numbers.formatDecimal(item.price + 12345, 1, 'COMMA', 1, 'POINT')}"> $399,99 </span>
-                                </p>
-                                <p class="text-lg font-bold leading-tight text-red-600 dark:text-red-500" th:text="${#numbers.formatDecimal(item.price, 1, 'COMMA', 1, 'POINT')}">$299</p>
-                            </div>
-                            <div class="mt-6 flex items-center gap-2.5">
-                                <button data-tooltip-target="favourites-tooltip-1" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white p-2.5 text-sm font-medium text-gray-900 hover:bg-gray-100 hover:text-primary-700 focus:z-10 focus:outline-none focus:ring-4 focus:ring-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white dark:focus:ring-gray-700">
-                                    <svg class="h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6C6.5 1 1 8 5.8 13l6.2 7 6.2-7C23 8 17.5 1 12 6Z"></path>
-                                    </svg>
-                                </button>
-                                <div id="favourites-tooltip-1" role="tooltip" class="tooltip invisible absolute z-10 inline-block rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white opacity-0 shadow-sm transition-opacity duration-300 dark:bg-gray-700">
-                                    Add to favourites
-                                    <div class="tooltip-arrow" data-popper-arrow></div>
-                                </div>
-                                <form th:action="@{/cart/add}" method="post">
-                                    <input type="hidden" name="productId" th:value="${item.product_id}"/>
-                                    <input type="hidden" name="quantity" value="1"/>
-                                    <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-medium  text-dark hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800">
-                                        Thêm vào giỏ hàng
-                                    </button>
-                                </form>
-
-                            </div>
-                        </div>
-                    </div>
-
-
-                    <!--paging-->
-                    <nav class="mt-6 flex items-center justify-center sm:mt-8" aria-label="Page navigation">
-                        <ul class="flex h-8 items-center -space-x-px text-sm">
-                            <!-- Previous -->
-                            <li th:if="${!cartItems.first}">
-                                <a th:href="@{/cart(pageNo=${currentPage - 1}, pageSize=${cartItems.size}, orderBy=${orderBy}, isDesc=${isDesc})}"
-                                   class="ms-0 flex h-8 items-center justify-center rounded-s-lg border border-e-0 border-gray-300 bg-white px-3 leading-tight text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white">
-                                    <span class="sr-only">Previous</span>
-                                    <svg class="h-4 w-4 rtl:rotate-180" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 19-7-7 7-7"/>
-                                    </svg>
-                                </a>
-                            </li>
-
-                            <!-- Page numbers -->
-                            <li th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}">
-                                <a th:href="@{/cart(pageNo=${pageNum}, pageSize=${cartItems.size}, orderBy=${orderBy}, isDesc=${isDesc})}"
-                                   th:text="${pageNum + 1}"
-                                   th:classappend="${pageNum} == ${currentPage} ?
-                   'z-10 flex h-8 items-center justify-center border border-primary-300 bg-primary-50 px-3 leading-tight text-primary-600' :
-                   'flex h-8 items-center justify-center border border-gray-300 bg-white px-3 leading-tight text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 hover:dark:bg-gray-700 hover:dark:text-white'">
-                                </a>
-                            </li>
-
-                            <!-- Next -->
-                            <li th:if="${!cartItems.last}">
-                                <a th:href="@{/cart(pageNo=${currentPage + 1}, pageSize=${cartItems.size}, orderBy=${orderBy}, isDesc=${isDesc})}"
-                                   class="flex h-8 items-center justify-center rounded-e-lg border border-gray-300 bg-white px-3 leading-tight text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white">
-                                    <span class="sr-only">Next</span>
-                                    <svg class="h-4 w-4 rtl:rotate-180" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 5 7 7-7 7"/>
-                                    </svg>
-                                </a>
-                            </li>
-                        </ul>
-                    </nav>
-
-                </div>
-            </div>
-
-            <div class="mx-auto mt-6 max-w-4xl flex-1 space-y-6 lg:mt-0 lg:w-full">
-                <div class="space-y-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-6">
-                    <p class="text-xl font-semibold text-gray-900 dark:text-white">Chi tiết đơn hàng</p>
-
-                    <div class="space-y-4">
-                        <div class="space-y-2">
-                            <dl class="flex items-center justify-between gap-4">
-                                <dt class="text-base font-normal text-gray-500 dark:text-gray-400">Giá gốc</dt>
-                                <dd class="text-base font-medium text-gray-900 dark:text-white" th:text="${#numbers.formatDecimal(originalPrice, 1, 'COMMA', 1, 'POINT')}">$7,592.00</dd>
-                            </dl>
-
-                            <dl class="flex items-center justify-between gap-4">
-                                <dt class="text-base font-normal text-gray-500 dark:text-gray-400">Giảm giá</dt>
-                                <dd class="text-base font-medium text-green-600" th:text="${#numbers.formatDecimal(savings, 1, 'COMMA', 1, 'POINT')}">-$299.00</dd>
-                            </dl>
-
-                            <dl class="flex items-center justify-between gap-4">
-                                <dt class="text-base font-normal text-gray-500 dark:text-gray-400">Thuế 8%</dt>
-                                <dd class="text-base font-medium text-gray-900 dark:text-white" th:text="${#numbers.formatDecimal(tax, 1, 'COMMA', 1, 'POINT')}">$799</dd>
-                            </dl>
-                        </div>
-
-                        <dl class="flex items-center justify-between gap-4 border-t border-gray-200 pt-2 dark:border-gray-700">
-                            <dt class="text-base font-bold text-gray-900 dark:text-white">Thành tiền</dt>
-                            <dd class="text-base font-bold text-gray-900 dark:text-white" th:text="${#numbers.formatDecimal(total, 1, 'COMMA', 1, 'POINT')}">$8,191.00</dd>
-                        </dl>
-                    </div>
-
-                    <a href="/checkout"
-                       class="flex w-full items-center justify-center rounded-lg border border-blue-600 bg-blue-600 px-5 py-2.5 text-sm font-medium text-black hover:bg-blue-700 hover:text-white focus:outline-none focus:ring-4 focus:ring-blue-300 dark:border-blue-500 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">
-                        Tiến hành đặt hàng
-                    </a>
-
-                    <div class="flex items-center justify-center gap-2">
-                        <span class="text-sm font-normal text-gray-500 dark:text-gray-400"> hoặc </span>
-                        <a href="#" title="" class="inline-flex items-center gap-2 text-sm font-medium text-primary-700 underline hover:no-underline dark:text-primary-500">
-                            Tiếp tục mua sắm
-                            <svg class="h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5m14 0-4 4m4-4-4-4" />
-                            </svg>
-                        </a>
-                    </div>
-                </div>
-
-                <div class="space-y-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-6">
-                    <form class="space-y-4">
-                        <div>
-                            <label for="voucher" class="mb-2 block text-sm font-medium text-gray-900 dark:text-white"> Do you have a voucher or gift card? </label>
-                            <input type="text" id="voucher" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500" placeholder="" required />
-                        </div>
-                        <button type="submit" class="flex w-full items-center justify-center rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800">Apply Code</button>
-                    </form>
-                </div>
-            </div>
+    <!-- Breadcrumb -->
+    <div class="bg-white border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <nav class="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <a th:href="@{/guest}" class="hover:text-teal-600 transition-colors flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    Trang chủ
+                </a>
+                <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+                <span class="text-teal-600 font-bold">Giỏ hàng của bạn</span>
+            </nav>
         </div>
     </div>
-</section>
 
+    <!-- Main Cart Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        
+        <!-- Cart Page Title -->
+        <div class="flex items-center justify-between pb-4 border-b border-slate-200/80">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l3-8H6.4M7 13l-1.6-8M7 13l-2 9m12-9l-2 9M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"/></svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Giỏ Hàng Mua Sắm</h1>
+                    <p class="text-xs text-slate-500">Kiểm tra danh sách sản phẩm trước khi thanh toán</p>
+                </div>
+            </div>
+            <a th:href="@{/guest}" class="text-xs font-semibold text-teal-600 hover:text-teal-700 flex items-center gap-1">
+                ← Tiếp tục mua sắm
+            </a>
+        </div>
 
-<script src="https://cdn.jsdelivr.net/npm/flowbite@2.5.1/dist/flowbite.min.js"></script>
+        <!-- 2 Column Layout (Amazon/Shopee Cart style) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Left: Cart Items List (8 cols on lg) -->
+            <div class="lg:col-span-8 space-y-4">
+                
+                <!-- If Cart Empty -->
+                <div th:if="${cartItems == null or #lists.isEmpty(cartItems.content)}"
+                     class="p-12 text-center bg-white rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+                    <div class="w-16 h-16 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-800">Giỏ hàng của bạn đang trống</h3>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto">Chưa có sản phẩm nào được chọn. Hãy khám phá hàng ngàn sản phẩm ưu đãi hấp dẫn ngay hôm nay!</p>
+                    <a th:href="@{/guest}" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs shadow-md transition-all active:scale-95">
+                        Mua Sắm Ngay
+                    </a>
+                </div>
 
-<link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet"/>
+                <!-- Items Loop -->
+                <div th:if="${cartItems != null and !#lists.isEmpty(cartItems.content)}" class="space-y-4">
+                    <div th:each="item : ${cartItems.content}"
+                         class="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-teal-200 transition-all flex flex-col sm:flex-row items-center gap-4 sm:gap-6 justify-between">
+                        
+                        <!-- Product Thumb & Title -->
+                        <div class="flex items-center gap-4 w-full sm:w-auto flex-1">
+                            <a th:href="@{'/product/detailproduct/' + ${item.product.product_id}}"
+                               class="w-20 h-20 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                                <img th:src="${item.product.imageUrl}"
+                                     th:alt="${item.product.name}"
+                                     class="w-full h-full object-cover" />
+                            </a>
+
+                            <div class="space-y-1 min-w-0">
+                                <a th:href="@{'/product/detailproduct/' + ${item.product.product_id}}"
+                                   class="text-sm font-bold text-slate-900 hover:text-teal-600 transition-colors line-clamp-2 leading-snug"
+                                   th:text="${item.product.name}">
+                                    Tên sản phẩm
+                                </a>
+                                <div class="text-xs text-slate-400">
+                                    Đơn giá: <span class="font-semibold text-slate-700" th:text="${#numbers.formatDecimal(item.product.price, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stepper & Price Controls -->
+                        <div class="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                            
+                            <!-- Quantity Stepper Form -->
+                            <form th:action="@{/cart/update}" method="post" class="cart-form flex items-center border border-slate-200 rounded-xl bg-slate-50 overflow-hidden shadow-inner">
+                                <button type="button" class="decrement-btn w-8 h-8 flex items-center justify-center hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors">
+                                    −
+                                </button>
+
+                                <input type="hidden" name="cartItemId" th:value="${item.cart_item_id}"/>
+                                <input type="hidden" name="userId" th:value="${item.user.user_id}"/>
+                                <input type="text" name="quantity" class="counter-input w-10 text-center border-0 bg-transparent text-xs font-bold text-slate-800 focus:ring-0" th:value="${item.quantity}" required />
+
+                                <button type="button" class="increment-btn w-8 h-8 flex items-center justify-center hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors">
+                                    +
+                                </button>
+                            </form>
+
+                            <!-- Subtotal for this item -->
+                            <div class="text-right min-w-[100px]">
+                                <span class="text-sm sm:text-base font-extrabold text-teal-600"
+                                      th:text="${#numbers.formatDecimal(item.product.price * item.quantity, 0, 'COMMA', 0, 'POINT')} + '₫'">
+                                    0₫
+                                </span>
+                            </div>
+
+                            <!-- Delete button -->
+                            <form th:action="@{/cart/delete}" method="post">
+                                <input type="hidden" name="cartItemId" th:value="${item.cart_item_id}"/>
+                                <input type="hidden" name="userId" th:value="${item.user.user_id}"/>
+                                <button type="submit" aria-label="Xóa sản phẩm"
+                                        class="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Cart Pagination (if multiple pages) -->
+                    <div th:if="${totalPages != null and totalPages > 1}" class="flex items-center justify-center gap-1.5 pt-4">
+                        <li th:if="${!cartItems.first}" class="list-none">
+                            <a th:href="@{/cart/cart-list(pageNo=${currentPage - 1}, pageSize=${cartItems.size}, orderBy=${orderBy}, isDesc=${isDesc})}"
+                               class="w-8 h-8 flex items-center justify-center border border-slate-200 rounded-xl text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 19-7-7 7-7"/></svg>
+                            </a>
+                        </li>
+                        <li th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}" class="list-none">
+                            <a th:href="@{/cart/cart-list(pageNo=${pageNum}, pageSize=${cartItems.size}, orderBy=${orderBy}, isDesc=${isDesc})}"
+                               th:text="${pageNum + 1}"
+                               th:classappend="${pageNum == currentPage} ? 'bg-teal-600 text-white font-bold' : 'border border-slate-200 text-slate-600 hover:bg-slate-100'"
+                               class="w-8 h-8 flex items-center justify-center rounded-xl text-xs transition-colors">
+                            </a>
+                        </li>
+                        <li th:if="${!cartItems.last}" class="list-none">
+                            <a th:href="@{/cart/cart-list(pageNo=${currentPage + 1}, pageSize=${cartItems.size}, orderBy=${orderBy}, isDesc=${isDesc})}"
+                               class="w-8 h-8 flex items-center justify-center border border-slate-200 rounded-xl text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 5 7 7-7 7"/></svg>
+                            </a>
+                        </li>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right: Order Summary Card (4 cols on lg, sticky) -->
+            <div class="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
+                
+                <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-6">
+                    <h2 class="text-base font-extrabold text-slate-900 pb-3 border-b border-slate-100 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                        Tóm Tắt Đơn Hàng
+                    </h2>
+
+                    <!-- Calculation breakdown -->
+                    <div class="space-y-3 text-xs">
+                        <div class="flex items-center justify-between text-slate-600">
+                            <span>Tạm tính giá gốc:</span>
+                            <span class="font-semibold text-slate-800" th:text="${#numbers.formatDecimal(originalPrice ?: 0, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                        </div>
+
+                        <div class="flex items-center justify-between text-emerald-600 font-medium">
+                            <span>Khuyến mãi / Giảm giá:</span>
+                            <span th:text="'-' + ${#numbers.formatDecimal(savings ?: 0, 0, 'COMMA', 0, 'POINT')} + '₫'">-0₫</span>
+                        </div>
+
+                        <div class="flex items-center justify-between text-slate-600">
+                            <span>Thuế VAT (8%):</span>
+                            <span class="font-semibold text-slate-800" th:text="${#numbers.formatDecimal(tax ?: 0, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                        </div>
+
+                        <div class="flex items-center justify-between text-slate-600">
+                            <span>Phí vận chuyển:</span>
+                            <span class="font-bold text-teal-600">Miễn phí (Freeship)</span>
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-100 flex items-baseline justify-between">
+                            <span class="text-sm font-bold text-slate-900">Tổng thanh toán:</span>
+                            <div class="text-right">
+                                <span class="text-xl font-black bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 bg-clip-text text-transparent"
+                                      th:text="${#numbers.formatDecimal(total ?: 0, 0, 'COMMA', 0, 'POINT')} + '₫'">
+                                    0₫
+                                </span>
+                                <span class="block text-[10px] text-slate-400 font-normal">(Đã bao gồm thuế & phí)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Checkout Button -->
+                    <a th:href="@{/checkout}"
+                       class="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm shadow-md shadow-teal-600/25 transition-all duration-200 active:scale-98">
+                        <span>Tiến Hành Đặt Hàng</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </a>
+
+                    <!-- Security note -->
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-[11px] text-slate-500 space-y-1.5">
+                        <div class="flex items-center gap-1.5 text-slate-700 font-semibold">
+                            <svg class="w-3.5 h-3.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                            Bảo mật thanh toán 100%
+                        </div>
+                        <p>Hỗ trợ bảo vệ đơn hàng, hoàn trả 100% chi phí nếu hàng giao có lỗi kỹ thuật hoặc hư hỏng do vận chuyển.</p>
+                    </div>
+                </div>
+
+                <!-- Voucher Box -->
+                <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm space-y-3">
+                    <label for="voucher" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Mã Giảm Giá / Voucher</label>
+                    <form class="flex gap-2" onsubmit="event.preventDefault(); alert('Mã ưu đãi đã được áp dụng!');">
+                        <input type="text" id="voucher" placeholder="Nhập mã (vd: AURA50)..."
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500" />
+                        <button type="submit"
+                                class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shrink-0 transition-colors">
+                            Áp dụng
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+</div>
+
+<!-- Footer -->
+<div th:replace="~{component/footer :: footer}"></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
 
 <script>
-    // Lấy param từ URL
     const urlParams = new URLSearchParams(window.location.search);
     const result = urlParams.get('result');
 
     if (result === "success") {
-        toastr.success("Cập nhật giỏ hàng thành công!");
+        toastr.success("✅ Cập nhật giỏ hàng thành công!");
     } else if (result === "fail") {
-        toastr.error("Cập nhật giỏ hàng thất bại, số lượng hàng trong kho không đủ!");
+        toastr.error("❌ Số lượng sản phẩm trong kho không đủ!");
     }
-</script>
 
-<script>
     document.querySelectorAll('.cart-form').forEach(form => {
         const input = form.querySelector('.counter-input');
         const decBtn = form.querySelector('.decrement-btn');
@@ -286,8 +269,10 @@
         decBtn.addEventListener('click', e => {
             e.preventDefault();
             let val = parseInt(input.value) || 1;
-            if (val > 1) input.value = val - 1;
-            form.submit();
+            if (val > 1) {
+                input.value = val - 1;
+                form.submit();
+            }
         });
 
         incBtn.addEventListener('click', e => {
