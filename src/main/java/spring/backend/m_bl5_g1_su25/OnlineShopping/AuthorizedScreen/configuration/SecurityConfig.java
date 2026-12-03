@@ -14,6 +14,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -24,8 +26,10 @@ import org.springframework.security.web.authentication.LoginUrlAuthenticationEnt
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.AuthRateLimitFilter;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.LoginAttemptService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.UserStatusRefreshFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -38,6 +42,7 @@ public class SecurityConfig {
 
     private final AuthRateLimitFilter authRateLimitFilter;
     private final LoginAttemptService loginAttemptService;
+    private final UserStatusRefreshFilter userStatusRefreshFilter;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -45,9 +50,25 @@ public class SecurityConfig {
     }
 
     @Bean
+    public SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    @Bean
+    public HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(userStatusRefreshFilter, UsernamePasswordAuthenticationFilter.class)
+            .sessionManagement(session -> session
+                .maximumSessions(5)
+                .expiredUrl("/authority/signin?expired")
+                .sessionRegistry(sessionRegistry())
+            )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/",

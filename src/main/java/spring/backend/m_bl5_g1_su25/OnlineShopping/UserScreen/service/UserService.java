@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.SessionInvalidationService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.dto.response.UserResponse;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Staff;
@@ -28,6 +29,7 @@ public class UserService {
     private final StaffRepository staffRepository;
     private final UserMapper userMapper;
     private final EntityManager entityManager;
+    private final SessionInvalidationService sessionInvalidationService;
 
     public Page<UserResponse> filterUsers(String username, Role role, UserStatus status, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
@@ -77,7 +79,15 @@ public class UserService {
         }
 
         user.setStatus(status);
+        if (status == UserStatus.ACTIVE) {
+            user.setFailedLoginAttempts(0);
+            user.setLockedUntil(null);
+        }
         entityManager.merge(user);
+
+        if (status != UserStatus.ACTIVE) {
+            sessionInvalidationService.expireUserSessions(id);
+        }
     }
 
     @Transactional
@@ -85,6 +95,7 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
 
+        Role previousRole = user.getRole();
         user.setRole(newRole);
         userRepository.save(user);
 
@@ -106,6 +117,10 @@ public class UserService {
                     .lastname(oldStaff != null ? oldStaff.getLastname() : "N/A")
                     .build();
             customerRepository.save(customer);
+        }
+
+        if (previousRole != newRole) {
+            sessionInvalidationService.expireUserSessions(id);
         }
     }
 
