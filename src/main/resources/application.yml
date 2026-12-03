@@ -45,8 +45,14 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # Set to "native" only behind a trusted reverse proxy (nginx, Render, ...) so remoteAddr is the real client IP.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
 
 app:
+  # Public URL of the site, used in links sent by email.
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  mail:
+    from: ${MAIL_FROM:no-reply@smartshop.local}
   security:
     rate-limit:
       signin-per-minute: ${RATE_LIMIT_SIGNIN_PER_MINUTE:10}

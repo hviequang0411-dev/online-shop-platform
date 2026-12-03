@@ -47,6 +47,9 @@ cd online-shop-platform
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | *(rỗng)* | Tài khoản SMTP (không commit secret vào Git) |
 | `STORAGE_PROVIDER` | `local` | `local` (lưu đĩa cục bộ) hoặc `s3` (S3/MinIO/R2) |
 | `STORAGE_LOCAL_DIR` | `data/uploads` | Thư mục lưu ảnh upload khi dùng `local` |
+| `APP_BASE_URL` | `http://localhost:8080` | URL công khai của web, dùng cho link trong email (đặt lại mật khẩu) |
+| `MAIL_FROM` | `no-reply@smartshop.local` | Địa chỉ người gửi email |
+| `FORWARD_HEADERS_STRATEGY` | `none` | Đặt `native` khi chạy sau reverse proxy tin cậy để lấy đúng IP client (rate limit) |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | *(rỗng)* | Cấu hình khi `STORAGE_PROVIDER=s3` |
 
 ### 3. Migration & Nạp dữ liệu mẫu (Seed Data)
