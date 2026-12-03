@@ -3,6 +3,7 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.controller;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -15,6 +16,7 @@ import java.util.List;
 
 @Controller
 @RequestMapping("/suppliers")
+@PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
 public class SupplierController {
 
     @Autowired
@@ -85,7 +87,7 @@ public class SupplierController {
         return "redirect:/suppliers";
     }
 
-    @GetMapping("/delete/{id}")
+    @PostMapping("/delete/{id}")
     public String deleteSupplier(@PathVariable Integer id) {
         supplierService.deleteSupplier(id);
         return "redirect:/suppliers";

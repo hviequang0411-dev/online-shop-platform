@@ -20,9 +20,9 @@ public class Staff {
     @MapsId
     @JoinColumn(name="staff_id")
     User user;
-    @Column(nullable = false,length = 50,columnDefinition = "NVARCHAR(255)")
+    @Column(nullable = false, length = 50)
     String firstname;
-    @Column(nullable = false,length = 50,columnDefinition = "NVARCHAR(255)")
+    @Column(nullable = false, length = 50)
     String lastname;
 
 }

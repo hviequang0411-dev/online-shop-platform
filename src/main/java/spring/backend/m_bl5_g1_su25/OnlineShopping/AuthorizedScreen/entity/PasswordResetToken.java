@@ -26,6 +26,7 @@ public class PasswordResetToken {
     User user;
     @Column(nullable = false)
     LocalDateTime expiryDate;
+    @Builder.Default
     @Column(nullable = false)
     boolean used = false;
     @Column(nullable = false)

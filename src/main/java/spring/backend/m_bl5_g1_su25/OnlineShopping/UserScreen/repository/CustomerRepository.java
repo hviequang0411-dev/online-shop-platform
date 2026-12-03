@@ -10,7 +10,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
 import java.util.Optional;
 
 @Repository
-public interface CustomerRepository extends JpaRepository<Customer, Long> {
+public interface CustomerRepository extends JpaRepository<Customer, Integer> {
 
 
     @Query("SELECT c FROM Customer c JOIN User u ON c.customer_id = u.user_id WHERE u.username = :username")

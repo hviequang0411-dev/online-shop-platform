@@ -25,7 +25,7 @@ public class Supplier {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Integer supplier_id;
 
-    @Column(nullable = false, length = 255, columnDefinition = "NVARCHAR(255)")
+    @Column(nullable = false, length = 255)
     String name;
 
     @Column(length = 255)
@@ -34,19 +34,20 @@ public class Supplier {
     @Column(length = 20)
     String phone;
 
-    @Column(length = 500, columnDefinition = "NVARCHAR(500)")
+    @Column(length = 500)
     String address;
-    @Column(length = 500, columnDefinition = "NVARCHAR(500)")
+    @Column(length = 500)
     String region;
 
     @Column(length = 100)
     String productType;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(length = 20, nullable = false)
     SupplierStatus status = SupplierStatus.ACTIVE;
 
-    @Column(columnDefinition = "NVARCHAR(1000)")
+    @Column(length = 1000)
     String notes;
 
     @CreationTimestamp
@@ -57,6 +58,7 @@ public class Supplier {
     @Column(nullable = false)
     LocalDateTime updatedAt;
 
+    @Builder.Default
     @OneToMany(mappedBy = "supplier", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private Set<Product> products = new HashSet<>();
 }

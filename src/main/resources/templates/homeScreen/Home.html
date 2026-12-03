@@ -24,7 +24,7 @@
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
 
     <!-- Favorite Section (If Logged In) -->
-    <section th:if="${session.loggedInUser!=null and homeFavorite!=null and !#lists.isEmpty(homeFavorite)}"
+    <section th:if="${currentUser != null and homeFavorite != null and !#lists.isEmpty(homeFavorite)}"
              class="relative p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
         
         <div class="flex items-center justify-between mb-6">

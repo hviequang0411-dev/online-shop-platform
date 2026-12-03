@@ -65,7 +65,7 @@ public class InventoryService {
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalProducts", productRepository.count());
         stats.put("inStock", productRepository.countByQuantityGreaterThanMinQuantity());
-        stats.put("lowStock", productRepository.countByQuantityBetween(1, "minQuantity"));
+        stats.put("lowStock", productRepository.countLowStockProductsByMinQuantity(1));
         stats.put("outOfStock", productRepository.countByQuantity(0));
         NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
         stats.put("inventoryValue", currencyFormat.format(getInventoryValue()));

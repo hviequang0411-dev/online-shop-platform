@@ -1,7 +1,7 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Service;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Cart_Items;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 
 import java.util.*;
 
@@ -10,17 +10,17 @@ public class UpdateCartCountService {
     private static final String CART_SESSION_KEY = "CART";
 
     @SuppressWarnings("unchecked")
-    public List<Cart_Items> getCart(HttpSession session) {
-        return (List<Cart_Items>) session.getAttribute(CART_SESSION_KEY);
+    public List<CartItem> getCart(HttpSession session) {
+        return (List<CartItem>) session.getAttribute(CART_SESSION_KEY);
     }
 
-    public void addToCart(HttpSession session, Cart_Items item) {
-        List<Cart_Items> cart = getCart(session);
+    public void addToCart(HttpSession session, CartItem item) {
+        List<CartItem> cart = getCart(session);
         if (cart == null) {
             cart = new ArrayList<>();
         }
 
-        Optional<Cart_Items> existing = cart.stream()
+        Optional<CartItem> existing = cart.stream()
                 .filter(c -> c.getProduct() == item.getProduct())
                 .findFirst();
 
@@ -34,9 +34,9 @@ public class UpdateCartCountService {
     }
 
     public int getCartCount(HttpSession session) {
-        List<Cart_Items> cart = getCart(session);
+        List<CartItem> cart = getCart(session);
         if (cart == null) return 0;
-        return cart.stream().mapToInt(Cart_Items::getQuantity).sum();
+        return cart.stream().mapToInt(CartItem::getQuantity).sum();
     }
 
     public void clearCart(HttpSession session) {

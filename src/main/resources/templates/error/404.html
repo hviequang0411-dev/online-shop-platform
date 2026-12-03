@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 - Không tìm thấy trang</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-6">
+<div class="max-w-lg w-full bg-white rounded-3xl shadow-lg border border-slate-200 p-8 text-center space-y-5">
+    <div class="text-6xl font-black text-amber-500">404</div>
+    <h1 class="text-2xl font-bold text-slate-900">Không tìm thấy trang</h1>
+    <p class="text-sm text-slate-600" th:text="${errorMessage} ?: 'Trang hoặc tài nguyên bạn đang tìm kiếm không tồn tại hoặc đã bị xóa.'">
+        Trang hoặc tài nguyên bạn đang tìm kiếm không tồn tại hoặc đã bị xóa.
+    </p>
+    <div class="pt-2 flex justify-center gap-3">
+        <a th:href="@{/guest}" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
+            Về trang chủ
+        </a>
+    </div>
+</div>
+</body>
+</html>

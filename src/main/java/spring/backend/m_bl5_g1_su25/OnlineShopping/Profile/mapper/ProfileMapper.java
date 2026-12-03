@@ -43,7 +43,8 @@ default ProfileViewDto mapUserToProfileView(User user, Customer customer, Staff 
         case CUSTOMER:
             setNamesFromCustomer(dto, customer);
             break;
-            case STAFF:
+        case STAFF:
+        case ADMIN:
             setNamesFromStaff(dto, staff);
             break;
         }

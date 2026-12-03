@@ -1,22 +1,21 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.request.ProductImportRequest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.ProductService;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.SupplierService;
 
-import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/product")
+@PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
 public class ProductAPIController {
 
     @Autowired

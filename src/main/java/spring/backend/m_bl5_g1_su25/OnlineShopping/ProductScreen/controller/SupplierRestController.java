@@ -2,32 +2,31 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.ProductDTO;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Supplier;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.SupplierRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.SupplierService;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+
 @RestController
 @RequestMapping("/api/suppliers")
+@PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
 public class SupplierRestController {
 
     @Autowired
-    private SupplierRepository supplierRepository;
+    private SupplierService supplierService;
 
     // Lấy danh sách tất cả nhà cung cấp
     @GetMapping
     public List<Map<String, Object>> getAllSuppliers() {
-        return supplierRepository.findAll()
+        return supplierService.getAllSuppliers()
                 .stream()
                 .map(s -> {
                     Map<String, Object> supplier = new HashMap<>();
@@ -44,24 +43,7 @@ public class SupplierRestController {
             @PathVariable Integer supplierId,
             @RequestParam(name = "category_id", required = false) Integer categoryId
     ) {
-        Supplier supplier = supplierRepository.findById(supplierId)
-                .orElseThrow(() -> new RuntimeException("Supplier not found"));
-
-        List<Product> products = new ArrayList<>(supplier.getProducts());
-
-        if (categoryId != null) {
-            products = products.stream()
-                    .filter(p -> p.getCategories().stream()
-                            .anyMatch(c -> c.getCategory_id().equals(categoryId)))
-                    .collect(Collectors.toList());
-        }
-
-        // map sang DTO
-        List<ProductDTO> productDTOs = products.stream()
-                .map(ProductDTO::new)
-                .collect(Collectors.toList());
-
-        return ResponseEntity.ok(productDTOs);
+        return ResponseEntity.ok(supplierService.getProductsBySupplier(supplierId, categoryId));
     }
 
 }

@@ -1,12 +1,8 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.controller;
 
-import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -14,15 +10,12 @@ import org.springframework.web.multipart.MultipartFile;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Supplier;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.CategoryRepository;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.ProductService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.SupplierService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.storage.InvalidFileException;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.storage.StorageService;
 
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.*;
 
 @Controller
@@ -34,10 +27,9 @@ public class ProductController {
     @Autowired
     private SupplierService supplierService;
     @Autowired
-    private CategoryRepository categoryRepository;
-    @Autowired
-    private ProductRepository productRepository;
+    private StorageService storageService;
 
+    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @GetMapping
     public String listProducts(
             @RequestParam(defaultValue = "1") int page,
@@ -66,6 +58,7 @@ public class ProductController {
         return "product/products_manage";
     }
 
+    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @GetMapping("/detail/{id}")
     public String detailProduct(@PathVariable Integer id, Model model) {
         Product product = productService.getProductById(id);
@@ -74,6 +67,7 @@ public class ProductController {
         model.addAttribute("suppliers", suppliers);
         return "product/Edit_detail";
     }
+    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @PostMapping("/update/{id}")
     public String updateProduct(
             @PathVariable Integer id,
@@ -102,21 +96,7 @@ public class ProductController {
 
                 // upload ảnh nếu có
                 if (image != null && !image.isEmpty()) {
-                    String tmpDir = System.getProperty("java.io.tmpdir");
-                    String uploadDir = tmpDir + "/ecom-uploads/";
-
-                    Path uploadPath = Paths.get(uploadDir);
-                    if (!Files.exists(uploadPath)) {
-                        Files.createDirectories(uploadPath);
-                    }
-
-                    String fileName = "img_" + System.currentTimeMillis() +
-                            image.getOriginalFilename().substring(image.getOriginalFilename().lastIndexOf("."));
-
-                    Path filePath = uploadPath.resolve(fileName);
-                    image.transferTo(filePath);
-
-                    existingProduct.setImageUrl("/temp-uploads/" + fileName);
+                    existingProduct.setImageUrl(storageService.store(image, "products"));
                 }
 
                 // ❌ KHÔNG động vào supplier nữa
@@ -126,6 +106,8 @@ public class ProductController {
                 model.addAttribute("error", "Sản phẩm không tồn tại");
                 return "error";
             }
+        } catch (InvalidFileException e) {
+            throw e;
         } catch (Exception e) {
             model.addAttribute("error", "Lỗi khi cập nhật: " + e.getMessage());
             return "error";
@@ -149,7 +131,7 @@ public class ProductController {
         // ✅ Lấy tên category để hiển thị
         String selectedCategory = "Tất cả sản phẩm";
         if (categoryId != null) {
-            Category categoryEntity = categoryRepository.findById(categoryId).orElse(null);
+            Category categoryEntity = productService.getCategoryById(categoryId);
             if (categoryEntity != null) {
                 selectedCategory = categoryEntity.getName();
             }
@@ -186,7 +168,7 @@ public class ProductController {
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("currentPage", page);
         model.addAttribute("pageNumbers", pageNumbers);
-        model.addAttribute("brands", productRepository.getBrand());
+        model.addAttribute("brands", productService.getDistinctBrands());
         model.addAttribute("selectedCategory", selectedCategory);
         model.addAttribute("keyword", keyword); // ✅ giữ lại keyword sau khi search
         model.addAttribute("selectedBrand", brand);
@@ -231,6 +213,7 @@ public class ProductController {
 
         return "product/detail";
     }
+    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @GetMapping("/import")
     public String importProduct(Model model) {
         List<Supplier> suppliers = supplierService.getAllSuppliers();

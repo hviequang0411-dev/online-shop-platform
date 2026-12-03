@@ -1,0 +1,28 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+app:
+  base-url: https://shop.test.local/
+  storage:
+    provider: local
+    local-dir: target/test-uploads
+    public-base-url: /uploads
+    max-file-size-bytes: 5242880
+  security:
+    rate-limit:
+      signin-per-minute: 10
+      forgot-password-per-minute: 5
+    login:
+      max-attempts: 5
+      lock-duration-minutes: 15

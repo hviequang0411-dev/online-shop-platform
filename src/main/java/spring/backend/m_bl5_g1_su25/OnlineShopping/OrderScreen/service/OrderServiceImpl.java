@@ -3,39 +3,63 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.repository.CartItemRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.OrderRequest;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.PriceBreakdown;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.OrderDetail;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.ShippingInformation;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.EmptyCartException;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.InvalidOrderStateException;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.OutOfStockException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.*;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Cart_Items;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.repository.PaymentRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Province;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Ward;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.enums.Role;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.CustomerRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
-public class OrderServiceImpl implements OrderService{
+public class OrderServiceImpl implements OrderService {
+    private static final Map<OrderStatus, Set<OrderStatus>> ALLOWED_TRANSITIONS = Map.of(
+            OrderStatus.PENDING, Set.of(OrderStatus.PROCESSING, OrderStatus.CANCELLED),
+            OrderStatus.PROCESSING, Set.of(OrderStatus.DELIVERED, OrderStatus.CANCELLED),
+            OrderStatus.DELIVERED, Set.of(),
+            OrderStatus.CANCELLED, Set.of()
+    );
+
     private final CartItemService cartItemService;
+    private final PricingService pricingService;
 
     private final OrderRepository orderRepository;
     private final OrderDetailRepository orderDetailRepository;
     private final PaymentRepository paymentRepository;
-    private final UserRepos userRepository;
+    private final UserRepository userRepository;
+    private final CustomerRepository customerRepository;
     private final ProvinceRepository provinceRepository;
     private final WardRepository wardRepository;
     private final ProductRepository productRepository;
@@ -52,11 +76,71 @@ public class OrderServiceImpl implements OrderService{
     }
 
     @Override
-    public Order changeOrderStatus(Integer orderId, OrderStatus newStatus) {
+    @Transactional
+    public Order changeOrderStatus(Integer orderId, OrderStatus newStatus, CustomUserDetails actor) {
+        if (actor == null) {
+            throw new AccessDeniedException("Bạn cần đăng nhập để thực hiện thao tác này");
+        }
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng"));
+
+        boolean staffOrAdmin = isStaffOrAdmin(actor);
+        if (!staffOrAdmin) {
+            if (!isOrderOwner(order, actor.getUserId())) {
+                throw new AccessDeniedException("Bạn không có quyền thay đổi trạng thái đơn hàng này");
+            }
+            if (newStatus != OrderStatus.CANCELLED) {
+                throw new AccessDeniedException("Khách hàng chỉ được phép hủy đơn hàng");
+            }
+            if (order.getStatus() != OrderStatus.PENDING) {
+                throw new InvalidOrderStateException("Chỉ có thể hủy đơn hàng khi đang ở trạng thái PENDING");
+            }
+        } else {
+            Set<OrderStatus> allowedNext = ALLOWED_TRANSITIONS.getOrDefault(order.getStatus(), Set.of());
+            if (!allowedNext.contains(newStatus)) {
+                throw new InvalidOrderStateException(
+                        "Không thể chuyển trạng thái đơn hàng từ " + order.getStatus() + " sang " + newStatus);
+            }
+        }
+
+        if (newStatus == OrderStatus.CANCELLED && order.getStatus() != OrderStatus.CANCELLED) {
+            List<OrderDetail> details = orderDetailRepository.findOrderDetailByOrder_id(orderId);
+            for (OrderDetail detail : details) {
+                if (detail.getProduct() != null && detail.getQuantity() != null && detail.getQuantity() > 0) {
+                    productRepository.restoreStock(detail.getProduct().getProduct_id(), detail.getQuantity());
+                }
+            }
+        }
+
         order.setStatus(newStatus);
         return orderRepository.save(order);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Order getOrderForUser(Integer orderId, CustomUserDetails actor) {
+        if (actor == null) {
+            throw new AccessDeniedException("Bạn cần đăng nhập để xem đơn hàng");
+        }
+        Order order = orderRepository.findByIdWithDetails(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng"));
+        if (!isStaffOrAdmin(actor) && !isOrderOwner(order, actor.getUserId())) {
+            throw new AccessDeniedException("Bạn không có quyền xem đơn hàng này");
+        }
+        return order;
+    }
+
+    private boolean isStaffOrAdmin(CustomUserDetails actor) {
+        return actor.getRole() == Role.STAFF || actor.getRole() == Role.ADMIN;
+    }
+
+    private boolean isOrderOwner(Order order, Integer userId) {
+        if (order.getCustomer() != null && order.getCustomer().getCustomer_id().equals(userId)) {
+            return true;
+        }
+        return order.getPaymentMethod() != null
+                && order.getPaymentMethod().getUser() != null
+                && order.getPaymentMethod().getUser().getUser_id().equals(userId);
     }
 
     @Override
@@ -72,91 +156,98 @@ public class OrderServiceImpl implements OrderService{
     @Override
     @Transactional
     public Integer checkout(OrderRequest request) {
-        try {
+        User user = userRepository.findById(request.getUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản người dùng"));
 
-            // 1. Lấy thông tin cần thiết
-            User user = userRepository.findById(request.getUserId())
-                    .orElseThrow(() -> new RuntimeException("User not found"));
+        Province province = provinceRepository.findById(request.getProvince())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tỉnh/thành phố"));
 
-            Province province = provinceRepository.findById(request.getProvince())
-                    .orElseThrow(() -> new RuntimeException("Province not found"));
+        Ward ward = wardRepository.findById(request.getWard())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phường/xã"));
 
-            Ward ward = wardRepository.findById(request.getWard())
-                    .orElseThrow(() -> new RuntimeException("Ward not found"));
-
-            List<Cart_Items> cartItems = cartItemService.getCartByUser(1);
-            if (cartItems.isEmpty()) {
-                throw new RuntimeException("Cart is empty!");
-            }
-
-            // 2. Tạo Payment
-            Payment payment = new Payment();
-            payment.setPaymentType(request.getPaymentType());
-            payment.setUser(user);
-            paymentRepository.save(payment);
-
-            // 3. Tạo Shipping Information
-            ShippingInformation shippingInformation = new ShippingInformation();
-            shippingInformation.setRecipientName(request.getName());
-            shippingInformation.setPhoneNumber(request.getPhone());
-            shippingInformation.setProvinceName(province.getName());
-            shippingInformation.setWardName(ward.getName());
-            shippingInformation.setDistrictName("District");
-            shippingInformation.setStreetAddress(request.getAddress());
-
-            // 4. Tạo Order
-            Order order = new Order();
-            order.setShippingInformation(shippingInformation);
-            order.setStatus(OrderStatus.PENDING);
-            order.setPaymentMethod(payment);
-            order.setCreatedAt(LocalDateTime.now());
-            order.setUpdatedAt(LocalDateTime.now());
-            order.setShippingAddress(shippingInformation.getStreetAddress());
-            order.setTotal(0.0);
-            orderRepository.save(order);
-
-            double total = 0.0;
-
-            // 5. Xử lý Cart Items → OrderDetails
-            Set<OrderDetail> orderDetails = new HashSet<>();
-            for (Cart_Items cartItem : cartItems) {
-                Product product = productRepository.findById(cartItem.getProduct().getProduct_id())
-                        .orElseThrow(() -> new RuntimeException("Product not found"));
-
-                // Kiểm tra tồn kho
-                if (product.getQuantity() < cartItem.getQuantity()) {
-                    throw new RuntimeException("Not enough stock for product: " + product.getName());
-                }
-
-                // Trừ tồn kho
-                product.setQuantity(product.getQuantity() - cartItem.getQuantity());
-                productRepository.save(product);
-
-                // Tính giá cho sản phẩm
-                double itemTotal = cartItem.getQuantity() * product.getPrice().doubleValue();
-                total += itemTotal;
-
-                // Tạo OrderDetail
-                OrderDetail orderDetail = new OrderDetail();
-                orderDetail.setOrder(order);
-                orderDetail.setProduct(product);
-                orderDetail.setQuantity(cartItem.getQuantity());
-                orderDetail.setTotalPrice(product.getPrice());
-                orderDetails.add(orderDetail);
-            }
-
-            order.setOrderDetails(orderDetails);
-            order.setTotal(total);
-//            orderRepository.save(order);
-            orderDetailRepository.saveAll(orderDetails);
-            // 6. Xóa giỏ hàng
-            cartItemRepository.clearCartByUser(user.getUser_id());
-
-            return order.getOrder_id();
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
+        List<CartItem> cartItems = cartItemService.getCartByUser(user.getUser_id());
+        if (cartItems.isEmpty()) {
+            throw new EmptyCartException("Giỏ hàng của bạn đang trống!");
         }
+
+        // Snapshot item IDs & quantities sorted by product ID to prevent lock deadlocks
+        List<CartItem> sortedItems = cartItems.stream()
+                .sorted(Comparator.comparing(item -> item.getProduct().getProduct_id()))
+                .toList();
+
+        record LineSnapshot(Integer productId, String productName, BigDecimal price, int quantity) {}
+        List<LineSnapshot> snapshots = sortedItems.stream()
+                .map(item -> {
+                    if (item.getQuantity() == null || item.getQuantity() <= 0) {
+                        throw new BusinessException("Số lượng sản phẩm không hợp lệ");
+                    }
+                    Product product = item.getProduct();
+                    return new LineSnapshot(product.getProduct_id(), product.getName(), product.getPrice(), item.getQuantity());
+                })
+                .toList();
+
+        // Atomically deduct stock for every item; throw OutOfStockException to trigger full rollback
+        for (LineSnapshot line : snapshots) {
+            int updated = productRepository.deductStock(line.productId(), line.quantity());
+            if (updated == 0) {
+                throw new OutOfStockException("Sản phẩm '" + line.productName() + "' không đủ tồn kho");
+            }
+        }
+
+        User userRef = userRepository.getReferenceById(user.getUser_id());
+        Customer customer = customerRepository.findById(user.getUser_id()).orElse(null);
+
+        Payment payment = new Payment();
+        payment.setPaymentType(request.getPaymentType());
+        payment.setUser(userRef);
+        paymentRepository.save(payment);
+
+        ShippingInformation shippingInformation = new ShippingInformation();
+        shippingInformation.setRecipientName(request.getName());
+        shippingInformation.setPhoneNumber(request.getPhone());
+        shippingInformation.setProvinceName(province.getName());
+        shippingInformation.setWardName(ward.getName());
+        shippingInformation.setDistrictName("District");
+        shippingInformation.setStreetAddress(request.getAddress());
+
+        Order order = new Order();
+        order.setCustomer(customer);
+        order.setShippingInformation(shippingInformation);
+        order.setStatus(OrderStatus.PENDING);
+        order.setPaymentMethod(payment);
+        order.setCreatedAt(LocalDateTime.now());
+        order.setUpdatedAt(LocalDateTime.now());
+        order.setShippingAddress(shippingInformation.getStreetAddress());
+
+        BigDecimal subtotal = BigDecimal.ZERO;
+        Set<OrderDetail> orderDetails = new HashSet<>();
+        for (LineSnapshot line : snapshots) {
+            BigDecimal unitPrice = line.price().setScale(2, java.math.RoundingMode.HALF_UP);
+            BigDecimal lineTotal = pricingService.calculateLineTotal(unitPrice, line.quantity());
+            subtotal = subtotal.add(lineTotal);
+
+            OrderDetail orderDetail = new OrderDetail();
+            orderDetail.setOrder(order);
+            orderDetail.setProduct(productRepository.getReferenceById(line.productId()));
+            orderDetail.setQuantity(line.quantity());
+            orderDetail.setUnitPrice(unitPrice);
+            orderDetail.setLineTotal(lineTotal);
+            orderDetails.add(orderDetail);
+        }
+
+        PriceBreakdown breakdown = pricingService.calculate(subtotal);
+        order.setSubtotal(breakdown.getSubtotal());
+        order.setDiscount(breakdown.getDiscount());
+        order.setShippingFee(breakdown.getShippingFee());
+        order.setTax(breakdown.getTax());
+        order.setGrandTotal(breakdown.getGrandTotal());
+        order.setOrderDetails(orderDetails);
+
+        orderRepository.save(order);
+        orderDetailRepository.saveAll(orderDetails);
+
+        cartItemRepository.clearCartByUser(user.getUser_id());
+
+        return order.getOrder_id();
     }
 }

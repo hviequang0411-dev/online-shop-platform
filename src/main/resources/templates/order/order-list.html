@@ -111,7 +111,7 @@
                         <div>
                             <span class="block text-slate-400 font-semibold uppercase text-[10px] tracking-wider mb-1">Tổng Thanh Toán</span>
                             <span class="font-black text-slate-900 text-sm"
-                                  th:text="${#numbers.formatDecimal(item.total, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                                  th:text="${#numbers.formatDecimal(item.grandTotal, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
                         </div>
 
                         <!-- Status -->
@@ -137,16 +137,6 @@
                                     onclick="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này không?')"
                                     class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition-colors">
                                 Hủy Đơn
-                            </button>
-                        </form>
-
-                        <!-- Delivered confirm if PROCESSING -->
-                        <form th:action="@{|/order/${item.order_id}/status|}" method="post" style="display:inline">
-                            <input type="hidden" name="status" value="DELIVERED"/>
-                            <button type="submit"
-                                    th:if="${item.status == T(spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus).PROCESSING}"
-                                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors shadow-sm">
-                                Đã Nhận Hàng
                             </button>
                         </form>
 

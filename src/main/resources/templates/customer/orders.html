@@ -19,7 +19,7 @@
                     <a href="/customer/dashboard" class="hover:text-indigo-200">Home</a>
                     <a href="/customer/orders" class="hover:text-indigo-200">My Orders</a>
                     <a href="/customer/profile" class="hover:text-indigo-200">Profile</a>
-                    <form action="/authority/logout" method="post" style="display: inline; margin: 0;">
+                    <form th:action="@{/authority/logout}" method="post" style="display: inline; margin: 0;">
                         <button type="submit" class="bg-indigo-700 px-3 py-1 rounded hover:bg-indigo-800 transition-colors border-0 cursor-pointer text-white">
                             Logout
                         </button>

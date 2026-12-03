@@ -15,8 +15,8 @@
             <h5 class="card-title">Order Info</h5>
             <p><strong>Order ID:</strong> <span th:text="${order.order_id}"></span></p>
             <p><strong>Status:</strong> <span th:text="${order.status}"></span></p>
-            <p><strong>Total:</strong> <span th:text="${order.total}"></span></p>
-            <p><strong>Payment Method:</strong> <span th:text="${order.paymentMethod.name}"></span></p>
+            <p><strong>Total:</strong> <span th:text="${order.grandTotal}"></span></p>
+            <p><strong>Payment Method:</strong> <span th:text="${order.paymentMethod.paymentType}"></span></p>
             <p><strong>Shipping Address:</strong> <span th:text="${order.shippingAddress}"></span></p>
             <p><strong>Created At:</strong>
                 <span th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
@@ -40,7 +40,7 @@
         <tr th:each="detail : ${order.orderDetails}">
             <td th:text="${detail.product.name}"></td>
             <td th:text="${detail.quantity}"></td>
-            <td th:text="${detail.totalPrice}"></td>
+            <td th:text="${detail.lineTotal}"></td>
         </tr>
         </tbody>
     </table>

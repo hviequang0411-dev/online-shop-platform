@@ -2,19 +2,13 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.controller;
 
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.OrderRepository;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.PaymentRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.dto.TransactionDTO;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.TransactionStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service.TransactionService;
 
 import java.time.LocalDateTime;
@@ -22,6 +16,7 @@ import java.time.LocalDateTime;
 @Controller
 @RequestMapping("/transactions")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
 public class TransactionController {
 
     private final TransactionService transactionService;

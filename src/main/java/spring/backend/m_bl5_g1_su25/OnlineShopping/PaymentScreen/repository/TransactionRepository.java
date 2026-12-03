@@ -6,65 +6,68 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.TransactionStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Integer> {
     @Query("""
         SELECT t FROM Transaction t
-        JOIN Payment p ON p.payment_id = t.paymentMethod.payment_id
+        JOIN t.paymentMethod p
         WHERE (:userId IS NULL OR p.user.user_id = :userId)
           AND (:startDate IS NULL OR t.createdAt >= :startDate)
           AND (:endDate IS NULL OR t.createdAt <= :endDate)
     """)
-    Page<Transaction> findByFilters(Integer userId,
-                                    LocalDateTime startDate,
-                                    LocalDateTime endDate,
+    Page<Transaction> findByFilters(@Param("userId") Integer userId,
+                                    @Param("startDate") LocalDateTime startDate,
+                                    @Param("endDate") LocalDateTime endDate,
                                     Pageable pageable);
 
-    @Query(value = """
-        SELECT TOP 1 t.*
-        FROM [Transaction] t
-        JOIN [Payment] p ON p.payment_id = t.payment_id
-        WHERE (:userId IS NULL OR p.user_id = :userId)
-        ORDER BY t.created_at DESC
-    """, nativeQuery = true)
-    Optional<Transaction> findTopByUserIdAndDate(@Param("userId") Integer userId);
-
-    @Query(value = """
-        SELECT TOP 1 t.*
-        FROM [Transaction] t
-        JOIN [Payment] p ON p.payment_id = t.payment_id
-        WHERE (:userId IS NULL OR p.user_id = :userId)
-        AND t.card_number = :cardNumber
-        ORDER BY t.created_at DESC
-    """, nativeQuery = true)
-    Optional<Transaction> findTopByUserIdAndCardNumber(@Param("userId") Integer userId, @Param("cardNumber") String cardNumber);
-
-
-
     @Query("""
-        SELECT t.cardNumber FROM Transaction t
+        SELECT t FROM Transaction t
         JOIN t.paymentMethod p
         WHERE (:userId IS NULL OR p.user.user_id = :userId)
         ORDER BY t.createdAt DESC
     """)
-    List<String> findCardNumbers(Integer userId);
+    List<Transaction> findLatestByUserId(@Param("userId") Integer userId, Pageable pageable);
 
+    @Query("""
+        SELECT t FROM Transaction t
+        JOIN t.paymentMethod p
+        WHERE (:userId IS NULL OR p.user.user_id = :userId)
+          AND t.cardLast4 = :cardLast4
+        ORDER BY t.createdAt DESC
+    """)
+    List<Transaction> findLatestByUserIdAndCardLast4(@Param("userId") Integer userId,
+                                                     @Param("cardLast4") String cardLast4,
+                                                     Pageable pageable);
 
-    @Query(value = """
-        SELECT TOP 1 t.*
-        FROM [Transaction] t
-        JOIN [Payment] p ON p.payment_id = t.payment_id
-        WHERE (t.order_id = :orderId) AND t.status = 'SUCCESS'
-        ORDER BY t.created_at DESC
-    """, nativeQuery = true)
-    Optional<Transaction> findTransByOrderId(@Param("orderId") Integer orderId);
+    @Query("""
+        SELECT DISTINCT t.cardLast4 FROM Transaction t
+        JOIN t.paymentMethod p
+        WHERE (:userId IS NULL OR p.user.user_id = :userId)
+          AND t.cardLast4 IS NOT NULL
+    """)
+    List<String> findCardLast4s(@Param("userId") Integer userId);
+
+    @Query("""
+        SELECT t FROM Transaction t
+        WHERE t.order.order_id = :orderId
+          AND t.status = :status
+        ORDER BY t.createdAt DESC
+    """)
+    List<Transaction> findLatestByOrderIdAndStatus(@Param("orderId") Integer orderId,
+                                                   @Param("status") TransactionStatus status,
+                                                   Pageable pageable);
+
+    @Query("""
+        SELECT COUNT(t) > 0 FROM Transaction t
+        WHERE t.order.order_id = :orderId
+          AND t.status = :status
+    """)
+    boolean existsByOrderIdAndStatus(@Param("orderId") Integer orderId,
+                                     @Param("status") TransactionStatus status);
 }

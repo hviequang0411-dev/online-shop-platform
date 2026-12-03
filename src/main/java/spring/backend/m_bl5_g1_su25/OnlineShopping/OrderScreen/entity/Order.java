@@ -7,9 +7,10 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -20,27 +21,51 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Table(name="[Order]")
+@Table(name = "`order`")
 public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Integer order_id;
-    @Column(nullable = false)
-    Double total;
+
+    @Builder.Default
+    @Column(nullable = false, precision = 15, scale = 2)
+    BigDecimal subtotal = BigDecimal.ZERO;
+
+    @Builder.Default
+    @Column(nullable = false, precision = 15, scale = 2)
+    BigDecimal discount = BigDecimal.ZERO;
+
+    @Builder.Default
+    @Column(name = "shipping_fee", nullable = false, precision = 15, scale = 2)
+    BigDecimal shippingFee = BigDecimal.ZERO;
+
+    @Builder.Default
+    @Column(nullable = false, precision = 15, scale = 2)
+    BigDecimal tax = BigDecimal.ZERO;
+
+    @Builder.Default
+    @Column(name = "grand_total", nullable = false, precision = 15, scale = 2)
+    BigDecimal grandTotal = BigDecimal.ZERO;
+    @Builder.Default
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false,length = 10)
+    @Column(nullable = false, length = 20)
     OrderStatus status = OrderStatus.PENDING;
     @CreationTimestamp
-    @Column(nullable = false,updatable = false)
+    @Column(nullable = false, updatable = false)
     LocalDateTime createdAt;
     @UpdateTimestamp
     @Column(nullable = false)
     LocalDateTime updatedAt;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "customer_id")
+    Customer customer;
+
     @ManyToOne
     @JoinColumn(name = "payment_id", nullable = false)
     Payment paymentMethod;
-    @Column(columnDefinition = "NVARCHAR(255)",nullable = false)
+    @Column(length = 255, nullable = false)
     String shippingAddress;
+    @Builder.Default
     @OneToMany(mappedBy = "order")
     private Set<OrderDetail> orderDetails = new HashSet<>();
 

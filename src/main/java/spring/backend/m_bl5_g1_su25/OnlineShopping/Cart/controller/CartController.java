@@ -1,22 +1,23 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.controller;
 
 
-import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.repository.ProductCartRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.PriceBreakdown;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.PricingService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
-
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Cart_Items;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.ProductService;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -28,12 +29,13 @@ import java.util.stream.Collectors;
 public class CartController {
 
     private final CartItemService cartItemService;
-    private final ProductCartRepository productCartRepository;
+    private final ProductService productService;
+    private final PricingService pricingService;
 
     @GetMapping("/product/{productId}")
-    public String productDetail(@PathVariable Long  productId, Model model) {
+    public String productDetail(@PathVariable Integer productId, Model model) {
         // Lấy sản phẩm chi tiết
-        Product product = productCartRepository.findById(productId).orElse(null);
+        Product product = productService.findById(productId).orElse(null);
 
         if (product == null) {
             // Nếu không tìm thấy -> trả về trang lỗi 404
@@ -48,7 +50,7 @@ public class CartController {
         // Phân trang: lấy 5 sản phẩm liên quan
         Pageable pageable = PageRequest.of(0, 5);
 
-        List<Product> relatedProducts = productCartRepository
+        List<Product> relatedProducts = categoryIds.isEmpty() ? List.of() : productService
                 .findByCategoryIds(categoryIds, pageable)
                 .getContent()
                 .stream()
@@ -70,31 +72,23 @@ public class CartController {
                        @RequestParam(defaultValue = "createdAt") String orderBy,
                        @RequestParam(defaultValue = "true") boolean isDesc,
                        Model model,
-                       HttpSession session) {
+                       @AuthenticationPrincipal CustomUserDetails currentUser) {
 
-        User loggedInUser = (User) session.getAttribute("loggedInUser");
-        if (loggedInUser == null) return "redirect:/authority/signin";
-        int userId = loggedInUser.getUser_id();
+        if (currentUser == null) return "redirect:/authority/signin";
+        int userId = currentUser.getUserId();
 
         // Sắp xếp
         Sort sort = isDesc ? Sort.by(orderBy).descending() : Sort.by(orderBy).ascending();
         Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
 
         // Lấy giỏ hàng theo user có phân trang
-        Page<Cart_Items> cartItems = cartItemService.getCartByUserPaging(userId, pageable);
+        Page<CartItem> cartItems = cartItemService.getCartByUserPaging(userId, pageable);
 
-        // Tính toán giá trị giỏ hàng
-        BigDecimal originalPrice = cartItemService.getCartTotalPrice(userId);
-        BigDecimal savings = BigDecimal.ZERO; // chỗ này có thể sau này tính mã giảm giá
-        BigDecimal storePickup = BigDecimal.ZERO; // phí lấy tại cửa hàng (nếu có)
-        BigDecimal tax = originalPrice.multiply(new BigDecimal("0.08")); // thuế 8%
-
-        BigDecimal total = originalPrice.subtract(savings)
-                .add(storePickup)
-                .add(tax);
+        // Tính toán giá trị giỏ hàng qua PricingService
+        PriceBreakdown breakdown = pricingService.calculate(cartItemService.getCartTotalPrice(userId));
 
         // Lấy danh sách sản phẩm bán chạy
-        List<Product> products = productCartRepository.findBestSeller(PageRequest.of(0, 5));
+        List<Product> products = productService.findBestSeller(5);
 
         // --- Đẩy dữ liệu ra view ---
         model.addAttribute("cartItems", cartItems);
@@ -103,11 +97,11 @@ public class CartController {
         model.addAttribute("orderBy", orderBy);
         model.addAttribute("isDesc", isDesc);
 
-        model.addAttribute("originalPrice", originalPrice);
-        model.addAttribute("savings", savings);
-        model.addAttribute("storePickup", storePickup);
-        model.addAttribute("tax", tax);
-        model.addAttribute("total", total);
+        model.addAttribute("originalPrice", breakdown.getSubtotal());
+        model.addAttribute("savings", breakdown.getDiscount());
+        model.addAttribute("storePickup", breakdown.getShippingFee());
+        model.addAttribute("tax", breakdown.getTax());
+        model.addAttribute("total", breakdown.getGrandTotal());
 
         model.addAttribute("products", products);
 
@@ -118,17 +112,16 @@ public class CartController {
 
     // Thêm vào giỏ hàng
     @PostMapping("/add")
-    public String addToCart(@RequestParam Long productId,
+    public String addToCart(@RequestParam Integer productId,
                             @RequestParam(defaultValue = "1") Integer quantity,
-                            HttpSession session) {
+                            @AuthenticationPrincipal CustomUserDetails currentUser) {
 
-        try{
-            User loggedInUser = (User) session.getAttribute("loggedInUser");
-            if (loggedInUser == null) return "redirect:/authority/signin";
-            int userId = loggedInUser.getUser_id();
+        try {
+            if (currentUser == null) return "redirect:/authority/signin";
+            int userId = currentUser.getUserId();
 
             cartItemService.addToCart(userId, productId, quantity);
-        }catch (Exception e){
+        } catch (Exception e) {
             return "redirect:/cart/cart-list?result=fail";
         }
         return "redirect:/cart/cart-list?result=success";
@@ -138,10 +131,11 @@ public class CartController {
     @PostMapping("/update")
     public String updateCartItem(@RequestParam Integer cartItemId,
                                  @RequestParam Integer quantity,
-                                 @RequestParam Integer userId) {
-        try{
-            cartItemService.updateCartItem(cartItemId, quantity);
-        }catch (Exception e){
+                                 @AuthenticationPrincipal CustomUserDetails currentUser) {
+        if (currentUser == null) return "redirect:/authority/signin";
+        try {
+            cartItemService.updateCartItem(currentUser.getUserId(), cartItemId, quantity);
+        } catch (Exception e) {
             return "redirect:/cart/cart-list?result=fail";
         }
         return "redirect:/cart/cart-list?result=success";
@@ -150,20 +144,21 @@ public class CartController {
     // Delete cart item
     @PostMapping("/delete")
     public String deleteCartItem(@RequestParam Integer cartItemId,
-                                 @RequestParam Integer userId) {
+                                 @AuthenticationPrincipal CustomUserDetails currentUser) {
+        if (currentUser == null) return "redirect:/authority/signin";
         try {
-            cartItemService.deleteCartItem(cartItemId);
-        }catch (Exception e){
+            cartItemService.deleteCartItem(currentUser.getUserId(), cartItemId);
+        } catch (Exception e) {
             return "redirect:/cart/cart-list?result=fail";
         }
         return "redirect:/cart/cart-list?result=success";
     }
+
     @GetMapping("/count")
     @ResponseBody
-    public int getCartCount(HttpSession session) {
-        User loggedIn = (User) session.getAttribute("loggedInUser");
-        if (loggedIn == null) return 0;
-        return cartItemService.getCartItemCount(loggedIn.getUser_id());
+    public int getCartCount(@AuthenticationPrincipal CustomUserDetails currentUser) {
+        if (currentUser == null) return 0;
+        return cartItemService.getCartItemCount(currentUser.getUserId());
     }
 
 }

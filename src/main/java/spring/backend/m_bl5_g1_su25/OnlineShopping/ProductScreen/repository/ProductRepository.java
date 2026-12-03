@@ -4,10 +4,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.enums.Status;
 
 import java.util.List;
 import java.util.Optional;
@@ -44,20 +46,59 @@ public interface ProductRepository extends JpaRepository<Product, Integer>, JpaS
             "WHERE c IN (SELECT c2 FROM Product pr JOIN pr.categories c2 WHERE pr.product_id = :productId) " +
             "AND p.product_id <> :productId")
     Page<Product> findRelatedProducts(@Param("productId") Integer productId, Pageable pageable);
-    @Query("SELECT DISTINCT p.supplier FROM Product p")
+    @Query("SELECT DISTINCT p.supplier.name FROM Product p WHERE p.supplier IS NOT NULL")
     List<String> findDistinctSuppliers();
 
 
     @Query("SELECT COUNT(p) FROM Product p WHERE p.quantity > p.minQuantity")
     long countByQuantityGreaterThanMinQuantity();
 
-    @Query("SELECT COUNT(p) FROM Product p WHERE p.quantity BETWEEN 1 AND p.minQuantity")
-    long countByQuantityBetween(int min, String maxField);
+    @Query("SELECT COUNT(p) FROM Product p WHERE p.quantity BETWEEN :min AND p.minQuantity")
+    long countLowStockProductsByMinQuantity(@Param("min") int min);
 
 
     @Query("SELECT DISTINCT p.brand FROM Product p")
     List<String> getBrand();
     Optional<Product> findBySku(String sku);
+
+    @Query("SELECT DISTINCT p FROM Product p JOIN p.categories c WHERE c.category_id IN :categoryIds")
+    Page<Product> findByCategoryIds(@Param("categoryIds") List<Integer> categoryIds, Pageable pageable);
+
+    @Query("SELECT p FROM Product p ORDER BY p.soldCount DESC")
+    List<Product> findBestSeller(Pageable pageable);
+
+    @Query("SELECT COUNT(p) FROM Product p")
+    long countAllProducts();
+
+    @Query("SELECT COUNT(p) FROM Product p WHERE p.quantity <= 10 AND p.quantity > 0")
+    long countDashboardLowStockProducts();
+
+    @Query("SELECT COUNT(p) FROM Product p WHERE p.quantity = 0 OR p.status = :outOfStock")
+    long countOutOfStockProducts(@Param("outOfStock") Status outOfStock);
+
+    default long countOutOfStockProducts() {
+        return countOutOfStockProducts(Status.OUT_STOCK);
+    }
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        UPDATE Product p
+        SET p.quantity = p.quantity - :qty,
+            p.soldCount = p.soldCount + :qty,
+            p.version = p.version + 1
+        WHERE p.product_id = :productId AND p.quantity >= :qty
+    """)
+    int deductStock(@Param("productId") Integer productId, @Param("qty") int qty);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        UPDATE Product p
+        SET p.quantity = p.quantity + :qty,
+            p.soldCount = CASE WHEN p.soldCount >= :qty THEN p.soldCount - :qty ELSE 0 END,
+            p.version = p.version + 1
+        WHERE p.product_id = :productId
+    """)
+    int restoreStock(@Param("productId") Integer productId, @Param("qty") int qty);
 }
 
 

@@ -1,16 +1,20 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.StaffOrder.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.InvalidOrderStateException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.StaffOrder.service.StaffOrderService;
-
-import java.util.List;
 
 @Controller
 @RequestMapping("/staff/orders")
+@PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
 public class StaffOrderController {
 
     private final StaffOrderService staffOrderService;
@@ -39,8 +43,15 @@ public class StaffOrderController {
     // Cập nhật trạng thái đơn hàng
     @PostMapping("/{id}/status")
     public String updateOrderStatus(@PathVariable("id") Integer id,
-                                    @RequestParam("status") OrderStatus status) {
-        staffOrderService.updateOrderStatus(id, status);
+                                    @RequestParam("status") OrderStatus status,
+                                    @AuthenticationPrincipal CustomUserDetails currentUser,
+                                    RedirectAttributes redirectAttributes) {
+        try {
+            staffOrderService.updateOrderStatus(id, status, currentUser);
+            redirectAttributes.addFlashAttribute("success", "Cập nhật trạng thái đơn hàng thành công");
+        } catch (InvalidOrderStateException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/staff/orders";
     }
 }

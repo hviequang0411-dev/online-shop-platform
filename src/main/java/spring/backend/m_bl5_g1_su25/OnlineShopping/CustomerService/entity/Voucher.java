@@ -33,6 +33,7 @@ public class Voucher {
 
     @Column(nullable = false)
     LocalDateTime expirationDate;
+    @Builder.Default
     @Column(nullable = false)
     Boolean isUsed = false;
     @ManyToOne(optional = false)

@@ -1,10 +1,10 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.controller;
 
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -18,19 +18,15 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.dto.request.
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.dto.request.SignInRequest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.dto.request.SignUpRequest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.service.AuthorizedService;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.service.AuthorizedServiceImpl;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.enums.Role;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.enums.UserStatus;
 
 @Controller
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class AuthorizedController {
 
-    private final AuthorizedServiceImpl authorizedService;
+    private final AuthorizedService authorizedService;
 
     @Autowired
-    public AuthorizedController(AuthorizedServiceImpl authorizedService) {
+    public AuthorizedController(AuthorizedService authorizedService) {
         this.authorizedService = authorizedService;
     }
 
@@ -41,54 +37,25 @@ public class AuthorizedController {
     }
 
     @GetMapping("/authority/signin")
-    public String showLogin(Model model) {
+    public String showLogin(@RequestParam(value = "error", required = false) String error,
+                            @RequestParam(value = "locked", required = false) String locked,
+                            @RequestParam(value = "disabled", required = false) String disabled,
+                            @RequestParam(value = "expired", required = false) String expired,
+                            @RequestParam(value = "rateLimited", required = false) String rateLimited,
+                            Model model) {
         model.addAttribute("SignInRequest", new SignInRequest());
-        return "/authority/signin";
-    }
-
-    @PostMapping("/authority/logout")
-    public String logout(HttpSession session) {
-        session.invalidate();
-        return "redirect:/authority/signin?logout";
-    }
-
-    @PostMapping("/authority/signin")
-    public String doLogin(@ModelAttribute SignInRequest SignInrequest, HttpSession session, RedirectAttributes redirectAttributes, Model model) {
-        try {
-            if (SignInrequest.getUsername() == null || SignInrequest.getUsername().trim().isEmpty()) {
-                model.addAttribute("error", "Tên đăng nhập không được để trống");
-                model.addAttribute("SignInRequest", SignInrequest);
-                return "/authority/signin";
-            }
-
-            if (SignInrequest.getPassword() == null || SignInrequest.getPassword().trim().isEmpty()) {
-                model.addAttribute("error", "Mật khẩu không được để trống");
-                model.addAttribute("SignInRequest", SignInrequest);
-                return "/authority/signin";
-            }
-
-            User user = authorizedService.login(SignInrequest.getUsername().trim(), SignInrequest.getPassword());
-            if (user != null) {
-                if(user.getStatus() == UserStatus.INACTIVE){
-                    model.addAttribute("error", "Tài khoản không được phép hoạt động");
-                    model.addAttribute("SignInRequest", SignInrequest);
-                    return "/authority/signin";
-                }
-                session.setAttribute("loggedInUser", user);
-                if(user.getRole() == Role.STAFF){
-                    return "redirect:/staff/staff-dashboard";
-                }
-                return "redirect:/guest";
-            } else {
-                model.addAttribute("error", "Tài khoản hoặc mật khẩu không đúng");
-                model.addAttribute("SignInRequest", SignInrequest);
-                return "/authority/signin";
-            }
-        } catch (Exception e) {
-            model.addAttribute("error", "Đã xảy ra lỗi trong quá trình đăng nhập. Vui lòng thử lại.");
-            model.addAttribute("SignInRequest", SignInrequest);
-            return "/authority/signin";
+        if (rateLimited != null) {
+            model.addAttribute("error", "Quá nhiều yêu cầu đăng nhập. Vui lòng thử lại sau ít phút.");
+        } else if (locked != null) {
+            model.addAttribute("error", "Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.");
+        } else if (disabled != null) {
+            model.addAttribute("error", "Tài khoản không được phép hoạt động hoặc đã bị khóa.");
+        } else if (expired != null) {
+            model.addAttribute("error", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+        } else if (error != null) {
+            model.addAttribute("error", "Tài khoản hoặc mật khẩu không đúng");
         }
+        return "/authority/signin";
     }
 
     @GetMapping("/authority/forgot-password")
@@ -100,7 +67,6 @@ public class AuthorizedController {
     @PostMapping("/authority/forgot-password")
     public String processForgotPassword(@Valid @ModelAttribute("forgotPasswordRequest") ForgotPasswordRequest request,
         BindingResult bindingResult,
-        Model model,
         RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
             return "/authority/forgot-password";
@@ -108,13 +74,12 @@ public class AuthorizedController {
 
         try {
             authorizedService.sendPasswordResetToken(request);
-            redirectAttributes.addFlashAttribute("successMessage",
-                "Đã gửi liên kết đặt lại mật khẩu đến email của bạn. Vui lòng kiểm tra email và làm theo hướng dẫn.");
-            return "redirect:/authority/signin";
-        } catch (Exception e) {
-            model.addAttribute("error", e.getMessage());
-            return "/authority/forgot-password";
+        } catch (Exception ignored) {
+            // Do not leak account existence via differing responses
         }
+        redirectAttributes.addFlashAttribute("successMessage",
+            "Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu đã được gửi. Vui lòng kiểm tra hộp thư của bạn.");
+        return "redirect:/authority/signin";
     }
     @GetMapping("/authority/reset-password")
     public String showResetPasswordForm(@RequestParam("token") String token, Model model) {
@@ -131,7 +96,6 @@ public class AuthorizedController {
     @PostMapping("/authority/reset-password")
     public String processResetPassword(@Valid @ModelAttribute("resetPasswordRequest") ResetPasswordRequest request,
                                       BindingResult bindingResult,
-                                      HttpSession session,
                                       Model model,
                                       RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
@@ -145,7 +109,7 @@ public class AuthorizedController {
         try {
             boolean success = authorizedService.resetPassword(request);
             if (success) {
-                session.invalidate();
+                SecurityContextHolder.clearContext();
                 redirectAttributes.addFlashAttribute("successMessage",
                     "Đặt lại mật khẩu thành công! Vui lòng đăng nhập với mật khẩu mới.");
                 return "redirect:/authority/signin";

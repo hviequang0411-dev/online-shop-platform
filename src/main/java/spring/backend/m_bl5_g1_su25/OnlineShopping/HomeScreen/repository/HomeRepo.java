@@ -12,12 +12,12 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface HomeRepo extends JpaRepository<Product, Long> {
+public interface HomeRepo extends JpaRepository<Product, Integer> {
 
     Page<Product> findAll(Pageable page);
     Page<Product> findAllByOrderByCreatedAtDesc(Pageable pageable);
     Page<Product> findAllByOrderByCreatedAtAsc(Pageable pageable);
-    Page<Product> findAllByCategories(Pageable pageable, String categories);
+    Page<Product> findAllByCategories_Name(Pageable pageable, String name);
     Page<Product> findAllByOrderByPriceDesc(Pageable pageable);
     Page<Product> findAllByOrderByPriceAsc(Pageable pageable);
 //    Page<Product> findAllByCategoryNameOrderByPriceDesc(Pageable pageable, String categories, Double price);
