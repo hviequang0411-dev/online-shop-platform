@@ -13,6 +13,7 @@ spring:
     locations: classpath:db/migration
 
 app:
+  base-url: https://shop.test.local/
   storage:
     provider: local
     local-dir: target/test-uploads
