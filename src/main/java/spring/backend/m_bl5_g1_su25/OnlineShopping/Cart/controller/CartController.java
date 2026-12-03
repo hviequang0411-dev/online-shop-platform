@@ -135,9 +135,10 @@ public class CartController {
     @PostMapping("/update")
     public String updateCartItem(@RequestParam Integer cartItemId,
                                  @RequestParam Integer quantity,
-                                 @RequestParam(required = false) Integer userId) {
+                                 @AuthenticationPrincipal CustomUserDetails currentUser) {
+        if (currentUser == null) return "redirect:/authority/signin";
         try {
-            cartItemService.updateCartItem(cartItemId, quantity);
+            cartItemService.updateCartItem(currentUser.getUserId(), cartItemId, quantity);
         } catch (Exception e) {
             return "redirect:/cart/cart-list?result=fail";
         }
@@ -147,9 +148,10 @@ public class CartController {
     // Delete cart item
     @PostMapping("/delete")
     public String deleteCartItem(@RequestParam Integer cartItemId,
-                                 @RequestParam(required = false) Integer userId) {
+                                 @AuthenticationPrincipal CustomUserDetails currentUser) {
+        if (currentUser == null) return "redirect:/authority/signin";
         try {
-            cartItemService.deleteCartItem(cartItemId);
+            cartItemService.deleteCartItem(currentUser.getUserId(), cartItemId);
         } catch (Exception e) {
             return "redirect:/cart/cart-list?result=fail";
         }

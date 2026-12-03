@@ -85,7 +85,7 @@ public class OrderServiceImpl implements OrderService{
             Ward ward = wardRepository.findById(request.getWard())
                     .orElseThrow(() -> new RuntimeException("Ward not found"));
 
-            List<CartItem> cartItems = cartItemService.getCartByUser(1);
+            List<CartItem> cartItems = cartItemService.getCartByUser(user.getUser_id());
             if (cartItems.isEmpty()) {
                 throw new RuntimeException("Cart is empty!");
             }

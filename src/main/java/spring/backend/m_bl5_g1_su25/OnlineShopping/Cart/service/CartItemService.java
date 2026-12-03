@@ -20,9 +20,10 @@ public interface CartItemService {
     CartItem addToCart(Integer userId, Integer productId, Integer quantity);
 
     @Transactional
-    CartItem updateCartItem(Integer cartItemId, Integer quantity);
+    CartItem updateCartItem(Integer userId, Integer cartItemId, Integer quantity);
 
-    void deleteCartItem(Integer cartItemId);
+    @Transactional
+    void deleteCartItem(Integer userId, Integer cartItemId);
 
     int getCartItemCount(Integer userId);
 }

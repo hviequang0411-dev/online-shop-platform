@@ -3,6 +3,7 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -78,16 +79,25 @@ public class CartItemServiceImpl implements CartItemService {
 
     @Override
     @Transactional
-    public CartItem updateCartItem(Integer cartItemId, Integer quantity) {
+    public CartItem updateCartItem(Integer userId, Integer cartItemId, Integer quantity) {
         CartItem item = cartItemRepository.findById(cartItemId)
                 .orElseThrow(() -> new RuntimeException("Cart item not found"));
+        if (!item.getUser().getUser_id().equals(userId)) {
+            throw new AccessDeniedException("Bạn không có quyền chỉnh sửa sản phẩm trong giỏ hàng này");
+        }
         item.setQuantity(quantity);
         return cartItemRepository.save(item);
     }
 
     @Override
-    public void deleteCartItem(Integer cartItemId) {
-        cartItemRepository.deleteById(cartItemId);
+    @Transactional
+    public void deleteCartItem(Integer userId, Integer cartItemId) {
+        CartItem item = cartItemRepository.findById(cartItemId)
+                .orElseThrow(() -> new RuntimeException("Cart item not found"));
+        if (!item.getUser().getUser_id().equals(userId)) {
+            throw new AccessDeniedException("Bạn không có quyền xóa sản phẩm trong giỏ hàng này");
+        }
+        cartItemRepository.delete(item);
     }
 
     @Override
