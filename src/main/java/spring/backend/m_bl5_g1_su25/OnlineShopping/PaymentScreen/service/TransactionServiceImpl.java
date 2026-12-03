@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.OrderRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.dto.TransactionDTO;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
@@ -38,12 +39,9 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     @Transactional
     public Transaction create(TransactionDTO transaction) {
-        Order order = orderRepos.findById(transaction.getOrderId())
+        Order order = orderRepos.findByIdForUpdate(transaction.getOrderId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin đơn hàng"));
-        Payment payment = paymentRepos.findById(transaction.getPaymentMethodId())
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin thanh toán"));
-
-        return saveMaskedTransaction(transaction, order, payment);
+        return saveMaskedTransaction(transaction, order, resolvePayableOrderPayment(transaction, order));
     }
 
     @Override
@@ -52,7 +50,7 @@ public class TransactionServiceImpl implements TransactionService {
         if (actor == null) {
             throw new AccessDeniedException("Bạn cần đăng nhập để thanh toán");
         }
-        Order order = orderRepos.findById(transaction.getOrderId())
+        Order order = orderRepos.findByIdForUpdate(transaction.getOrderId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin đơn hàng"));
         boolean isStaffOrAdmin = actor.getRole() == Role.STAFF || actor.getRole() == Role.ADMIN;
         boolean isOwner = (order.getCustomer() != null && order.getCustomer().getCustomer_id().equals(actor.getUserId()))
@@ -61,10 +59,28 @@ public class TransactionServiceImpl implements TransactionService {
         if (!isStaffOrAdmin && !isOwner) {
             throw new AccessDeniedException("Bạn không có quyền thanh toán đơn hàng này");
         }
-        Payment payment = paymentRepos.findById(transaction.getPaymentMethodId())
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin thanh toán"));
+        return saveMaskedTransaction(transaction, order, resolvePayableOrderPayment(transaction, order));
+    }
 
-        return saveMaskedTransaction(transaction, order, payment);
+    /**
+     * An order can be paid once, only while PENDING, and only with its own Payment record.
+     * The client-supplied paymentMethodId is never trusted on its own.
+     */
+    private Payment resolvePayableOrderPayment(TransactionDTO dto, Order order) {
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new BusinessException("Chỉ có thể thanh toán đơn hàng đang chờ xử lý");
+        }
+        if (transactionRepository.existsByOrderIdAndStatus(order.getOrder_id(), TransactionStatus.SUCCESS)) {
+            throw new BusinessException("Đơn hàng này đã được thanh toán");
+        }
+        Payment payment = order.getPaymentMethod();
+        if (payment == null) {
+            throw new ResourceNotFoundException("Không tìm thấy thông tin thanh toán");
+        }
+        if (dto.getPaymentMethodId() != null && !dto.getPaymentMethodId().equals(payment.getPayment_id())) {
+            throw new AccessDeniedException("Thông tin thanh toán không thuộc đơn hàng này");
+        }
+        return payment;
     }
 
     private Transaction saveMaskedTransaction(TransactionDTO dto, Order order, Payment payment) {

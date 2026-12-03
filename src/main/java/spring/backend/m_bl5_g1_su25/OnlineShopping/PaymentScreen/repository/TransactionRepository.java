@@ -62,4 +62,12 @@ public interface TransactionRepository extends JpaRepository<Transaction, Intege
     List<Transaction> findLatestByOrderIdAndStatus(@Param("orderId") Integer orderId,
                                                    @Param("status") TransactionStatus status,
                                                    Pageable pageable);
+
+    @Query("""
+        SELECT COUNT(t) > 0 FROM Transaction t
+        WHERE t.order.order_id = :orderId
+          AND t.status = :status
+    """)
+    boolean existsByOrderIdAndStatus(@Param("orderId") Integer orderId,
+                                     @Param("status") TransactionStatus status);
 }
