@@ -1,15 +1,11 @@
+# Integration tests: MySQL and Redis come from Testcontainers (@ServiceConnection in AbstractIntegrationTest).
 spring:
   jpa:
-    hibernate:
-      ddl-auto: validate
-    open-in-view: false
     properties:
       hibernate:
         format_sql: false
 
   flyway:
-    enabled: true
-    baseline-on-migrate: true
     locations: classpath:db/migration
 
 app:
@@ -21,6 +17,7 @@ app:
     max-file-size-bytes: 5242880
   security:
     rate-limit:
+      store: memory
       signin-per-minute: 10
       forgot-password-per-minute: 5
     login:
