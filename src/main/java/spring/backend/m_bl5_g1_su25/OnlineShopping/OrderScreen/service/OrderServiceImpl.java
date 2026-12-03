@@ -122,7 +122,7 @@ public class OrderServiceImpl implements OrderService {
         if (actor == null) {
             throw new AccessDeniedException("Bạn cần đăng nhập để xem đơn hàng");
         }
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findByIdWithDetails(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng"));
         if (!isStaffOrAdmin(actor) && !isOrderOwner(order, actor.getUserId())) {
             throw new AccessDeniedException("Bạn không có quyền xem đơn hàng này");

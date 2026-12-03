@@ -27,7 +27,7 @@ public class StaffOrderService {
 
     // Lấy chi tiết order theo id
     public Optional<Order> getOrderById(Integer orderId) {
-        return orderRepository.findById(orderId);
+        return orderRepository.findByIdWithDetails(orderId);
     }
 
     // Cập nhật trạng thái order theo state machine

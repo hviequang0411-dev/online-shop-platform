@@ -10,9 +10,20 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Integer> {
+    @Query("""
+        SELECT DISTINCT o FROM Order o
+        LEFT JOIN FETCH o.customer
+        LEFT JOIN FETCH o.paymentMethod pm
+        LEFT JOIN FETCH pm.user
+        LEFT JOIN FETCH o.orderDetails od
+        LEFT JOIN FETCH od.product
+        WHERE o.order_id = :orderId
+    """)
+    Optional<Order> findByIdWithDetails(@Param("orderId") Integer orderId);
     @Query("""
         SELECT o FROM Order o
         WHERE (:status IS NULL OR o.status = :status)
