@@ -129,9 +129,12 @@ public class SecurityConfig {
             .exceptionHandling(ex -> ex
                 .defaultAuthenticationEntryPointFor(
                     (request, response, authException) -> sendJsonError(response, HttpServletResponse.SC_UNAUTHORIZED, "Bạn cần đăng nhập để thực hiện thao tác này"),
-                    request -> isApiRequest(request)
+                    this::isApiRequest
                 )
-                .authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/authority/signin"))
+                .defaultAuthenticationEntryPointFor(
+                    new LoginUrlAuthenticationEntryPoint("/authority/signin"),
+                    request -> !isApiRequest(request)
+                )
                 .accessDeniedHandler(accessDeniedHandler())
             );
 

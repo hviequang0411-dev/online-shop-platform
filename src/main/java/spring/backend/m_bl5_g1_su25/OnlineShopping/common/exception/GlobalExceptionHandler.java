@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.ui.Model;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.ModelAndView;
@@ -57,6 +58,17 @@ public class GlobalExceptionHandler {
         model.addAttribute("status", 400);
         model.addAttribute("errorMessage", ex.getMessage());
         return new org.springframework.web.servlet.ModelAndView("error/500", model.asMap(), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public Object handleMethodNotAllowed(HttpRequestMethodNotSupportedException ex, HttpServletRequest request, Model model) {
+        if (isApiRequest(request)) {
+            return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                    .body(errorBody(HttpStatus.METHOD_NOT_ALLOWED, ex.getMessage(), request));
+        }
+        model.addAttribute("status", 405);
+        model.addAttribute("errorMessage", "Phương thức HTTP không được hỗ trợ cho đường dẫn này.");
+        return new ModelAndView("error/403", model.asMap(), HttpStatus.METHOD_NOT_ALLOWED);
     }
 
     @ExceptionHandler(Exception.class)
