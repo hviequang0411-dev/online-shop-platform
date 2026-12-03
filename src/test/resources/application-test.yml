@@ -8,8 +8,19 @@ spring:
   flyway:
     locations: classpath:db/migration
 
+management:
+  prometheus:
+    metrics:
+      export:
+        # @SpringBootTest disables metrics exporters by default; the actuator security tests need the endpoint.
+        enabled: true
+
 app:
   base-url: https://shop.test.local/
+  actuator:
+    # Test-only scrape account (exercised by ActuatorSecurityIntegrationTest).
+    username: scraper-test
+    password: scraper-test-password
   storage:
     provider: local
     local-dir: target/test-uploads

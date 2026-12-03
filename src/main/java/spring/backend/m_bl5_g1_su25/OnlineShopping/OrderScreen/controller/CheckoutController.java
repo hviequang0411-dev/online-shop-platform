@@ -1,5 +1,6 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.controller;
 
+import io.micrometer.core.instrument.Timer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,6 +17,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.PricingSe
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.metrics.ShopMetrics;
 
 import java.math.BigDecimal;
 
@@ -27,6 +29,7 @@ public class CheckoutController {
     private final OrderService orderService;
     private final CartItemService cartItemService;
     private final PricingService pricingService;
+    private final ShopMetrics shopMetrics;
 
     @PostMapping("/create")
     public String createOrder(@ModelAttribute OrderRequest request,
@@ -35,15 +38,21 @@ public class CheckoutController {
         if (currentUser == null) return "redirect:/authority/signin";
         request.setUserId(currentUser.getUserId());
 
+        Timer.Sample checkoutTimer = shopMetrics.startCheckout();
         try {
             Integer orderId = orderService.checkout(request);
+            shopMetrics.checkoutSucceeded(checkoutTimer, request.getPaymentType());
             if (request.getPaymentType() != PaymentType.CASH_ON_DELIVERY) {
                 return "redirect:/payment?orderId=" + orderId;
             }
             return "redirect:/order/order-list/" + orderId + "?result=success";
         } catch (BusinessException | ResourceNotFoundException | OptimisticLockingFailureException ex) {
+            shopMetrics.checkoutFailed(checkoutTimer, ex);
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
             return "redirect:/checkout?result=fail";
+        } catch (RuntimeException ex) {
+            shopMetrics.checkoutFailed(checkoutTimer, ex);
+            throw ex;
         }
     }
 
