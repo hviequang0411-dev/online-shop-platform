@@ -54,3 +54,15 @@ app:
     login:
       max-attempts: ${LOGIN_MAX_ATTEMPTS:5}
       lock-duration-minutes: ${LOGIN_LOCK_DURATION_MINUTES:15}
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    local-dir: ${STORAGE_LOCAL_DIR:data/uploads}
+    public-base-url: ${STORAGE_PUBLIC_BASE_URL:/uploads}
+    max-file-size-bytes: ${STORAGE_MAX_FILE_SIZE_BYTES:5242880}
+    s3:
+      endpoint: ${S3_ENDPOINT:}
+      region: ${S3_REGION:ap-southeast-1}
+      bucket: ${S3_BUCKET:}
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
+      path-style-access: ${S3_PATH_STYLE_ACCESS:true}

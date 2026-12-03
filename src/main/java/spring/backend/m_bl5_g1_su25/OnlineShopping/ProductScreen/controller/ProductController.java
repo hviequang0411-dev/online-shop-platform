@@ -12,11 +12,10 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Supplier;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.ProductService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.SupplierService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.storage.InvalidFileException;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.storage.StorageService;
 
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.*;
 
 @Controller
@@ -27,6 +26,8 @@ public class ProductController {
     private ProductService productService;
     @Autowired
     private SupplierService supplierService;
+    @Autowired
+    private StorageService storageService;
 
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @GetMapping
@@ -95,21 +96,7 @@ public class ProductController {
 
                 // upload ảnh nếu có
                 if (image != null && !image.isEmpty()) {
-                    String tmpDir = System.getProperty("java.io.tmpdir");
-                    String uploadDir = tmpDir + "/ecom-uploads/";
-
-                    Path uploadPath = Paths.get(uploadDir);
-                    if (!Files.exists(uploadPath)) {
-                        Files.createDirectories(uploadPath);
-                    }
-
-                    String fileName = "img_" + System.currentTimeMillis() +
-                            image.getOriginalFilename().substring(image.getOriginalFilename().lastIndexOf("."));
-
-                    Path filePath = uploadPath.resolve(fileName);
-                    image.transferTo(filePath);
-
-                    existingProduct.setImageUrl("/temp-uploads/" + fileName);
+                    existingProduct.setImageUrl(storageService.store(image, "products"));
                 }
 
                 // ❌ KHÔNG động vào supplier nữa
@@ -119,6 +106,8 @@ public class ProductController {
                 model.addAttribute("error", "Sản phẩm không tồn tại");
                 return "error";
             }
+        } catch (InvalidFileException e) {
+            throw e;
         } catch (Exception e) {
             model.addAttribute("error", "Lỗi khi cập nhật: " + e.getMessage());
             return "error";

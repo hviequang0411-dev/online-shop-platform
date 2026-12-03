@@ -80,3 +80,6 @@ Desktop.ini
 application.properties
 application.yaml
 .env
+
+# Local runtime storage uploads
+data/
