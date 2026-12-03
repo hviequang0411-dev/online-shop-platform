@@ -1,5 +1,7 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import io.github.bucket4j.Bucket;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -13,8 +15,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class AuthRateLimitFilter extends OncePerRequestFilter {
@@ -22,7 +22,11 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private static final String SIGNIN_PATH = "/authority/signin";
     private static final String FORGOT_PASSWORD_PATH = "/authority/forgot-password";
 
-    private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
+    // Bounded and self-expiring so spoofed/rotating clients cannot grow memory without limit.
+    private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
+            .maximumSize(100_000)
+            .expireAfterAccess(Duration.ofMinutes(10))
+            .build();
 
     @Value("${app.security.rate-limit.signin-per-minute:10}")
     private int signinPerMinute;
@@ -51,7 +55,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         }
 
         String bucketKey = resolveClientIp(request) + ":" + path;
-        Bucket bucket = buckets.computeIfAbsent(bucketKey, k -> createBucket(capacity));
+        Bucket bucket = buckets.get(bucketKey, k -> createBucket(capacity));
         if (!bucket.tryConsume(1)) {
             response.setStatus(429);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
@@ -71,7 +75,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     }
 
     public void resetBuckets() {
-        buckets.clear();
+        buckets.invalidateAll();
     }
 
     private Bucket createBucket(int capacity) {
@@ -85,11 +89,11 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         return (servletPath != null && !servletPath.isEmpty()) ? servletPath : request.getRequestURI();
     }
 
+    /**
+     * Uses the socket address only. X-Forwarded-For is client-controlled; behind a trusted
+     * reverse proxy set server.forward-headers-strategy=native so Tomcat rewrites remoteAddr.
+     */
     private String resolveClientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
         String remoteAddr = request.getRemoteAddr();
         return remoteAddr != null ? remoteAddr : "unknown";
     }

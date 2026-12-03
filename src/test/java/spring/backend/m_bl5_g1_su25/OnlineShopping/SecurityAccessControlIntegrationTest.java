@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import spring.backend.m_bl5_g1_su25.AbstractIntegrationTest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.AuthRateLimitFilter;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
@@ -123,7 +124,7 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
 
         MvcResult existingResult = mockMvc.perform(post("/authority/forgot-password")
                         .with(csrf())
-                        .header("X-Forwarded-For", "10.10.0.1")
+                        .with(fromIp("10.10.0.1"))
                         .param("email", existing.getEmail()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/authority/signin"))
@@ -131,7 +132,7 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
 
         MvcResult unknownResult = mockMvc.perform(post("/authority/forgot-password")
                         .with(csrf())
-                        .header("X-Forwarded-For", "10.10.0.2")
+                        .with(fromIp("10.10.0.2"))
                         .param("email", "nonexistent_nobody@test.local"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/authority/signin"))
@@ -146,13 +147,13 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
         for (int i = 0; i < 5; i++) {
             mockMvc.perform(post("/authority/forgot-password")
                             .with(csrf())
-                            .header("X-Forwarded-For", "10.10.0.50")
+                            .with(fromIp("10.10.0.50"))
                             .param("email", existing.getEmail()))
                     .andExpect(status().is3xxRedirection());
         }
         mockMvc.perform(post("/authority/forgot-password")
                         .with(csrf())
-                        .header("X-Forwarded-For", "10.10.0.50")
+                        .with(fromIp("10.10.0.50"))
                         .param("email", existing.getEmail()))
                 .andExpect(status().isTooManyRequests());
     }
@@ -164,7 +165,7 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
         for (int i = 1; i <= 4; i++) {
             mockMvc.perform(post("/authority/signin")
                             .with(csrf())
-                            .header("X-Forwarded-For", "10.20.0.1")
+                            .with(fromIp("10.20.0.1"))
                             .param("username", customer.getUsername())
                             .param("password", "WrongPass"))
                     .andExpect(status().is3xxRedirection())
@@ -174,7 +175,7 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
         // 5th wrong attempt triggers account lock
         mockMvc.perform(post("/authority/signin")
                         .with(csrf())
-                        .header("X-Forwarded-For", "10.20.0.1")
+                        .with(fromIp("10.20.0.1"))
                         .param("username", customer.getUsername())
                         .param("password", "WrongPass"))
                 .andExpect(status().is3xxRedirection())
@@ -183,7 +184,7 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
         // Even with correct password, user remains locked
         mockMvc.perform(post("/authority/signin")
                         .with(csrf())
-                        .header("X-Forwarded-For", "10.20.0.1")
+                        .with(fromIp("10.20.0.1"))
                         .param("username", customer.getUsername())
                         .param("password", "Correct@123"))
                 .andExpect(status().is3xxRedirection())
@@ -198,7 +199,7 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
         // Customer logs in
         MvcResult loginResult = mockMvc.perform(post("/authority/signin")
                         .with(csrf())
-                        .header("X-Forwarded-For", "10.30.0.1")
+                        .with(fromIp("10.30.0.1"))
                         .param("username", customer.getUsername())
                         .param("password", "Secret@123"))
                 .andExpect(status().is3xxRedirection())
@@ -230,7 +231,7 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
         User staff = createStaffUser("sess_staff", "Secret@123");
         MvcResult staffLogin = mockMvc.perform(post("/authority/signin")
                         .with(csrf())
-                        .header("X-Forwarded-For", "10.30.0.2")
+                        .with(fromIp("10.30.0.2"))
                         .param("username", staff.getUsername())
                         .param("password", "Secret@123"))
                 .andExpect(status().is3xxRedirection())
@@ -253,5 +254,30 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
         int statusAfter = afterDemotion.getResponse().getStatus();
         assertTrue(statusAfter == 302 || statusAfter == 403,
                 "Expected demoted staff session to be expired (302) or forbidden (403), got " + statusAfter);
+    }
+
+    private static RequestPostProcessor fromIp(String ip) {
+        return request -> {
+            request.setRemoteAddr(ip);
+            return request;
+        };
+    }
+
+    @Test
+    void rateLimitCannotBeBypassedBySpoofingXForwardedFor() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(post("/authority/forgot-password")
+                            .with(csrf())
+                            .with(fromIp("10.20.0.1"))
+                            .header("X-Forwarded-For", "203.0.113." + i)
+                            .param("email", "spoof_" + i + "@test.local"))
+                    .andExpect(status().is3xxRedirection());
+        }
+        mockMvc.perform(post("/authority/forgot-password")
+                        .with(csrf())
+                        .with(fromIp("10.20.0.1"))
+                        .header("X-Forwarded-For", "203.0.113.99")
+                        .param("email", "spoof_last@test.local"))
+                .andExpect(status().isTooManyRequests());
     }
 }
