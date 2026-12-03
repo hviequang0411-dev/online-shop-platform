@@ -55,6 +55,8 @@ spring:
     redis:
       key-prefix: "onlineshop:cache:"
       time-to-live: 10m
+      # Exposes cache_gets_total{result=hit|miss} per cache in /actuator/prometheus.
+      enable-statistics: true
 
   mail:
     properties:
