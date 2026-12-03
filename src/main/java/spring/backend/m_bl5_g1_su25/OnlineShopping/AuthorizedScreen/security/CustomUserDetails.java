@@ -3,6 +3,7 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.CredentialsContainer;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
@@ -16,7 +17,7 @@ import java.util.List;
 
 @Getter
 @EqualsAndHashCode(of = "userId")
-public class CustomUserDetails implements UserDetails, Serializable {
+public class CustomUserDetails implements UserDetails, CredentialsContainer, Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -24,7 +25,8 @@ public class CustomUserDetails implements UserDetails, Serializable {
     private final Integer userId;
     private final String username;
     private final String email;
-    private final String password;
+    // Not final: erased after authentication so the hash is not serialized into the (Redis) session.
+    private String password;
     private final Role role;
     private final UserStatus status;
     private final boolean deleted;
@@ -77,6 +79,11 @@ public class CustomUserDetails implements UserDetails, Serializable {
     @Override
     public String getPassword() {
         return password;
+    }
+
+    @Override
+    public void eraseCredentials() {
+        this.password = null;
     }
 
     @Override

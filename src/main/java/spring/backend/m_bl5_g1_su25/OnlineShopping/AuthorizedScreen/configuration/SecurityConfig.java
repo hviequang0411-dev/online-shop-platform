@@ -3,6 +3,7 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.configurati
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -27,6 +28,9 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
+import org.springframework.session.security.SpringSessionBackedSessionRegistry;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.AuthRateLimitFilter;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.LoginAttemptService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.UserStatusRefreshFilter;
@@ -49,8 +53,17 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder(12);
     }
 
+    /**
+     * Spring Session (Redis, indexed repository) when it is on the classpath, so concurrent-session control
+     * and forced expiry work across instances; otherwise the per-JVM registry.
+     */
     @Bean
-    public SessionRegistry sessionRegistry() {
+    public SessionRegistry sessionRegistry(
+            ObjectProvider<FindByIndexNameSessionRepository<? extends Session>> sessionRepository) {
+        FindByIndexNameSessionRepository<? extends Session> repository = sessionRepository.getIfAvailable();
+        if (repository != null) {
+            return new SpringSessionBackedSessionRegistry<>(repository);
+        }
         return new SessionRegistryImpl();
     }
 
@@ -60,14 +73,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, SessionRegistry sessionRegistry) throws Exception {
         http
             .addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(userStatusRefreshFilter, UsernamePasswordAuthenticationFilter.class)
             .sessionManagement(session -> session
                 .maximumSessions(5)
                 .expiredUrl("/authority/signin?expired")
-                .sessionRegistry(sessionRegistry())
+                .sessionRegistry(sessionRegistry)
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
@@ -123,7 +136,7 @@ public class SecurityConfig {
                 .logoutUrl("/authority/logout")
                 .logoutSuccessUrl("/authority/signin?logout")
                 .invalidateHttpSession(true)
-                .deleteCookies("JSESSIONID")
+                .deleteCookies("SESSION", "JSESSIONID")
                 .permitAll()
             )
             .exceptionHandling(ex -> ex
