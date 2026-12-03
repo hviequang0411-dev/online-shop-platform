@@ -1,9 +1,11 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.StaffOrder.service;
 
 import org.springframework.stereotype.Service;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.OrderRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 
 import java.util.List;
 import java.util.Optional;
@@ -11,9 +13,11 @@ import java.util.Optional;
 @Service
 public class StaffOrderService {
     private final OrderRepository orderRepository;
+    private final OrderService orderService;
 
-    public StaffOrderService(OrderRepository orderRepository) {
+    public StaffOrderService(OrderRepository orderRepository, OrderService orderService) {
         this.orderRepository = orderRepository;
+        this.orderService = orderService;
     }
 
     // Lấy toàn bộ order
@@ -26,11 +30,8 @@ public class StaffOrderService {
         return orderRepository.findById(orderId);
     }
 
-    // Cập nhật trạng thái order
-    public void updateOrderStatus(Integer orderId, OrderStatus newStatus) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
-        order.setStatus(newStatus);
-        orderRepository.save(order);
+    // Cập nhật trạng thái order theo state machine
+    public void updateOrderStatus(Integer orderId, OrderStatus newStatus, CustomUserDetails actor) {
+        orderService.changeOrderStatus(orderId, newStatus, actor);
     }
 }

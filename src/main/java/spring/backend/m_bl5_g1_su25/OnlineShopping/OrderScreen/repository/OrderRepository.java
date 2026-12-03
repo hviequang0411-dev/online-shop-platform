@@ -18,7 +18,10 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
         WHERE (:status IS NULL OR o.status = :status)
           AND (:startDate IS NULL OR o.createdAt >= :startDate)
           AND (:endDate IS NULL OR o.createdAt <= :endDate)
-          AND (o.paymentMethod.user.user_id = :userId)
+          AND (
+               (o.customer IS NOT NULL AND o.customer.customer_id = :userId)
+               OR o.paymentMethod.user.user_id = :userId
+          )
     """)
     Page<Order> findOrdersByFilters(
             @Param("userId") Integer userId,

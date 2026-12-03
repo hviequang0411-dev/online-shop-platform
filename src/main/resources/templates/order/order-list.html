@@ -140,16 +140,6 @@
                             </button>
                         </form>
 
-                        <!-- Delivered confirm if PROCESSING -->
-                        <form th:action="@{|/order/${item.order_id}/status|}" method="post" style="display:inline">
-                            <input type="hidden" name="status" value="DELIVERED"/>
-                            <button type="submit"
-                                    th:if="${item.status == T(spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus).PROCESSING}"
-                                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors shadow-sm">
-                                Đã Nhận Hàng
-                            </button>
-                        </form>
-
                         <a th:href="@{|/order/order-list/${item.order_id}|}"
                            class="px-4 py-2 rounded-xl border border-slate-200 hover:border-teal-500 hover:text-teal-600 text-slate-700 font-bold text-xs bg-slate-50 transition-all">
                             Chi Tiết →

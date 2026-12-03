@@ -7,6 +7,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 
 import java.time.LocalDateTime;
 import java.util.Date;
@@ -37,6 +38,10 @@ public class Order {
     @UpdateTimestamp
     @Column(nullable = false)
     LocalDateTime updatedAt;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "customer_id")
+    Customer customer;
+
     @ManyToOne
     @JoinColumn(name = "payment_id", nullable = false)
     Payment paymentMethod;

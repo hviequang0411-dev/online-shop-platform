@@ -36,10 +36,7 @@ public class PaymentController {
         if (currentUser == null) return "redirect:/authority/signin";
         int userId = currentUser.getUserId();
 
-        Order order = orderService.findById(orderId);
-        if (order == null) {
-            throw new ResourceNotFoundException("Không tìm thấy đơn hàng cần thực hiện");
-        }
+        Order order = orderService.getOrderForUser(orderId, currentUser);
         Payment payment = paymentService.findByOrderId(orderId);
         List<String> cardNumbers = transactionService.findCardNumbersByUserId(userId);
 

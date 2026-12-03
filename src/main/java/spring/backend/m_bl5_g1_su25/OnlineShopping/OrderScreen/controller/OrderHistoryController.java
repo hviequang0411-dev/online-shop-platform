@@ -15,6 +15,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.Cus
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.OrderDetail;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.InvalidOrderStateException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service.TransactionService;
@@ -71,8 +72,10 @@ public class OrderHistoryController {
     }
 
     @GetMapping("/order-list/{orderId}")
-    public String summary(@PathVariable("orderId") Integer orderId, Model model) {
-        Order o = orderService.findById(orderId);
+    public String summary(@PathVariable("orderId") Integer orderId,
+                          @AuthenticationPrincipal CustomUserDetails currentUser,
+                          Model model) {
+        Order o = orderService.getOrderForUser(orderId, currentUser);
         List<OrderDetail> od = orderService.findOrderDetailByOrderId(orderId);
         Transaction trans = transactionService.findLatestSuccessByOrderId(orderId).orElse(null);
 
@@ -99,15 +102,15 @@ public class OrderHistoryController {
     @PostMapping("/{orderId}/status")
     public String changeStatus(@PathVariable Integer orderId,
                                @RequestParam("status") OrderStatus status,
+                               @AuthenticationPrincipal CustomUserDetails currentUser,
                                RedirectAttributes redirectAttributes) {
         try {
-            orderService.changeOrderStatus(orderId, status);
+            orderService.changeOrderStatus(orderId, status, currentUser);
             redirectAttributes.addFlashAttribute("success", "Cập nhật trạng thái thành công!");
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Có lỗi xảy ra: " + e.getMessage());
+        } catch (InvalidOrderStateException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
             return "redirect:/order/order-list?result=fail";
         }
-        // quay lại danh sách đơn hàng
         return "redirect:/order/order-list?result=success";
     }
 }
