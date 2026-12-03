@@ -19,6 +19,9 @@ spring:
     enabled: true
     baseline-on-migrate: true
     locations: ${FLYWAY_LOCATIONS:classpath:db/migration}
+    # The sample-data repeatable migration (classpath:db/seed) is only on the dev/compose path; a database
+    # seeded once must still validate when started without that location.
+    ignore-migration-patterns: "*:future,repeatable:missing"
 
   thymeleaf:
     cache: true
