@@ -6,6 +6,8 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.enums.Status;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -14,7 +16,10 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
-public class ProductResponse {
+public class ProductResponse implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
+
     Integer product_id;
     String name;
     String description;

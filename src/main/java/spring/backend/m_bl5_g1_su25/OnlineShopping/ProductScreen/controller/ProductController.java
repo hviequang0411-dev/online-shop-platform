@@ -7,6 +7,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.ProductDetailView;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Supplier;
@@ -187,8 +188,7 @@ public class ProductController {
             @RequestParam(defaultValue = "4") int size,
             Model model) {
 
-        Optional<Product> productOptional = productService.findById(id);
-        Product product = productOptional.orElse(null);
+        ProductDetailView product = productService.getProductDetail(id);
 
         if (product == null) {
             model.addAttribute("errorMessage", "Product not found with id: " + id);

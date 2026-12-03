@@ -3,6 +3,7 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.HomeScreen.service;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -12,6 +13,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.Pr
 import spring.backend.m_bl5_g1_su25.OnlineShopping.HomeScreen.mapper.HomeMapper;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.HomeScreen.repository.HomeRepo;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.cache.CacheNames;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +36,7 @@ public class HomeServiceImpl implements HomeService {
     }
 
     @Override
+    @Cacheable(cacheNames = CacheNames.HOME_PAGE, key = "'hottest'")
     public List<ProductResponse> getFiveProductsHottest() {
         // FIX: Call the method that actually has your @Query annotation.
         List<Product> products = homeRepo.findTop5ByOrderBySoldCountDesc(PageRequest.of(0, 5));
@@ -50,10 +53,14 @@ public class HomeServiceImpl implements HomeService {
     }
 
     @Override
+    @Cacheable(cacheNames = CacheNames.HOME_PAGE, key = "'latest'")
     public Optional<ProductResponse> findFirstByOrderByCreatedDateDesc() {
         return homeRepo.findFirstByOrderByCreatedAtDesc().map(homeMapper::toProductResponse);
     }
+    /** Only the first pages with a normal page size are cached, so request parameters cannot flood Redis. */
     @Override
+    @Cacheable(cacheNames = CacheNames.HOME_PAGE, key = "'grid:' + #page + ':' + #size + ':' + #sort",
+            condition = "#page < 5 && #size <= 50")
     public Page<ProductResponse> findAllProduct(int page, int size, String sort) {
 
         String[] sortParams = sort.split(",");

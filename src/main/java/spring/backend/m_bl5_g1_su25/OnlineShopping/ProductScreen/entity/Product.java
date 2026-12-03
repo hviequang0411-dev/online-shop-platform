@@ -19,6 +19,7 @@ import java.util.Set;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Entity
 @Table(name = "Product")
+@EntityListeners(CatalogCacheListener.class)
 @Getter @Setter
 @NoArgsConstructor
 @AllArgsConstructor
