@@ -1,23 +1,23 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.controller;
 
-import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.OrderDetail;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service.TransactionService;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -44,11 +44,10 @@ public class OrderHistoryController {
                        @RequestParam(defaultValue = "createdAt") String orderBy,
                        @RequestParam(defaultValue = "true") boolean isDesc,
                        Model model,
-                       HttpSession session) {
+                       @AuthenticationPrincipal CustomUserDetails currentUser) {
 
-        User loggedInUser = (User) session.getAttribute("loggedInUser");
-        if (loggedInUser == null) return "redirect:/authority/signin";
-        int userId = loggedInUser.getUser_id();
+        if (currentUser == null) return "redirect:/authority/signin";
+        int userId = currentUser.getUserId();
 
         // Sắp xếp
         Sort sort = isDesc ? Sort.by(orderBy).descending() : Sort.by(orderBy).ascending();

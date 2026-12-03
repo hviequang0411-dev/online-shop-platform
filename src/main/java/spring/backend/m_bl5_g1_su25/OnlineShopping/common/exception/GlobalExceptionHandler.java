@@ -6,9 +6,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
@@ -18,6 +21,23 @@ import java.util.Map;
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(AuthenticationException.class)
+    public void handleAuthenticationException(AuthenticationException ex) {
+        throw ex;
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public Object handleAccessDenied(AccessDeniedException ex, HttpServletRequest request, Model model) {
+        if (isApiRequest(request)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(errorBody(HttpStatus.FORBIDDEN, ex.getMessage(), request));
+        }
+        model.addAttribute("status", 403);
+        model.addAttribute("errorMessage", ex.getMessage() != null && !ex.getMessage().isBlank()
+                ? ex.getMessage()
+                : "Bạn không có quyền truy cập vào trang hoặc tài nguyên này.");
+        return new ModelAndView("error/403", model.asMap(), HttpStatus.FORBIDDEN);
+    }
+
     @ExceptionHandler({ResourceNotFoundException.class, EntityNotFoundException.class, NoResourceFoundException.class})
     public Object handleNotFound(Exception ex, HttpServletRequest request, Model model) {
         if (isApiRequest(request)) {
@@ -25,9 +45,7 @@ public class GlobalExceptionHandler {
         }
         model.addAttribute("status", 404);
         model.addAttribute("errorMessage", ex.getMessage());
-        return org.springframework.web.servlet.ModelAndView.class.cast(
-                new org.springframework.web.servlet.ModelAndView("error/404", model.asMap(), HttpStatus.NOT_FOUND)
-        );
+        return new ModelAndView("error/404", model.asMap(), HttpStatus.NOT_FOUND);
     }
 
     @ExceptionHandler({BusinessException.class, IllegalArgumentException.class})

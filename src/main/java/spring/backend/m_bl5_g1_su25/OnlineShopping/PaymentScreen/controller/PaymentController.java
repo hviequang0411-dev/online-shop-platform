@@ -1,19 +1,19 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.controller;
 
-import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service.PaymentService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service.TransactionService;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 
 import java.math.BigDecimal;
@@ -32,10 +32,9 @@ public class PaymentController {
     public String home(Model model,
                        @RequestParam("orderId") int orderId,
                        @RequestParam(value = "cardNumber", required = false) String cardNumber,
-                       HttpSession session) {
-        User loggedInUser = (User) session.getAttribute("loggedInUser");
-        if (loggedInUser == null) return "redirect:/authority/signin";
-        int userId = loggedInUser.getUser_id();
+                       @AuthenticationPrincipal CustomUserDetails currentUser) {
+        if (currentUser == null) return "redirect:/authority/signin";
+        int userId = currentUser.getUserId();
 
         Order order = orderService.findById(orderId);
         if (order == null) {

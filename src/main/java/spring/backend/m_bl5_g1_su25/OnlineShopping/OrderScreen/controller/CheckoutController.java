@@ -1,16 +1,16 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.controller;
 
-import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.OrderRequest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
 
 import java.math.BigDecimal;
 
@@ -26,11 +26,10 @@ public class CheckoutController {
     @Transactional
     @PostMapping("/create")
     public String createOrder(@ModelAttribute OrderRequest request,
-                              HttpSession session) {
+                              @AuthenticationPrincipal CustomUserDetails currentUser) {
 
-        User loggedInUser = (User) session.getAttribute("loggedInUser");
-        if (loggedInUser == null) return "redirect:/authority/signin";
-        int userId = loggedInUser.getUser_id();
+        if (currentUser == null) return "redirect:/authority/signin";
+        int userId = currentUser.getUserId();
 
         request.setUserId(userId);
 
@@ -48,11 +47,10 @@ public class CheckoutController {
 
 
     @GetMapping("")
-    public String home(Model model, HttpSession session) {
+    public String home(Model model, @AuthenticationPrincipal CustomUserDetails currentUser) {
 
-        User loggedInUser = (User) session.getAttribute("loggedInUser");
-        if (loggedInUser == null) return "redirect:/authority/signin";
-        int userId = loggedInUser.getUser_id();
+        if (currentUser == null) return "redirect:/authority/signin";
+        int userId = currentUser.getUserId();
 
         // Tính toán giá trị giỏ hàng
         BigDecimal originalPrice = cartItemService.getCartTotalPrice(userId);

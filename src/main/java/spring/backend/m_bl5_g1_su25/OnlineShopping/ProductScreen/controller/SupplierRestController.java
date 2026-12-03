@@ -2,6 +2,7 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,6 +17,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/suppliers")
+@PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
 public class SupplierRestController {
 
     @Autowired

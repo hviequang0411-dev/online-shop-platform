@@ -27,17 +27,21 @@ public class ProfileService {
         Customer customer = null;
         Staff staff = null;
         switch (user.getRole()) {
-            case CUSTOMER:
-                Optional<Customer> customerOpt = customerRepository.findByUser(user);
-                customer = customerOpt.orElse(null);
-                break;
-
-            case STAFF:
-                Optional<Staff> staffOpt = staffRepository.findByUser(user);
-                staff = staffOpt.orElse(null);
-                break;
+            case CUSTOMER -> customer = customerRepository.findByUser(user).orElse(null);
+            case STAFF, ADMIN -> staff = staffRepository.findByUser(user).orElse(null);
         }
         return profileMapper.mapUserToProfileView(user, customer, staff);
+    }
+
+    public ProfileViewDto getProfileView(Integer userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
+        return getProfileView(user);
+    }
+
+    public User getUserById(Integer userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
     }
 
     @Transactional

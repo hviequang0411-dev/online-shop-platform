@@ -1,12 +1,8 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.controller;
 
-import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -32,6 +28,7 @@ public class ProductController {
     @Autowired
     private SupplierService supplierService;
 
+    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @GetMapping
     public String listProducts(
             @RequestParam(defaultValue = "1") int page,
@@ -60,6 +57,7 @@ public class ProductController {
         return "product/products_manage";
     }
 
+    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @GetMapping("/detail/{id}")
     public String detailProduct(@PathVariable Integer id, Model model) {
         Product product = productService.getProductById(id);
@@ -68,6 +66,7 @@ public class ProductController {
         model.addAttribute("suppliers", suppliers);
         return "product/Edit_detail";
     }
+    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @PostMapping("/update/{id}")
     public String updateProduct(
             @PathVariable Integer id,
@@ -225,6 +224,7 @@ public class ProductController {
 
         return "product/detail";
     }
+    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @GetMapping("/import")
     public String importProduct(Model model) {
         List<Supplier> suppliers = supplierService.getAllSuppliers();

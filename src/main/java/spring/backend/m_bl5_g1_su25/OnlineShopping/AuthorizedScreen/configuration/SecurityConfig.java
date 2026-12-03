@@ -1,15 +1,176 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.configuration;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.SavedRequest;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 @Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(
+                    "/",
+                    "/guest",
+                    "/guest/**",
+                    "/product/list",
+                    "/product/detailproduct/**",
+                    "/cart/product/**",
+                    "/cart/count",
+                    "/api/categories/**",
+                    "/api/address/**",
+                    "/authority/signin",
+                    "/authority/signup",
+                    "/authority/forgot-password",
+                    "/authority/reset-password",
+                    "/css/**",
+                    "/js/**",
+                    "/images/**",
+                    "/uploads/**",
+                    "/favicon.ico",
+                    "/error",
+                    "/error/**"
+                ).permitAll()
+                .requestMatchers("/account-list", "/account-edit/**").hasRole("ADMIN")
+                .requestMatchers(
+                    "/staff/**",
+                    "/product",
+                    "/product/detail/**",
+                    "/product/update/**",
+                    "/product/import",
+                    "/product/products/**",
+                    "/product/api/**",
+                    "/api/products/**",
+                    "/suppliers/**",
+                    "/api/suppliers/**",
+                    "/inventory/**",
+                    "/transactions/**",
+                    "/customerService/reportViewForStaff",
+                    "/customerService/*/respondFormForStaff",
+                    "/customerService/*/respond"
+                ).hasAnyRole("STAFF", "ADMIN")
+                .anyRequest().authenticated()
+            )
+            .formLogin(form -> form
+                .loginPage("/authority/signin")
+                .loginProcessingUrl("/authority/signin")
+                .successHandler(authenticationSuccessHandler())
+                .failureHandler(authenticationFailureHandler())
+                .permitAll()
+            )
+            .logout(logout -> logout
+                .logoutUrl("/authority/logout")
+                .logoutSuccessUrl("/authority/signin?logout")
+                .invalidateHttpSession(true)
+                .deleteCookies("JSESSIONID")
+                .permitAll()
+            )
+            .exceptionHandling(ex -> ex
+                .defaultAuthenticationEntryPointFor(
+                    (request, response, authException) -> sendJsonError(response, HttpServletResponse.SC_UNAUTHORIZED, "Bạn cần đăng nhập để thực hiện thao tác này"),
+                    request -> isApiRequest(request)
+                )
+                .authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/authority/signin"))
+                .accessDeniedHandler(accessDeniedHandler())
+            );
+
+        return http.build();
+    }
+
+    @Bean
+    public AuthenticationSuccessHandler authenticationSuccessHandler() {
+        HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
+        return (HttpServletRequest request, HttpServletResponse response, Authentication authentication) -> {
+            SavedRequest savedRequest = requestCache.getRequest(request, response);
+            if (savedRequest != null) {
+                String targetUrl = savedRequest.getRedirectUrl();
+                requestCache.removeRequest(request, response);
+                response.sendRedirect(targetUrl);
+                return;
+            }
+            for (GrantedAuthority authority : authentication.getAuthorities()) {
+                String role = authority.getAuthority();
+                if ("ROLE_ADMIN".equals(role)) {
+                    response.sendRedirect("/account-list");
+                    return;
+                }
+                if ("ROLE_STAFF".equals(role)) {
+                    response.sendRedirect("/staff/staff-dashboard");
+                    return;
+                }
+            }
+            response.sendRedirect("/guest");
+        };
+    }
+
+    @Bean
+    public AuthenticationFailureHandler authenticationFailureHandler() {
+        return (request, response, exception) -> {
+            if (exception instanceof LockedException) {
+                response.sendRedirect("/authority/signin?locked");
+            } else if (exception instanceof DisabledException) {
+                response.sendRedirect("/authority/signin?disabled");
+            } else {
+                response.sendRedirect("/authority/signin?error");
+            }
+        };
+    }
+
+    @Bean
+    public AccessDeniedHandler accessDeniedHandler() {
+        return (request, response, accessDeniedException) -> {
+            if (isApiRequest(request)) {
+                sendJsonError(response, HttpServletResponse.SC_FORBIDDEN, "Bạn không có quyền truy cập tài nguyên này");
+                return;
+            }
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            request.setAttribute("errorMessage", "Bạn không có quyền truy cập vào trang hoặc tài nguyên này.");
+            request.getRequestDispatcher("/error/403").forward(request, response);
+        };
+    }
+
+    private boolean isApiRequest(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String accept = request.getHeader("Accept");
+        return (uri != null && (uri.startsWith("/api/") || uri.startsWith("/product/api/")))
+                || (accept != null && accept.contains(MediaType.APPLICATION_JSON_VALUE)
+                    && !accept.contains(MediaType.TEXT_HTML_VALUE));
+    }
+
+    private void sendJsonError(HttpServletResponse response, int status, String message) throws IOException {
+        response.setStatus(status);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.getWriter().write("{\"status\":" + status + ",\"message\":\"" + message + "\"}");
     }
 }

@@ -96,7 +96,7 @@
       
       <!-- Brand Logo -->
       <div class="flex items-center">
-        <a th:if="${session.loggedInUser == null}" th:href="@{/guest}" class="group flex items-center gap-2.5">
+        <a th:if="${currentUser == null}" th:href="@{/guest}" class="group flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-sky-600 flex items-center justify-center text-white shadow-md shadow-teal-600/20 group-hover:scale-105 transition-transform duration-300">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
@@ -108,7 +108,7 @@
           </div>
         </a>
 
-        <a th:if="${session.loggedInUser != null and session.loggedInUser.role.name()=='CUSTOMER'}" th:href="@{/guest}" class="group flex items-center gap-2.5">
+        <a th:if="${currentUser != null and currentUser.role.name()=='CUSTOMER'}" th:href="@{/guest}" class="group flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-sky-600 flex items-center justify-center text-white shadow-md shadow-teal-600/20 group-hover:scale-105 transition-transform duration-300">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
@@ -120,7 +120,7 @@
           </div>
         </a>
 
-        <a th:if="${session.loggedInUser != null and session.loggedInUser.role.name()=='STAFF'}" th:href="@{/staff/staff-dashboard}" class="group flex items-center gap-2.5">
+        <a th:if="${currentUser != null and (currentUser.role.name()=='STAFF' or currentUser.role.name()=='ADMIN')}" th:href="@{/staff/staff-dashboard}" class="group flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-600 flex items-center justify-center text-white shadow-md shadow-sky-600/20 group-hover:scale-105 transition-transform duration-300">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -170,7 +170,7 @@
         </a>
 
         <!-- Cart Button -->
-        <a th:if="${session.loggedInUser != null and session.loggedInUser.role.name() == 'CUSTOMER'}"
+        <a th:if="${currentUser != null and currentUser.role.name() == 'CUSTOMER'}"
            th:href="@{/cart/cart-list}"
            class="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-700 hover:to-sky-700 text-white rounded-xl font-medium text-sm transition-all duration-200 shadow-md shadow-teal-600/20 active:scale-95 group">
           <div class="relative">
@@ -184,7 +184,7 @@
         </a>
 
         <!-- Unauthenticated Guest -->
-        <div th:if="${session.loggedInUser==null}" class="flex items-center space-x-2">
+        <div th:if="${currentUser==null}" class="flex items-center space-x-2">
           <a th:href="@{/authority/signin}"
              class="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-teal-600 hover:bg-teal-50/60 rounded-xl transition-all duration-200">
             Đăng nhập
@@ -196,14 +196,14 @@
         </div>
 
         <!-- CUSTOMER Dropdown Menu -->
-        <div th:if="${session.loggedInUser != null and session.loggedInUser.role.name() == 'CUSTOMER'}" class="relative">
+        <div th:if="${currentUser != null and currentUser.role.name() == 'CUSTOMER'}" class="relative">
           <button id="memberDropdownButton" data-dropdown-toggle="memberDropdown"
                   class="flex items-center gap-2.5 p-1.5 sm:px-3 sm:py-2 rounded-xl text-slate-700 hover:bg-slate-100/80 transition-all duration-200">
             <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-500 text-white font-bold text-xs flex items-center justify-center shadow-sm">
-              <span th:text="${#strings.substring(session.loggedInUser.getUsername(), 0, 1).toUpperCase()}">U</span>
+              <span th:text="${#strings.substring(currentUser.username, 0, 1).toUpperCase()}">U</span>
             </div>
             <div class="hidden md:block text-left">
-              <span class="block text-xs font-bold text-slate-800 leading-tight truncate max-w-[100px]" th:text="${session.loggedInUser.getUsername()}">Username</span>
+              <span class="block text-xs font-bold text-slate-800 leading-tight truncate max-w-[100px]" th:text="${currentUser.username}">Username</span>
               <span class="block text-[10px] text-teal-600 font-medium">Khách hàng VIP</span>
             </div>
             <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -211,8 +211,8 @@
 
           <div id="memberDropdown" class="z-50 hidden bg-white divide-y divide-slate-100 rounded-2xl shadow-xl w-64 border border-slate-100 overflow-hidden">
             <div class="p-4 bg-gradient-to-r from-emerald-50/60 to-teal-50/60 border-b border-slate-100">
-              <div class="font-bold text-slate-800 text-sm" th:text="${session.loggedInUser.getUsername()}">Tên tài khoản</div>
-              <div class="text-xs text-slate-500 truncate" th:text="${session.loggedInUser.getEmail()}">email@example.com</div>
+              <div class="font-bold text-slate-800 text-sm" th:text="${currentUser.username}">Tên tài khoản</div>
+              <div class="text-xs text-slate-500 truncate" th:text="${currentUser.email}">email@example.com</div>
             </div>
             <ul class="py-2 text-sm text-slate-700">
               <li>
@@ -249,26 +249,27 @@
           </div>
         </div>
 
-        <!-- STAFF Dropdown Menu -->
-        <div th:if="${session.loggedInUser != null and session.loggedInUser.role.name() == 'STAFF'}" class="relative">
+        <!-- STAFF / ADMIN Dropdown Menu -->
+        <div th:if="${currentUser != null and (currentUser.role.name() == 'STAFF' or currentUser.role.name() == 'ADMIN')}" class="relative">
           <button id="staffDropdownButton" data-dropdown-toggle="staffDropdown"
                   class="flex items-center gap-2.5 p-1.5 sm:px-3 sm:py-2 rounded-xl text-slate-700 hover:bg-slate-100/80 transition-all duration-200">
             <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-sky-600 to-teal-600 text-white font-bold text-xs flex items-center justify-center shadow-sm">
-              <span th:text="${#strings.substring(session.loggedInUser.getUsername(), 0, 1).toUpperCase()}">S</span>
+              <span th:text="${#strings.substring(currentUser.username, 0, 1).toUpperCase()}">S</span>
             </div>
             <div class="hidden md:block text-left">
-              <span class="block text-xs font-bold text-slate-800 leading-tight truncate max-w-[100px]" th:text="${session.loggedInUser.getUsername()}">Staff</span>
-              <span class="block text-[10px] text-sky-600 font-semibold uppercase">Quản trị viên</span>
+              <span class="block text-xs font-bold text-slate-800 leading-tight truncate max-w-[100px]" th:text="${currentUser.username}">Staff</span>
+              <span class="block text-[10px] text-sky-600 font-semibold uppercase" th:text="${currentUser.role.name() == 'ADMIN' ? 'Quản trị hệ thống' : 'Nhân viên'}">Quản trị viên</span>
             </div>
             <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </button>
 
           <div id="staffDropdown" class="z-50 hidden bg-white divide-y divide-slate-100 rounded-2xl shadow-xl w-64 border border-slate-100 overflow-hidden">
             <div class="p-4 bg-gradient-to-r from-sky-50 to-teal-50 border-b border-slate-100">
-              <div class="font-bold text-slate-800 text-sm" th:text="${session.loggedInUser.getUsername()}">Nhân viên hệ thống</div>
+              <div class="font-bold text-slate-800 text-sm" th:text="${currentUser.username}">Nhân viên hệ thống</div>
               <div class="text-xs text-sky-600 font-medium">Bảng điều khiển quản trị</div>
             </div>
             <ul class="py-2 text-sm text-slate-700">
+              <li th:if="${currentUser.role.name() == 'ADMIN'}"><a th:href="@{/account-list}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-50 hover:text-sky-600 transition-colors">👥 Quản lý tài khoản</a></li>
               <li><a th:href="@{/staff/sales-statistics}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-50 hover:text-sky-600 transition-colors">📊 Báo cáo doanh số</a></li>
               <li><a th:href="@{/staff/inventory-detail}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-50 hover:text-sky-600 transition-colors">📦 Quản lý tồn kho</a></li>
               <li><a th:href="@{/staff/orders}" class="flex items-center gap-2.5 px-4 py-2 hover:bg-slate-50 hover:text-sky-600 transition-colors">📋 Xử lý đơn hàng</a></li>
