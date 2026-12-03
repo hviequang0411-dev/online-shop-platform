@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.cache.CacheEvictor;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
 
 import java.time.LocalDateTime;
@@ -14,6 +15,7 @@ import java.time.LocalDateTime;
 public class LoginAttemptService {
 
     private final UserRepository userRepository;
+    private final CacheEvictor cacheEvictor;
 
     @Value("${app.security.login.max-attempts:5}")
     private int maxAttempts;
@@ -52,6 +54,7 @@ public class LoginAttemptService {
             user.setLockedUntil(now.plusMinutes(lockDurationMinutes));
         }
         userRepository.save(user);
+        cacheEvictor.userStatusChanged(user.getUser_id());
         return locked;
     }
 
@@ -66,6 +69,7 @@ public class LoginAttemptService {
                 user.setFailedLoginAttempts(0);
                 user.setLockedUntil(null);
                 userRepository.save(user);
+                cacheEvictor.userStatusChanged(user.getUser_id());
             }
         });
     }
