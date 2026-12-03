@@ -214,6 +214,7 @@
                     <th class="px-6 py-4 text-left text-sm font-medium text-neutral-600">Địa Chỉ</th>
                     <th class="px-6 py-4 text-left text-sm font-medium text-neutral-600">Phân Loại</th>
                     <th class="px-6 py-4 text-left text-sm font-medium text-neutral-600">Trạng thái</th>
+                    <th class="px-6 py-4 text-right text-sm font-medium text-neutral-600">Thao tác</th>
                 </tr>
                 </thead>
                 <tbody class="divide-y divide-neutral-200" th:each="supplier : ${suppliers}">
@@ -258,6 +259,21 @@
               th:classappend="${supplier.status.name() == 'INACTIVE'} ? ' bg-red-600' : ' bg-green-600'"></span>
         <span th:text="${supplier.status.name() == 'INACTIVE'} ? 'Tạm ngưng' : 'Đang hoạt động'"></span>
     </span>
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <div class="inline-flex items-center gap-2">
+                            <a th:href="@{/suppliers/edit/{id}(id=${supplier.supplier_id})}"
+                               class="px-3 py-1.5 text-xs font-semibold text-primary border border-primary/30 rounded-lg hover:bg-primary/10">
+                                Sửa
+                            </a>
+                            <form th:action="@{/suppliers/delete/{id}(id=${supplier.supplier_id})}" method="post" style="display:inline"
+                                  onsubmit="return confirm('Bạn có chắc muốn xóa nhà cung cấp này?')">
+                                <button type="submit"
+                                        class="px-3 py-1.5 text-xs font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50">
+                                    Xóa
+                                </button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 </tbody>

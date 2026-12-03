@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
     <title th:text="${product.name} + ' - AuraShop'">Chi Tiết Sản Phẩm - AuraShop</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -287,11 +289,17 @@
 <div th:replace="~{component/footer :: footer}"></div>
 
 <script>
+    function getCsrfHeaders(extra = {}) {
+        const token = document.querySelector('meta[name="_csrf"]')?.getAttribute('content');
+        const header = document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content');
+        return (token && header) ? { ...extra, [header]: token } : extra;
+    }
+
     function addToCart(productId) {
         const qty = document.getElementById('quantity')?.value || 1;
         fetch('/cart/add', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            headers: getCsrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
             body: new URLSearchParams({
                 productId: productId,
                 quantity: qty
@@ -317,7 +325,7 @@
         const qty = document.getElementById('quantity')?.value || 1;
         fetch('/cart/add', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            headers: getCsrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
             body: new URLSearchParams({
                 productId: productId,
                 quantity: qty

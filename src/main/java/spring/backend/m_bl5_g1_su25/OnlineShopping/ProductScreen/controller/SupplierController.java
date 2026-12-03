@@ -87,7 +87,7 @@ public class SupplierController {
         return "redirect:/suppliers";
     }
 
-    @GetMapping("/delete/{id}")
+    @PostMapping("/delete/{id}")
     public String deleteSupplier(@PathVariable Integer id) {
         supplierService.deleteSupplier(id);
         return "redirect:/suppliers";
