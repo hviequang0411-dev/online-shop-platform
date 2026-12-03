@@ -9,24 +9,22 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: validate
+    open-in-view: false
     properties:
       hibernate:
         format_sql: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
 
   thymeleaf:
     cache: false
     prefix: classpath:/templates/
     suffix: .html
 
-  security:
-    user:
-      name: admin
-      password: admin
-      roles: ADMIN
-
-  # SMTP Configuration for Gmail
   mail:
     host: smtp.gmail.com
     port: 587

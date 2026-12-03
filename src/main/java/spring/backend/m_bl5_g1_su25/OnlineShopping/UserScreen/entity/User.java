@@ -39,24 +39,27 @@ public class User {
     @UpdateTimestamp
     @Column(nullable = false,updatable = false)
     LocalDateTime updatedAt;
+    @Builder.Default
     @Column(nullable = false)
     Boolean isDeleted = false;
 
-    @Column(nullable = false,length = 10)
+    @Builder.Default
+    @Column(nullable = false, length = 20)
     @Enumerated(EnumType.STRING)
     Role role = Role.CUSTOMER;
 
-    @Column(nullable = false,length = 10)
+    @Builder.Default
+    @Column(nullable = false, length = 20)
     @Enumerated(EnumType.STRING)
     UserStatus status = UserStatus.ACTIVE;
 
-    @Column(nullable = false,length = 50)
+    @Column(nullable = false, length = 50)
     String phoneNumber;
     @Column(nullable = true)
     LocalDate birthday;
-    @Column(length = 255, columnDefinition = "NVARCHAR(255)")
+    @Column(length = 255)
     String address1;
-    @Column(length = 255, columnDefinition = "NVARCHAR(255)")
+    @Column(length = 255)
     String address2;
    
 }

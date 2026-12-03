@@ -28,27 +28,24 @@ public class ReportForm {
     @ManyToOne(optional = false)
     @JoinColumn(name = "customer_id", nullable = false)
     Customer customer;
-    @ManyToOne(optional = false)
+    @ManyToOne(optional = true)
     @JoinColumn(name = "staff_id")
     Staff staff;
-//    @ManyToOne(optional = false)
-//    @JoinColumn(name = "product_id")
-//    Product product;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(length = 30, nullable = false)
     IssueType issueType = IssueType.PRODUCT_ISSUE;
 
-    @Column( nullable = false, length = 100,columnDefinition = "NVARCHAR(100)")
+    @Column(nullable = false, length = 100)
     String title;
-    @Column(length = 1000,columnDefinition = "VARCHAR(1000)")
+    @Column(length = 1000)
     String imgUrl;
 
-
-    @Column( nullable = false, length = 1000,columnDefinition = "NVARCHAR(1000)")
+    @Column(nullable = false, length = 1000)
     String description;
 
-
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(length = 30, nullable = false)
     ReportStatus status = ReportStatus.IN_PROGRESS;

@@ -20,18 +20,19 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Table(name="[Order]")
+@Table(name = "`order`")
 public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Integer order_id;
     @Column(nullable = false)
     Double total;
+    @Builder.Default
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false,length = 10)
+    @Column(nullable = false, length = 20)
     OrderStatus status = OrderStatus.PENDING;
     @CreationTimestamp
-    @Column(nullable = false,updatable = false)
+    @Column(nullable = false, updatable = false)
     LocalDateTime createdAt;
     @UpdateTimestamp
     @Column(nullable = false)
@@ -39,8 +40,9 @@ public class Order {
     @ManyToOne
     @JoinColumn(name = "payment_id", nullable = false)
     Payment paymentMethod;
-    @Column(columnDefinition = "NVARCHAR(255)",nullable = false)
+    @Column(length = 255, nullable = false)
     String shippingAddress;
+    @Builder.Default
     @OneToMany(mappedBy = "order")
     private Set<OrderDetail> orderDetails = new HashSet<>();
 

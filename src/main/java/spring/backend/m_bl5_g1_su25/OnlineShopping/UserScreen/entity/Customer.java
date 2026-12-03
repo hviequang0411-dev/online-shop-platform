@@ -20,9 +20,9 @@ public class Customer {
     @MapsId
     @JoinColumn(name="customer_id")
     User user;
-    @Column(columnDefinition = "NVARCHAR(255)",nullable = false,length = 50)
+    @Column(nullable = false, length = 50)
     String firstname;
-    @Column(nullable = false,length = 50,columnDefinition = "NVARCHAR(255)")
+    @Column(nullable = false, length = 50)
     String lastname;
 
 

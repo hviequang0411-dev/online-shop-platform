@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level= AccessLevel.PRIVATE)
-@Table(name="[Transaction]")
+@Table(name = "`transaction`")
 public class Transaction {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,20 +35,21 @@ public class Transaction {
     @Column(precision = 18, scale = 2)  // amount of money
     BigDecimal amount;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false,length = 10)
+    @Column(nullable = false, length = 20)
     TransactionStatus status = TransactionStatus.PENDING;
 
-    @Column(columnDefinition = "NVARCHAR(255)")
+    @Column(length = 255)
     String verificationCode;
 
-    @Column(columnDefinition = "NVARCHAR(255)")
+    @Column(length = 255)
     String cardFullName;
-    @Column(columnDefinition = "NVARCHAR(255)")
+    @Column(length = 255)
     String cardNumber;
-    @Column(columnDefinition = "NVARCHAR(255)")
+    @Column(length = 255)
     String cvv;
-    @Column(columnDefinition = "NVARCHAR(255)")
+    @Column(length = 255)
     String expiryMonth;
 
     @CreationTimestamp

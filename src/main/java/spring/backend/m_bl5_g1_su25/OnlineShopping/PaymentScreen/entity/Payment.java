@@ -23,8 +23,9 @@ public class Payment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Integer payment_id;
+    @Builder.Default
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 30)
     PaymentType paymentType = PaymentType.CASH_ON_DELIVERY;
     @CreationTimestamp
     @Column(nullable = false,updatable = false)

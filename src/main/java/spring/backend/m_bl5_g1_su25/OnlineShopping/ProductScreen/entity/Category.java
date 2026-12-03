@@ -19,8 +19,9 @@ public class Category {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Integer category_id;
-    @Column(length = 100,nullable = false,columnDefinition = "NVARCHAR(255)")
+    @Column(length = 100, nullable = false)
     String name;
+    @Builder.Default
     @ManyToMany(mappedBy = "categories", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private Set<Product> products = new HashSet<>();
 }
