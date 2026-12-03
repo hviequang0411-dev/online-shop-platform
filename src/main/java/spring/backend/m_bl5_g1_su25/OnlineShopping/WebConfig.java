@@ -32,7 +32,8 @@ public class WebConfig implements WebMvcConfigurer {
             locationUri += "/";
         }
 
+        // Uploaded files first; fall back to the seed images bundled in the jar.
         registry.addResourceHandler(normalizedBase + "/**")
-                .addResourceLocations(locationUri);
+                .addResourceLocations(locationUri, "classpath:/static/uploads/");
     }
 }
