@@ -26,9 +26,13 @@ public class OrderDetail {
     @ManyToOne(optional = false)
     @JoinColumn(name = "product_id", nullable = false)
     Product product;
-    @Column(precision = 18, scale = 2)
-    BigDecimal totalPrice;
-    @Column()
+    @Column(name = "unit_price", nullable = false, precision = 15, scale = 2)
+    BigDecimal unitPrice;
+
+    @Column(name = "line_total", nullable = false, precision = 15, scale = 2)
+    BigDecimal lineTotal;
+
+    @Column(nullable = false)
     Integer quantity;
 
 }

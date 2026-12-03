@@ -84,17 +84,11 @@ public class OrderHistoryController {
         model.addAttribute("trans", trans);
 
 
-        // Tính toán giá trị giỏ hàng
-        BigDecimal total = BigDecimal.valueOf(o.getTotal());
-        BigDecimal savings = BigDecimal.ZERO; // chỗ này có thể sau này tính mã giảm giá
-        BigDecimal storePickup = BigDecimal.ZERO; // phí lấy tại cửa hàng (nếu có)
-        BigDecimal originalPrice = total.divide(new BigDecimal("1.08"), 2, RoundingMode.HALF_UP); // thuế 8%
-
-        model.addAttribute("originalPrice", originalPrice);
-        model.addAttribute("savings", savings);
-        model.addAttribute("storePickup", storePickup);
-        model.addAttribute("tax", total.subtract(originalPrice));
-        model.addAttribute("total", total);
+        model.addAttribute("originalPrice", o.getSubtotal());
+        model.addAttribute("savings", o.getDiscount());
+        model.addAttribute("storePickup", o.getShippingFee());
+        model.addAttribute("tax", o.getTax());
+        model.addAttribute("total", o.getGrandTotal());
         return "order/order-summary";
     }
 

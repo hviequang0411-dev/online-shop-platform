@@ -84,7 +84,7 @@ public class TransactionServiceImpl implements TransactionService {
         Transaction transEntity = Transaction.builder()
                 .order(order)
                 .paymentMethod(payment)
-                .amount(dto.getAmount() != null ? dto.getAmount() : BigDecimal.valueOf(order.getTotal()))
+                .amount(order.getGrandTotal())
                 .status(TransactionStatus.SUCCESS)
                 .verificationCode(UUID.randomUUID().toString())
                 .cardFullName(dto.getCardFullName())

@@ -30,7 +30,7 @@ public class SalesStatisticsService {
 
     private Double getTotalRevenue() {
         Number result = entityManager
-                .createQuery("SELECT COALESCE(SUM(o.total), 0) FROM Order o", Number.class)
+                .createQuery("SELECT COALESCE(SUM(o.grandTotal), 0) FROM Order o", Number.class)
                 .getSingleResult();
         return result != null ? result.doubleValue() : 0.0;
     }
@@ -51,7 +51,7 @@ public class SalesStatisticsService {
 
     private Double getAverageOrderValue() {
         Number result = entityManager
-                .createQuery("SELECT COALESCE(AVG(o.total), 0) FROM Order o", Number.class)
+                .createQuery("SELECT COALESCE(AVG(o.grandTotal), 0) FROM Order o", Number.class)
                 .getSingleResult();
         return result != null ? result.doubleValue() : 0.0;
     }

@@ -52,17 +52,11 @@ public class PaymentController {
         model.addAttribute("order", order);
         model.addAttribute("cardNumbers", cardNumbers);
 
-        BigDecimal originalPrice = BigDecimal.valueOf(order.getTotal());
-        BigDecimal savings = BigDecimal.ZERO;
-        BigDecimal storePickup = BigDecimal.ZERO;
-        BigDecimal tax = originalPrice.multiply(new BigDecimal("0.08"));
-        BigDecimal total = originalPrice.add(tax);
-
-        model.addAttribute("originalPrice", originalPrice);
-        model.addAttribute("savings", savings);
-        model.addAttribute("storePickup", storePickup);
-        model.addAttribute("tax", tax);
-        model.addAttribute("total", total);
+        model.addAttribute("originalPrice", order.getSubtotal());
+        model.addAttribute("savings", order.getDiscount());
+        model.addAttribute("storePickup", order.getShippingFee());
+        model.addAttribute("tax", order.getTax());
+        model.addAttribute("total", order.getGrandTotal());
         return "payment/payment";
     }
 

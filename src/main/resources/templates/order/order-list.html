@@ -111,7 +111,7 @@
                         <div>
                             <span class="block text-slate-400 font-semibold uppercase text-[10px] tracking-wider mb-1">Tổng Thanh Toán</span>
                             <span class="font-black text-slate-900 text-sm"
-                                  th:text="${#numbers.formatDecimal(item.total, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                                  th:text="${#numbers.formatDecimal(item.grandTotal, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
                         </div>
 
                         <!-- Status -->

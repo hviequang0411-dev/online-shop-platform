@@ -10,6 +10,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.Cus
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.repository.CartItemRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.OrderRequest;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.PriceBreakdown;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.OrderDetail;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.ShippingInformation;
@@ -52,6 +53,7 @@ public class OrderServiceImpl implements OrderService {
     );
 
     private final CartItemService cartItemService;
+    private final PricingService pricingService;
 
     private final OrderRepository orderRepository;
     private final OrderDetailRepository orderDetailRepository;
@@ -216,25 +218,31 @@ public class OrderServiceImpl implements OrderService {
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
         order.setShippingAddress(shippingInformation.getStreetAddress());
-        order.setTotal(0.0);
-        orderRepository.save(order);
 
-        double total = 0.0;
+        BigDecimal subtotal = BigDecimal.ZERO;
         Set<OrderDetail> orderDetails = new HashSet<>();
         for (LineSnapshot line : snapshots) {
-            double itemTotal = line.quantity() * line.price().doubleValue();
-            total += itemTotal;
+            BigDecimal unitPrice = line.price().setScale(2, java.math.RoundingMode.HALF_UP);
+            BigDecimal lineTotal = pricingService.calculateLineTotal(unitPrice, line.quantity());
+            subtotal = subtotal.add(lineTotal);
 
             OrderDetail orderDetail = new OrderDetail();
             orderDetail.setOrder(order);
             orderDetail.setProduct(productRepository.getReferenceById(line.productId()));
             orderDetail.setQuantity(line.quantity());
-            orderDetail.setTotalPrice(line.price());
+            orderDetail.setUnitPrice(unitPrice);
+            orderDetail.setLineTotal(lineTotal);
             orderDetails.add(orderDetail);
         }
 
+        PriceBreakdown breakdown = pricingService.calculate(subtotal);
+        order.setSubtotal(breakdown.getSubtotal());
+        order.setDiscount(breakdown.getDiscount());
+        order.setShippingFee(breakdown.getShippingFee());
+        order.setTax(breakdown.getTax());
+        order.setGrandTotal(breakdown.getGrandTotal());
         order.setOrderDetails(orderDetails);
-        order.setTotal(total);
+
         orderRepository.save(order);
         orderDetailRepository.saveAll(orderDetails);
 

@@ -78,7 +78,7 @@
                             <!-- Nếu trans == null -->
                             <dd th:if="${trans == null and order.paymentMethod.paymentType != T(spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType).CASH_ON_DELIVERY}" class="mt-1">
                                 Thanh toán chưa thành công
-                                <a href="/payment"
+                                <a th:href="@{/payment(orderId=${order.order_id})}"
                                    class="inline-block px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">
                                     Thanh toán ngay
                                 </a>
@@ -106,7 +106,7 @@
 
                             <td th:text=" 'x' + ${item.quantity}" class="p-4 text-base font-normal text-gray-900 ">x1</td>
 
-                            <td th:text="${#numbers.formatDecimal(item.quantity * item.product.price, 1, 'COMMA', 1, 'POINT')}" class="p-4 text-right text-base font-bold text-gray-900 ">$1,499</td>
+                            <td th:text="${#numbers.formatDecimal(item.lineTotal, 1, 'COMMA', 1, 'POINT')}" class="p-4 text-right text-base font-bold text-gray-900 ">$1,499</td>
                         </tr>
 
                         </tbody>

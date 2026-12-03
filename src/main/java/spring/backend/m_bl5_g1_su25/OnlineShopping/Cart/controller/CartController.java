@@ -12,6 +12,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.PriceBreakdown;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.PricingService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
@@ -28,6 +30,7 @@ public class CartController {
 
     private final CartItemService cartItemService;
     private final ProductService productService;
+    private final PricingService pricingService;
 
     @GetMapping("/product/{productId}")
     public String productDetail(@PathVariable Integer productId, Model model) {
@@ -81,15 +84,8 @@ public class CartController {
         // Lấy giỏ hàng theo user có phân trang
         Page<CartItem> cartItems = cartItemService.getCartByUserPaging(userId, pageable);
 
-        // Tính toán giá trị giỏ hàng
-        BigDecimal originalPrice = cartItemService.getCartTotalPrice(userId);
-        BigDecimal savings = BigDecimal.ZERO; // chỗ này có thể sau này tính mã giảm giá
-        BigDecimal storePickup = BigDecimal.ZERO; // phí lấy tại cửa hàng (nếu có)
-        BigDecimal tax = originalPrice.multiply(new BigDecimal("0.08")); // thuế 8%
-
-        BigDecimal total = originalPrice.subtract(savings)
-                .add(storePickup)
-                .add(tax);
+        // Tính toán giá trị giỏ hàng qua PricingService
+        PriceBreakdown breakdown = pricingService.calculate(cartItemService.getCartTotalPrice(userId));
 
         // Lấy danh sách sản phẩm bán chạy
         List<Product> products = productService.findBestSeller(5);
@@ -101,11 +97,11 @@ public class CartController {
         model.addAttribute("orderBy", orderBy);
         model.addAttribute("isDesc", isDesc);
 
-        model.addAttribute("originalPrice", originalPrice);
-        model.addAttribute("savings", savings);
-        model.addAttribute("storePickup", storePickup);
-        model.addAttribute("tax", tax);
-        model.addAttribute("total", total);
+        model.addAttribute("originalPrice", breakdown.getSubtotal());
+        model.addAttribute("savings", breakdown.getDiscount());
+        model.addAttribute("storePickup", breakdown.getShippingFee());
+        model.addAttribute("tax", breakdown.getTax());
+        model.addAttribute("total", breakdown.getGrandTotal());
 
         model.addAttribute("products", products);
 

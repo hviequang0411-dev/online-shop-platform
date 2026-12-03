@@ -9,8 +9,8 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -26,8 +26,26 @@ public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Integer order_id;
-    @Column(nullable = false)
-    Double total;
+
+    @Builder.Default
+    @Column(nullable = false, precision = 15, scale = 2)
+    BigDecimal subtotal = BigDecimal.ZERO;
+
+    @Builder.Default
+    @Column(nullable = false, precision = 15, scale = 2)
+    BigDecimal discount = BigDecimal.ZERO;
+
+    @Builder.Default
+    @Column(name = "shipping_fee", nullable = false, precision = 15, scale = 2)
+    BigDecimal shippingFee = BigDecimal.ZERO;
+
+    @Builder.Default
+    @Column(nullable = false, precision = 15, scale = 2)
+    BigDecimal tax = BigDecimal.ZERO;
+
+    @Builder.Default
+    @Column(name = "grand_total", nullable = false, precision = 15, scale = 2)
+    BigDecimal grandTotal = BigDecimal.ZERO;
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
