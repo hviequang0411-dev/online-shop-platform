@@ -14,13 +14,14 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.ShippingIn
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.*;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Cart_Items;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.repository.PaymentRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Province;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Ward;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -35,7 +36,7 @@ public class OrderServiceImpl implements OrderService{
     private final OrderRepository orderRepository;
     private final OrderDetailRepository orderDetailRepository;
     private final PaymentRepository paymentRepository;
-    private final UserRepos userRepository;
+    private final UserRepository userRepository;
     private final ProvinceRepository provinceRepository;
     private final WardRepository wardRepository;
     private final ProductRepository productRepository;
@@ -84,7 +85,7 @@ public class OrderServiceImpl implements OrderService{
             Ward ward = wardRepository.findById(request.getWard())
                     .orElseThrow(() -> new RuntimeException("Ward not found"));
 
-            List<Cart_Items> cartItems = cartItemService.getCartByUser(1);
+            List<CartItem> cartItems = cartItemService.getCartByUser(1);
             if (cartItems.isEmpty()) {
                 throw new RuntimeException("Cart is empty!");
             }
@@ -119,7 +120,7 @@ public class OrderServiceImpl implements OrderService{
 
             // 5. Xử lý Cart Items → OrderDetails
             Set<OrderDetail> orderDetails = new HashSet<>();
-            for (Cart_Items cartItem : cartItems) {
+            for (CartItem cartItem : cartItems) {
                 Product product = productRepository.findById(cartItem.getProduct().getProduct_id())
                         .orElseThrow(() -> new RuntimeException("Product not found"));
 

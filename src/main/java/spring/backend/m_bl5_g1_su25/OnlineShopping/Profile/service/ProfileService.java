@@ -3,7 +3,6 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.Profile.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.repository.AuthorizedRepo;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Profile.dto.ProfileViewDto;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Profile.dto.request.ProfileEditRequest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Profile.mapper.ProfileMapper;
@@ -12,6 +11,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Staff;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.CustomerRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.StaffRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
 
 import java.util.Optional;
 
@@ -20,7 +20,7 @@ import java.util.Optional;
 public class ProfileService {
     private final CustomerRepository customerRepository;
     private final StaffRepository staffRepository;
-    private final AuthorizedRepo userRepository;
+    private final UserRepository userRepository;
     private final ProfileMapper profileMapper;
 
     public ProfileViewDto getProfileView(User user) {
@@ -41,7 +41,7 @@ public class ProfileService {
     }
 
     @Transactional
-    public boolean updateProfile(User currentUser, ProfileEditRequest request) {
+    public User updateProfile(User currentUser, ProfileEditRequest request) {
         if (isUsernameExists(request.getUsername(), currentUser.getUser_id())) {
             throw new RuntimeException("Username đã tồn tại");
         }
@@ -50,21 +50,28 @@ public class ProfileService {
             throw new RuntimeException("Email đã tồn tại");
         }
 
-        currentUser.setUsername(request.getUsername());
-        currentUser.setEmail(request.getEmail());
-        currentUser.setPhoneNumber(request.getPhoneNumber());
-        currentUser.setAddress1(request.getAddress1());
-        currentUser.setAddress2(request.getAddress2());
-        userRepository.save(currentUser);
+        User managedUser = userRepository.findById(currentUser.getUser_id())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
+        managedUser.setUsername(request.getUsername());
+        managedUser.setEmail(request.getEmail());
+        managedUser.setPhoneNumber(request.getPhoneNumber());
+        managedUser.setAddress1(request.getAddress1());
+        managedUser.setAddress2(request.getAddress2());
+        User savedUser = userRepository.save(managedUser);
 
-        Customer customer = customerRepository.findByUser(currentUser)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin customer"));
+        customerRepository.findByUser(savedUser).ifPresent(customer -> {
+            customer.setFirstname(request.getFirstname());
+            customer.setLastname(request.getLastname());
+            customerRepository.save(customer);
+        });
 
-        customer.setFirstname(request.getFirstname());
-        customer.setLastname(request.getLastname());
-        customerRepository.save(customer);
+        staffRepository.findByUser(savedUser).ifPresent(staff -> {
+            staff.setFirstname(request.getFirstname());
+            staff.setLastname(request.getLastname());
+            staffRepository.save(staff);
+        });
 
-        return true;
+        return savedUser;
     }
 
     private boolean isUsernameExists(String username, Integer excludeUserId) {

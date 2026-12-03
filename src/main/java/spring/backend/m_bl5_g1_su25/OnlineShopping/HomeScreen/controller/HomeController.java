@@ -19,9 +19,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.Pr
 import spring.backend.m_bl5_g1_su25.OnlineShopping.HomeScreen.service.HomeService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.FavoriteService;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.CustomerRepository;
 
 import java.util.List;
 
@@ -32,7 +30,6 @@ import java.util.List;
 public class HomeController {
     HomeService homeService;
     FavoriteService favoriteService;
-    CustomerRepository customerRepository;
 
     @GetMapping
     public String getAll(Model model,

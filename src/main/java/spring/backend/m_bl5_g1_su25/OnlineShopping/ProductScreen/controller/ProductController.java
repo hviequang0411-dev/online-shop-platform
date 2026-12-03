@@ -14,8 +14,6 @@ import org.springframework.web.multipart.MultipartFile;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Supplier;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.CategoryRepository;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.ProductService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.SupplierService;
 
@@ -33,10 +31,6 @@ public class ProductController {
     private ProductService productService;
     @Autowired
     private SupplierService supplierService;
-    @Autowired
-    private CategoryRepository categoryRepository;
-    @Autowired
-    private ProductRepository productRepository;
 
     @GetMapping
     public String listProducts(
@@ -149,7 +143,7 @@ public class ProductController {
         // ✅ Lấy tên category để hiển thị
         String selectedCategory = "Tất cả sản phẩm";
         if (categoryId != null) {
-            Category categoryEntity = categoryRepository.findById(categoryId).orElse(null);
+            Category categoryEntity = productService.getCategoryById(categoryId);
             if (categoryEntity != null) {
                 selectedCategory = categoryEntity.getName();
             }
@@ -186,7 +180,7 @@ public class ProductController {
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("currentPage", page);
         model.addAttribute("pageNumbers", pageNumbers);
-        model.addAttribute("brands", productRepository.getBrand());
+        model.addAttribute("brands", productService.getDistinctBrands());
         model.addAttribute("selectedCategory", selectedCategory);
         model.addAttribute("keyword", keyword); // ✅ giữ lại keyword sau khi search
         model.addAttribute("selectedBrand", brand);

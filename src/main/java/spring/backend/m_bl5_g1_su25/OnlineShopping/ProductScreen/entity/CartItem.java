@@ -6,7 +6,6 @@ import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.CreationTimestamp;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
 
-
 import java.time.LocalDateTime;
 
 @Entity
@@ -16,11 +15,12 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Table(name="Cart_item")
-public class Cart_Items {
+@Table(name = "Cart_item")
+public class CartItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Integer cart_item_id;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     User user;
@@ -29,8 +29,9 @@ public class Cart_Items {
     @JoinColumn(name = "product_id", nullable = false)
     Product product;
 
-    @Column( nullable = false)
+    @Column(nullable = false)
     Integer quantity;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     LocalDateTime createdAt;

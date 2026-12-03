@@ -2,39 +2,17 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.controller;
 
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.repository.CartItemRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.OrderRequest;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.OrderDetail;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.ShippingInformation;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.*;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Cart_Items;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Province;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Ward;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDateTime;
-import java.util.*;
 
 @Controller
 @RequestMapping("/checkout")

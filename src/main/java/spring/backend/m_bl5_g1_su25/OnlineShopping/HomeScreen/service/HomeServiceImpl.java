@@ -78,7 +78,7 @@ public class HomeServiceImpl implements HomeService {
 
     @Override
     public Page<ProductResponse> getProductsByCategory(Pageable page, String categories) {
-        return homeRepo.findAllByCategories(page, categories).map(homeMapper::toProductResponse);
+        return homeRepo.findAllByCategories_Name(page, categories).map(homeMapper::toProductResponse);
     }
 
     @Override

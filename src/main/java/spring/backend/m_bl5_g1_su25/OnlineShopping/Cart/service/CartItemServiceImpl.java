@@ -8,30 +8,29 @@ import org.springframework.transaction.annotation.Transactional;
 
 
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.repository.CartItemRepository;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.repository.ProductCartRepository;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.repository.UserRepositoryCart;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Cart_Items;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
-
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class CartItemServiceImpl implements CartItemService{
+public class CartItemServiceImpl implements CartItemService {
     private final CartItemRepository cartItemRepository;
-    private final ProductCartRepository productCartRepository;
-    private final UserRepositoryCart userRepository;
+    private final ProductRepository productRepository;
+    private final UserRepository userRepository;
 
     @Override
-    public Page<Cart_Items> getCartByUserPaging(Integer userId, Pageable pageable) {
+    public Page<CartItem> getCartByUserPaging(Integer userId, Pageable pageable) {
         return cartItemRepository.findByUser_UserId(userId, pageable);
     }
 
     @Override
-    public List<Cart_Items> getCartByUser(Integer userId) {
+    public List<CartItem> getCartByUser(Integer userId) {
         return cartItemRepository.findByUser_UserId(userId);
     }
 
@@ -44,40 +43,16 @@ public class CartItemServiceImpl implements CartItemService{
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    //    @Override
-//    @Transactional
-//    public Cart_Items addToCart(Integer userId, Integer productId, Integer quantity) {
-//        User user = userRepository.findById(userId)
-//                .orElseThrow(() -> new RuntimeException("User not found"));
-//        Product product = productRepository.findById(productId)
-//                .orElseThrow(() -> new RuntimeException("Product not found"));
-//
-//        // Check if product already exists in cart
-//        Cart_Items existingItem = cartItemRepository.findByUser_UserIdAndProduct_ProductId(userId, productId);
-//        if (existingItem != null) {
-//            existingItem.setQuantity(existingItem.getQuantity() + quantity);
-//            return cartItemRepository.save(existingItem);
-//        }
-//
-//
-//
-//        Cart_Items newItem = Cart_Items.builder()
-//                .user(user)
-//                .product(product)
-//                .quantity(quantity)
-//                .build();
-//        return cartItemRepository.save(newItem);
-//    }
     @Override
     @Transactional
-    public Cart_Items addToCart(Integer userId, Long productId, Integer quantity) {
+    public CartItem addToCart(Integer userId, Integer productId, Integer quantity) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        Product product = productCartRepository.findById(productId)
+        Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
         // Check if product already exists in cart
-        Cart_Items existingItem = cartItemRepository.findByUser_UserIdAndProduct_ProductId(userId, productId);
+        CartItem existingItem = cartItemRepository.findByUser_UserIdAndProduct_ProductId(userId, productId);
 
         int totalQuantity = quantity;
         if (existingItem != null) {
@@ -93,7 +68,7 @@ public class CartItemServiceImpl implements CartItemService{
             return cartItemRepository.save(existingItem);
         }
 
-        Cart_Items newItem = Cart_Items.builder()
+        CartItem newItem = CartItem.builder()
                 .user(user)
                 .product(product)
                 .quantity(quantity)
@@ -103,8 +78,8 @@ public class CartItemServiceImpl implements CartItemService{
 
     @Override
     @Transactional
-    public Cart_Items updateCartItem(Integer cartItemId, Integer quantity) {
-        Cart_Items item = cartItemRepository.findById(cartItemId)
+    public CartItem updateCartItem(Integer cartItemId, Integer quantity) {
+        CartItem item = cartItemRepository.findById(cartItemId)
                 .orElseThrow(() -> new RuntimeException("Cart item not found"));
         item.setQuantity(quantity);
         return cartItemRepository.save(item);
@@ -115,11 +90,10 @@ public class CartItemServiceImpl implements CartItemService{
         cartItemRepository.deleteById(cartItemId);
     }
 
+    @Override
     public int getCartItemCount(Integer userId) {
         Integer totalQuantity = cartItemRepository.sumQuantityByUserId(userId);
         return totalQuantity != null ? totalQuantity : 0;
     }
-
-
 }
 

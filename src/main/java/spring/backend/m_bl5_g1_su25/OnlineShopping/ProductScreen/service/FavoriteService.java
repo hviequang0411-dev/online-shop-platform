@@ -5,12 +5,12 @@ import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.repository.AuthorizedRepo;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Favorite;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.FavoriteRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
 
 import java.util.Collections;
 import java.util.List;
@@ -22,7 +22,7 @@ public class FavoriteService {
     @Autowired
     FavoriteRepository favoriteRepository;
     @Autowired
-    AuthorizedRepo authorizedRepo;
+    UserRepository userRepository;
     @Autowired
     ProductRepository repository;
     public void addFavoriteProduct(String username, Integer productId) {
@@ -73,7 +73,7 @@ public class FavoriteService {
     }
 
     public User findUserByUsername(String username) {
-        return authorizedRepo.findByUsername(username).orElse(null);
+        return userRepository.findByUsername(username).orElse(null);
     }
 
 

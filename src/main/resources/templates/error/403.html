@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>403 - Không có quyền truy cập</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-6">
+<div class="max-w-lg w-full bg-white rounded-3xl shadow-lg border border-slate-200 p-8 text-center space-y-5">
+    <div class="text-6xl font-black text-rose-600">403</div>
+    <h1 class="text-2xl font-bold text-slate-900">Không có quyền truy cập</h1>
+    <p class="text-sm text-slate-600" th:text="${errorMessage} ?: 'Bạn không có quyền truy cập vào trang hoặc tài nguyên này.'">
+        Bạn không có quyền truy cập vào trang hoặc tài nguyên này.
+    </p>
+    <div class="pt-2 flex justify-center gap-3">
+        <a th:href="@{/guest}" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
+            Về trang chủ
+        </a>
+        <a th:href="@{/authority/signin}" class="px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-semibold">
+            Đăng nhập tài khoản khác
+        </a>
+    </div>
+</div>
+</body>
+</html>

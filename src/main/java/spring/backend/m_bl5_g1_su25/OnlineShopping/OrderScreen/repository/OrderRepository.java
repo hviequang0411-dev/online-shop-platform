@@ -8,10 +8,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Cart_Items;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Integer> {
@@ -23,9 +21,12 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
           AND (o.paymentMethod.user.user_id = :userId)
     """)
     Page<Order> findOrdersByFilters(
-            Integer userId,
-            OrderStatus status,
-            LocalDateTime startDate,
-            LocalDateTime endDate,
+            @Param("userId") Integer userId,
+            @Param("status") OrderStatus status,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
             Pageable pageable);
+
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.createdAt >= :start AND o.createdAt < :end")
+    long countOrdersBetween(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 }

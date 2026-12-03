@@ -117,7 +117,7 @@ public class ProductService {
         if (categoryId != null) {
             spec = spec.and((root, query, cb) -> {
                 Join<Object, Object> categoryJoin = root.join("categories", JoinType.INNER);
-                return cb.equal(categoryJoin.get("id"), categoryId);
+                return cb.equal(categoryJoin.get("category_id"), categoryId);
             });
         }
 
@@ -180,4 +180,19 @@ public class ProductService {
         productRepository.save(product);
     }
 
+    public Page<Product> findByCategoryIds(List<Integer> categoryIds, Pageable pageable) {
+        return productRepository.findByCategoryIds(categoryIds, pageable);
+    }
+
+    public List<Product> findBestSeller(int limit) {
+        return productRepository.findBestSeller(PageRequest.of(0, limit));
+    }
+
+    public Category getCategoryById(Integer categoryId) {
+        return categoryRepository.findById(categoryId).orElse(null);
+    }
+
+    public List<String> getDistinctBrands() {
+        return productRepository.getBrand();
+    }
 }

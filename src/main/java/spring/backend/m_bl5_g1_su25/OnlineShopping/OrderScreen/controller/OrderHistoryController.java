@@ -16,7 +16,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.OrderDetai
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.repository.TransactionRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service.TransactionService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
 
 import java.math.BigDecimal;
@@ -30,7 +30,7 @@ import java.util.List;
 public class OrderHistoryController {
 
     private final OrderService orderService;
-    private final TransactionRepository transactionRepository;
+    private final TransactionService transactionService;
 
 
     @GetMapping("/order-list")
@@ -75,7 +75,7 @@ public class OrderHistoryController {
     public String summary(@PathVariable("orderId") Integer orderId, Model model) {
         Order o = orderService.findById(orderId);
         List<OrderDetail> od = orderService.findOrderDetailByOrderId(orderId);
-        Transaction trans = transactionRepository.findTransByOrderId(orderId).orElse(null);
+        Transaction trans = transactionService.findLatestSuccessByOrderId(orderId).orElse(null);
 
         model.addAttribute("order", o);
         model.addAttribute("orderDetails", od);

@@ -1,64 +1,71 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.SaleStatisticScreen.service;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.Query;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.SaleStatisticScreen.dto.SalesStatisticsDto;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.SaleStatisticScreen.dto.TopSellingProductDto;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class SalesStatisticsService {
     private final EntityManager entityManager;
+    private final ProductRepository productRepository;
+
     public SalesStatisticsDto getSalesStatistics() {
-    return SalesStatisticsDto.builder().totalRevenue(getTotalRevenue())
-           .totalOrders(getTotalOrders()).totalProductsSold(getTotalProductsSold())
-           .averageOrderValue(getAverageOrderValue()).topSellingProducts(getTopSellingProducts()).build();
+        return SalesStatisticsDto.builder()
+                .totalRevenue(getTotalRevenue())
+                .totalOrders(getTotalOrders())
+                .totalProductsSold(getTotalProductsSold())
+                .averageOrderValue(getAverageOrderValue())
+                .topSellingProducts(getTopSellingProducts())
+                .build();
     }
-private Double getTotalRevenue() {
-        String sql = "SELECT COALESCE(SUM(CAST(total AS DECIMAL(18,2))), 0) FROM [Order]";
-        Query query = entityManager.createNativeQuery(sql);
-        Number result = (Number) query.getSingleResult();
-        return result.doubleValue();
+
+    private Double getTotalRevenue() {
+        Number result = entityManager
+                .createQuery("SELECT COALESCE(SUM(o.total), 0) FROM Order o", Number.class)
+                .getSingleResult();
+        return result != null ? result.doubleValue() : 0.0;
     }
-private Integer getTotalOrders() {
-        String sql = "SELECT COUNT(*) FROM [Order]";
-        Query query = entityManager.createNativeQuery(sql);
-        Number result = (Number) query.getSingleResult();
-        return result.intValue();
+
+    private Integer getTotalOrders() {
+        Long result = entityManager
+                .createQuery("SELECT COUNT(o) FROM Order o", Long.class)
+                .getSingleResult();
+        return result != null ? result.intValue() : 0;
     }
-private Integer getTotalProductsSold() {
-        String sql = "SELECT COALESCE(SUM(sold_count), 0) FROM Product";
-        Query query = entityManager.createNativeQuery(sql);
-        Number result = (Number) query.getSingleResult();
-        return result.intValue();
+
+    private Integer getTotalProductsSold() {
+        Number result = entityManager
+                .createQuery("SELECT COALESCE(SUM(p.soldCount), 0) FROM Product p", Number.class)
+                .getSingleResult();
+        return result != null ? result.intValue() : 0;
     }
-private Double getAverageOrderValue() {
-        String sql = "SELECT COALESCE(AVG(CAST(total AS DECIMAL(18,2))), 0) FROM [Order]";
-        Query query = entityManager.createNativeQuery(sql);
-        Number result = (Number) query.getSingleResult();
-        return result.doubleValue();
+
+    private Double getAverageOrderValue() {
+        Number result = entityManager
+                .createQuery("SELECT COALESCE(AVG(o.total), 0) FROM Order o", Number.class)
+                .getSingleResult();
+        return result != null ? result.doubleValue() : 0.0;
     }
-private List<TopSellingProductDto> getTopSellingProducts() {
-    String sql = "SELECT TOP 5 product_id, name, price, sold_count, image_url " + "FROM Product " + "ORDER BY sold_count DESC";
-    Query query = entityManager.createNativeQuery(sql);
-    List<Object[]> results = query.getResultList();
-    List<TopSellingProductDto> topProducts = new ArrayList<>();
-    for (Object[] row : results) {
-        TopSellingProductDto product = TopSellingProductDto.builder()
-            .productId(((Number) row[0]).intValue())
-            .name((String) row[1])
-            .price(BigDecimal.valueOf(((Number) row[2]).doubleValue()))
-            .salesCount(((Number) row[3]).intValue())
-            .imageUrl((String) row[4])
-            .build();
-            topProducts.add(product);
-        }
-        return topProducts;
+
+    private List<TopSellingProductDto> getTopSellingProducts() {
+        List<Product> products = productRepository.findBestSeller(PageRequest.of(0, 5));
+        return products.stream()
+                .map(p -> TopSellingProductDto.builder()
+                        .productId(p.getProduct_id())
+                        .name(p.getName())
+                        .price(p.getPrice() != null ? p.getPrice() : BigDecimal.ZERO)
+                        .salesCount(p.getSoldCount())
+                        .imageUrl(p.getImageUrl())
+                        .build())
+                .toList();
     }
 }

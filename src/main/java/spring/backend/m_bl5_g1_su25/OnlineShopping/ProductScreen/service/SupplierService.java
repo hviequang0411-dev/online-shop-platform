@@ -10,13 +10,18 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.ProductDTO;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Supplier;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.enums.SupplierStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.SupplierRepository;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class SupplierService {
@@ -90,5 +95,18 @@ public class SupplierService {
     public void deleteSupplier(Integer id) {
         logger.info("Deleting supplier with ID: {}", id);
         supplierRepository.deleteById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductDTO> getProductsBySupplier(Integer supplierId, Integer categoryId) {
+        Supplier supplier = getSupplierById(supplierId);
+        List<Product> products = new ArrayList<>(supplier.getProducts());
+        if (categoryId != null) {
+            products = products.stream()
+                    .filter(p -> p.getCategories().stream()
+                            .anyMatch(c -> c.getCategory_id().equals(categoryId)))
+                    .collect(Collectors.toList());
+        }
+        return products.stream().map(ProductDTO::new).collect(Collectors.toList());
     }
 }

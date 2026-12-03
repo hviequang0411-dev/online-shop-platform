@@ -10,12 +10,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.repository.ProductCartRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
-
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Cart_Items;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.ProductService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
 
 import java.math.BigDecimal;
@@ -28,12 +27,12 @@ import java.util.stream.Collectors;
 public class CartController {
 
     private final CartItemService cartItemService;
-    private final ProductCartRepository productCartRepository;
+    private final ProductService productService;
 
     @GetMapping("/product/{productId}")
-    public String productDetail(@PathVariable Long  productId, Model model) {
+    public String productDetail(@PathVariable Integer productId, Model model) {
         // Lấy sản phẩm chi tiết
-        Product product = productCartRepository.findById(productId).orElse(null);
+        Product product = productService.findById(productId).orElse(null);
 
         if (product == null) {
             // Nếu không tìm thấy -> trả về trang lỗi 404
@@ -48,7 +47,7 @@ public class CartController {
         // Phân trang: lấy 5 sản phẩm liên quan
         Pageable pageable = PageRequest.of(0, 5);
 
-        List<Product> relatedProducts = productCartRepository
+        List<Product> relatedProducts = categoryIds.isEmpty() ? List.of() : productService
                 .findByCategoryIds(categoryIds, pageable)
                 .getContent()
                 .stream()
@@ -81,7 +80,7 @@ public class CartController {
         Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
 
         // Lấy giỏ hàng theo user có phân trang
-        Page<Cart_Items> cartItems = cartItemService.getCartByUserPaging(userId, pageable);
+        Page<CartItem> cartItems = cartItemService.getCartByUserPaging(userId, pageable);
 
         // Tính toán giá trị giỏ hàng
         BigDecimal originalPrice = cartItemService.getCartTotalPrice(userId);
@@ -94,7 +93,7 @@ public class CartController {
                 .add(tax);
 
         // Lấy danh sách sản phẩm bán chạy
-        List<Product> products = productCartRepository.findBestSeller(PageRequest.of(0, 5));
+        List<Product> products = productService.findBestSeller(5);
 
         // --- Đẩy dữ liệu ra view ---
         model.addAttribute("cartItems", cartItems);
@@ -118,7 +117,7 @@ public class CartController {
 
     // Thêm vào giỏ hàng
     @PostMapping("/add")
-    public String addToCart(@RequestParam Long productId,
+    public String addToCart(@RequestParam Integer productId,
                             @RequestParam(defaultValue = "1") Integer quantity,
                             HttpSession session) {
 

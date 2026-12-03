@@ -4,6 +4,7 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.CustomerService.service;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -20,7 +21,9 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.CustomerService.repository.Re
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Staff;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.CustomerRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.StaffRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -41,19 +44,33 @@ public class CustomerService {
 
     ReportFormRepository reportRepo;
     StaffRepository staffRepo;
+    CustomerRepository customerRepo;
     ProductRepository productRepo;
     CustomerServiceMapper customerServiceMapper;
     ReportFormResponseRepo reportFormResponseRepo;
 
-
-
     @Autowired
-    public CustomerService(ReportFormRepository reportRepo, StaffRepository staffRepo, ProductRepository productRepo, CustomerServiceMapper customerServiceMapper, ReportFormResponseRepo reportFormResponseRepo) {
+    public CustomerService(ReportFormRepository reportRepo,
+                           StaffRepository staffRepo,
+                           CustomerRepository customerRepo,
+                           ProductRepository productRepo,
+                           CustomerServiceMapper customerServiceMapper,
+                           ReportFormResponseRepo reportFormResponseRepo) {
         this.reportRepo = reportRepo;
         this.staffRepo = staffRepo;
+        this.customerRepo = customerRepo;
         this.productRepo = productRepo;
         this.customerServiceMapper = customerServiceMapper;
         this.reportFormResponseRepo = reportFormResponseRepo;
+    }
+
+    @Transactional
+    public void createReportFromCustomer(ReportFormRequest request, String username) {
+        Customer customer = customerRepo.findCustomerByUsername(username);
+        if (customer == null) {
+            throw new ResourceNotFoundException("Không tìm thấy thông tin khách hàng cho tài khoản: " + username);
+        }
+        createReportFromCustomer(request, customer);
     }
 
 
@@ -148,13 +165,11 @@ public class CustomerService {
     public ReportForm findReportByReportId(Integer reportID) {
         return  reportRepo.findByReportId(reportID);
     }
-    public List<ReportFormDefault> findAllReports(int page,int size){
-        int offset = page*size;
+    public List<ReportFormDefault> findAllReports(int page, int size) {
         if (size <= 0) {
-
             throw new IllegalArgumentException("Page size must be greater than zero.");
         }
-        return reportRepo.findAllWithOffsetLimit(size,offset)
+        return reportRepo.findAllPaged(PageRequest.of(Math.max(0, page), size))
                 .stream()
                 .map(customerServiceMapper::toReportFormDefault)
                 .collect(Collectors.toList());
