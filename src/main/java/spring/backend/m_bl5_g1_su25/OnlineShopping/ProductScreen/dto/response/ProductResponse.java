@@ -8,7 +8,6 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.enums.Status;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @FieldDefaults(level= AccessLevel.PRIVATE)

@@ -1,6 +1,5 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.HomeScreen.repository;
 
-import org.springframework.boot.autoconfigure.data.web.SpringDataWebProperties;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

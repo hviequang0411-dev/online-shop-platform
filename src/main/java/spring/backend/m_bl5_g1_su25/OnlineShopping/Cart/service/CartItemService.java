@@ -27,4 +27,3 @@ public interface CartItemService {
 
     int getCartItemCount(Integer userId);
 }
-

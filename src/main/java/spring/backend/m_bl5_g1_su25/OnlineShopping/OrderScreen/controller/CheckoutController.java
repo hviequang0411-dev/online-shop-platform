@@ -19,7 +19,6 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessExce
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.metrics.ShopMetrics;
 
-import java.math.BigDecimal;
 
 @Controller
 @RequestMapping("/checkout")

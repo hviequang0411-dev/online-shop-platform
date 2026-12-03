@@ -21,4 +21,3 @@ public class OrderRequest {
 
     private PaymentType paymentType = PaymentType.CASH_ON_DELIVERY;
 }
-

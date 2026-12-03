@@ -109,4 +109,3 @@ public class CartItemServiceImpl implements CartItemService {
         return totalQuantity != null ? totalQuantity : 0;
     }
 }
-

@@ -24,4 +24,3 @@ public interface ReportFormRepository extends JpaRepository<ReportForm, Integer>
     @Query("SELECT e FROM ReportForm e WHERE e.report_id= :reportID")
     ReportForm findByReportId(@Param("reportID") Integer reportID);
 }
-
