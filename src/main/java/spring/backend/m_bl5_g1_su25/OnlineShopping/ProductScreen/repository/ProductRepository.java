@@ -4,6 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
@@ -78,6 +79,26 @@ public interface ProductRepository extends JpaRepository<Product, Integer>, JpaS
     default long countOutOfStockProducts() {
         return countOutOfStockProducts(Status.OUT_STOCK);
     }
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        UPDATE Product p
+        SET p.quantity = p.quantity - :qty,
+            p.soldCount = p.soldCount + :qty,
+            p.version = p.version + 1
+        WHERE p.product_id = :productId AND p.quantity >= :qty
+    """)
+    int deductStock(@Param("productId") Integer productId, @Param("qty") int qty);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        UPDATE Product p
+        SET p.quantity = p.quantity + :qty,
+            p.soldCount = CASE WHEN p.soldCount >= :qty THEN p.soldCount - :qty ELSE 0 END,
+            p.version = p.version + 1
+        WHERE p.product_id = :productId
+    """)
+    int restoreStock(@Param("productId") Integer productId, @Param("qty") int qty);
 }
 
 

@@ -101,6 +101,10 @@ public class Product {
 
     int soldCount;
 
+    @Version
+    @Column(nullable = false)
+    Long version = 0L;
+
     @Transient
     private Map<String, String> additionalProperties = new HashMap<>();
 

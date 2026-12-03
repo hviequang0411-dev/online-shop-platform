@@ -1,16 +1,19 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.OrderRequest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 
 import java.math.BigDecimal;
 
@@ -22,26 +25,23 @@ public class CheckoutController {
     private final OrderService orderService;
     private final CartItemService cartItemService;
 
-
-    @Transactional
     @PostMapping("/create")
     public String createOrder(@ModelAttribute OrderRequest request,
-                              @AuthenticationPrincipal CustomUserDetails currentUser) {
-
+                              @AuthenticationPrincipal CustomUserDetails currentUser,
+                              RedirectAttributes redirectAttributes) {
         if (currentUser == null) return "redirect:/authority/signin";
-        int userId = currentUser.getUserId();
+        request.setUserId(currentUser.getUserId());
 
-        request.setUserId(userId);
-
-        Integer result = orderService.checkout(request);
-
-        if(result == null){
+        try {
+            Integer orderId = orderService.checkout(request);
+            if (request.getPaymentType() != PaymentType.CASH_ON_DELIVERY) {
+                return "redirect:/payment?orderId=" + orderId;
+            }
+            return "redirect:/order/order-list/" + orderId + "?result=success";
+        } catch (BusinessException | ResourceNotFoundException | OptimisticLockingFailureException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
             return "redirect:/checkout?result=fail";
         }
-        if(request.getPaymentType() != PaymentType.CASH_ON_DELIVERY)
-            return "redirect:/payment?orderId=" + result;
-
-        return "redirect:/order/order-list/" + result + "?result=success";
     }
 
 
