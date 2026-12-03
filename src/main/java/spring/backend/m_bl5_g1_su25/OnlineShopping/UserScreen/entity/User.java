@@ -61,5 +61,12 @@ public class User {
     String address1;
     @Column(length = 255)
     String address2;
-   
+
+    @Builder.Default
+    @Column(name = "failed_login_attempts", nullable = false)
+    Integer failedLoginAttempts = 0;
+
+    @Column(name = "locked_until")
+    LocalDateTime lockedUntil;
+
 }

@@ -41,9 +41,12 @@ public class AuthorizedController {
                             @RequestParam(value = "locked", required = false) String locked,
                             @RequestParam(value = "disabled", required = false) String disabled,
                             @RequestParam(value = "expired", required = false) String expired,
+                            @RequestParam(value = "rateLimited", required = false) String rateLimited,
                             Model model) {
         model.addAttribute("SignInRequest", new SignInRequest());
-        if (locked != null) {
+        if (rateLimited != null) {
+            model.addAttribute("error", "Quá nhiều yêu cầu đăng nhập. Vui lòng thử lại sau ít phút.");
+        } else if (locked != null) {
             model.addAttribute("error", "Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.");
         } else if (disabled != null) {
             model.addAttribute("error", "Tài khoản không được phép hoạt động hoặc đã bị khóa.");
@@ -64,7 +67,6 @@ public class AuthorizedController {
     @PostMapping("/authority/forgot-password")
     public String processForgotPassword(@Valid @ModelAttribute("forgotPasswordRequest") ForgotPasswordRequest request,
         BindingResult bindingResult,
-        Model model,
         RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
             return "/authority/forgot-password";
@@ -72,13 +74,12 @@ public class AuthorizedController {
 
         try {
             authorizedService.sendPasswordResetToken(request);
-            redirectAttributes.addFlashAttribute("successMessage",
-                "Đã gửi liên kết đặt lại mật khẩu đến email của bạn. Vui lòng kiểm tra email và làm theo hướng dẫn.");
-            return "redirect:/authority/signin";
-        } catch (Exception e) {
-            model.addAttribute("error", e.getMessage());
-            return "/authority/forgot-password";
+        } catch (Exception ignored) {
+            // Do not leak account existence via differing responses
         }
+        redirectAttributes.addFlashAttribute("successMessage",
+            "Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu đã được gửi. Vui lòng kiểm tra hộp thư của bạn.");
+        return "redirect:/authority/signin";
     }
     @GetMapping("/authority/reset-password")
     public String showResetPasswordForm(@RequestParam("token") String token, Model model) {

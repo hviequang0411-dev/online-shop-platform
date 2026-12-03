@@ -3,6 +3,7 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.service;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.mapper.Autho
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.repository.PasswordResetTokenRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.enums.UserStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.CustomerRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
 
@@ -21,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -63,8 +66,9 @@ public class AuthorizedServiceImpl implements AuthorizedService {
     @Transactional
     public void sendPasswordResetToken(ForgotPasswordRequest request) {
         User user = findUserByEmail(request.getEmail());
-        if (user == null) {
-            throw new RuntimeException("Không tìm thấy tài khoản với email này");
+        if (user == null || Boolean.TRUE.equals(user.getIsDeleted()) || user.getStatus() != UserStatus.ACTIVE) {
+            log.debug("Password reset requested for non-existent or inactive email");
+            return;
         }
         passwordResetTokenRepository.deleteByUser(user);
         String token = UUID.randomUUID().toString();
@@ -76,7 +80,11 @@ public class AuthorizedServiceImpl implements AuthorizedService {
                 .used(false)
                 .build();
         passwordResetTokenRepository.save(resetToken);
-        emailService.sendPasswordResetEmail(user, token);
+        try {
+            emailService.sendPasswordResetEmail(user, token);
+        } catch (Exception ex) {
+            log.warn("Failed to send password reset email for user {}", user.getUsername(), ex);
+        }
     }
 
     @Override

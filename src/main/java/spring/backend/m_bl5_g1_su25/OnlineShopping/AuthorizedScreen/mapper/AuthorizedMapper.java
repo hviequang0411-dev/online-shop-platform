@@ -18,6 +18,8 @@ public interface AuthorizedMapper {
     @Mapping(target = "status", expression = "java(spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.enums.UserStatus.ACTIVE)")
     @Mapping(target = "address1", ignore = true)
     @Mapping(target = "address2", ignore = true)
+    @Mapping(target = "failedLoginAttempts", ignore = true)
+    @Mapping(target = "lockedUntil", ignore = true)
     User toUser(SignUpRequest request);
 
     @Mapping(target = "customer_id", ignore = true)

@@ -2,9 +2,11 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.configurati
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -19,8 +21,11 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.AuthRateLimitFilter;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.LoginAttemptService;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -28,7 +33,11 @@ import java.nio.charset.StandardCharsets;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
+
+    private final AuthRateLimitFilter authRateLimitFilter;
+    private final LoginAttemptService loginAttemptService;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -38,6 +47,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+            .addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/",
@@ -111,6 +121,7 @@ public class SecurityConfig {
     public AuthenticationSuccessHandler authenticationSuccessHandler() {
         HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
         return (HttpServletRequest request, HttpServletResponse response, Authentication authentication) -> {
+            loginAttemptService.resetAttempts(authentication.getName());
             SavedRequest savedRequest = requestCache.getRequest(request, response);
             if (savedRequest != null) {
                 String targetUrl = savedRequest.getRedirectUrl();
@@ -140,6 +151,13 @@ public class SecurityConfig {
                 response.sendRedirect("/authority/signin?locked");
             } else if (exception instanceof DisabledException) {
                 response.sendRedirect("/authority/signin?disabled");
+            } else if (exception instanceof BadCredentialsException) {
+                boolean locked = loginAttemptService.recordFailedAttempt(request.getParameter("username"));
+                if (locked) {
+                    response.sendRedirect("/authority/signin?locked");
+                } else {
+                    response.sendRedirect("/authority/signin?error");
+                }
             } else {
                 response.sendRedirect("/authority/signin?error");
             }

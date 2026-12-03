@@ -13,11 +13,12 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRep
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
+    private final LoginAttemptService loginAttemptService;
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepository.findByUsername(username != null ? username.trim() : "")
                 .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản: " + username));
-        return CustomUserDetails.from(user);
+        return CustomUserDetails.from(user, !loginAttemptService.isLocked(user));
     }
 }
