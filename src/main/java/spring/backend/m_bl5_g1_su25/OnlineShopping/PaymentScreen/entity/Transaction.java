@@ -45,10 +45,10 @@ public class Transaction {
 
     @Column(length = 255)
     String cardFullName;
-    @Column(length = 255)
-    String cardNumber;
-    @Column(length = 255)
-    String cvv;
+    @Column(name = "card_last4", length = 4)
+    String cardLast4;
+    @Column(name = "card_brand", length = 30)
+    String cardBrand;
     @Column(length = 255)
     String expiryMonth;
 

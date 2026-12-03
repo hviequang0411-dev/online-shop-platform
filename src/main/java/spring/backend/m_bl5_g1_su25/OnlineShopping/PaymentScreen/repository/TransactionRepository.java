@@ -38,20 +38,20 @@ public interface TransactionRepository extends JpaRepository<Transaction, Intege
         SELECT t FROM Transaction t
         JOIN t.paymentMethod p
         WHERE (:userId IS NULL OR p.user.user_id = :userId)
-          AND t.cardNumber = :cardNumber
+          AND t.cardLast4 = :cardLast4
         ORDER BY t.createdAt DESC
     """)
-    List<Transaction> findLatestByUserIdAndCardNumber(@Param("userId") Integer userId,
-                                                      @Param("cardNumber") String cardNumber,
-                                                      Pageable pageable);
+    List<Transaction> findLatestByUserIdAndCardLast4(@Param("userId") Integer userId,
+                                                     @Param("cardLast4") String cardLast4,
+                                                     Pageable pageable);
 
     @Query("""
-        SELECT DISTINCT t.cardNumber FROM Transaction t
+        SELECT DISTINCT t.cardLast4 FROM Transaction t
         JOIN t.paymentMethod p
         WHERE (:userId IS NULL OR p.user.user_id = :userId)
-          AND t.cardNumber IS NOT NULL
+          AND t.cardLast4 IS NOT NULL
     """)
-    List<String> findCardNumbers(@Param("userId") Integer userId);
+    List<String> findCardLast4s(@Param("userId") Integer userId);
 
     @Query("""
         SELECT t FROM Transaction t

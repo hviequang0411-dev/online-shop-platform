@@ -2,6 +2,7 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service;
 
 
 import org.springframework.data.domain.Page;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.dto.TransactionDTO;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
 
@@ -11,6 +12,8 @@ import java.util.Optional;
 
 public interface TransactionService {
     Transaction create(TransactionDTO transaction);
+
+    Transaction createForUser(TransactionDTO transaction, CustomUserDetails actor);
 
     Optional<Transaction> getById(Integer id);
 
@@ -25,8 +28,8 @@ public interface TransactionService {
 
     Optional<Transaction> findLatestByUserId(Integer userId);
 
-    Optional<Transaction> findLatestByUserIdAndCardNumber(Integer userId, String cardNumber);
+    Optional<Transaction> findLatestByUserIdAndCardLast4(Integer userId, String cardLast4);
 
-    List<String> findCardNumbersByUserId(Integer userId);
+    List<String> findCardLast4sByUserId(Integer userId);
 }
 

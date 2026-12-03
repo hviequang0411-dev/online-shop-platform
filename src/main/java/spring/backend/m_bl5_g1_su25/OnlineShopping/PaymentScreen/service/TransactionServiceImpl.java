@@ -1,12 +1,14 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.OrderRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.dto.TransactionDTO;
@@ -15,7 +17,11 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transact
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.TransactionStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.repository.PaymentRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.repository.TransactionRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.enums.Role;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -30,20 +36,79 @@ public class TransactionServiceImpl implements TransactionService {
     private final PaymentRepository paymentRepos;
 
     @Override
+    @Transactional
     public Transaction create(TransactionDTO transaction) {
         Order order = orderRepos.findById(transaction.getOrderId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin đơn hàng"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin đơn hàng"));
         Payment payment = paymentRepos.findById(transaction.getPaymentMethodId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin thanh toán"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin thanh toán"));
 
-        Transaction transEntity = new Transaction();
-        BeanUtils.copyProperties(transaction, transEntity);
+        return saveMaskedTransaction(transaction, order, payment);
+    }
 
-        transEntity.setOrder(order);
-        transEntity.setPaymentMethod(payment);
-        transEntity.setStatus(TransactionStatus.SUCCESS);
-        transEntity.setVerificationCode(UUID.randomUUID().toString());
+    @Override
+    @Transactional
+    public Transaction createForUser(TransactionDTO transaction, CustomUserDetails actor) {
+        if (actor == null) {
+            throw new AccessDeniedException("Bạn cần đăng nhập để thanh toán");
+        }
+        Order order = orderRepos.findById(transaction.getOrderId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin đơn hàng"));
+        boolean isStaffOrAdmin = actor.getRole() == Role.STAFF || actor.getRole() == Role.ADMIN;
+        boolean isOwner = (order.getCustomer() != null && order.getCustomer().getCustomer_id().equals(actor.getUserId()))
+                || (order.getPaymentMethod() != null && order.getPaymentMethod().getUser() != null
+                    && order.getPaymentMethod().getUser().getUser_id().equals(actor.getUserId()));
+        if (!isStaffOrAdmin && !isOwner) {
+            throw new AccessDeniedException("Bạn không có quyền thanh toán đơn hàng này");
+        }
+        Payment payment = paymentRepos.findById(transaction.getPaymentMethodId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin thanh toán"));
+
+        return saveMaskedTransaction(transaction, order, payment);
+    }
+
+    private Transaction saveMaskedTransaction(TransactionDTO dto, Order order, Payment payment) {
+        String digits = dto.getCardNumber() != null ? dto.getCardNumber().replaceAll("[^0-9]", "") : "";
+        String last4;
+        String brand;
+        if (digits.length() >= 4) {
+            last4 = digits.substring(digits.length() - 4);
+            brand = detectCardBrand(digits);
+        } else if (dto.getCardLast4() != null && dto.getCardLast4().matches("\\d{4}")) {
+            last4 = dto.getCardLast4();
+            brand = dto.getCardBrand() != null && !dto.getCardBrand().isBlank() ? dto.getCardBrand() : "CARD";
+        } else {
+            throw new BusinessException("Số thẻ không hợp lệ");
+        }
+
+        Transaction transEntity = Transaction.builder()
+                .order(order)
+                .paymentMethod(payment)
+                .amount(dto.getAmount() != null ? dto.getAmount() : BigDecimal.valueOf(order.getTotal()))
+                .status(TransactionStatus.SUCCESS)
+                .verificationCode(UUID.randomUUID().toString())
+                .cardFullName(dto.getCardFullName())
+                .cardLast4(last4)
+                .cardBrand(brand)
+                .expiryMonth(dto.getExpiryMonth())
+                .build();
         return transactionRepository.save(transEntity);
+    }
+
+    private String detectCardBrand(String digits) {
+        if (digits.startsWith("4")) {
+            return "VISA";
+        }
+        if (digits.matches("^5[1-5].*") || digits.matches("^2(2[2-9][1-9]|2[3-9]\\d|[3-6]\\d\\d|7[01]\\d|720).*")) {
+            return "MASTERCARD";
+        }
+        if (digits.startsWith("35")) {
+            return "JCB";
+        }
+        if (digits.startsWith("34") || digits.startsWith("37")) {
+            return "AMEX";
+        }
+        return "OTHER";
     }
 
     @Override
@@ -80,16 +145,16 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
-    public Optional<Transaction> findLatestByUserIdAndCardNumber(Integer userId, String cardNumber) {
+    public Optional<Transaction> findLatestByUserIdAndCardLast4(Integer userId, String cardLast4) {
         return transactionRepository
-                .findLatestByUserIdAndCardNumber(userId, cardNumber, PageRequest.of(0, 1))
+                .findLatestByUserIdAndCardLast4(userId, cardLast4, PageRequest.of(0, 1))
                 .stream()
                 .findFirst();
     }
 
     @Override
-    public List<String> findCardNumbersByUserId(Integer userId) {
-        return transactionRepository.findCardNumbers(userId);
+    public List<String> findCardLast4sByUserId(Integer userId) {
+        return transactionRepository.findCardLast4s(userId);
     }
 }
 
