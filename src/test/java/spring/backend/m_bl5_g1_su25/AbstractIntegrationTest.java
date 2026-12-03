@@ -55,7 +55,7 @@ public abstract class AbstractIntegrationTest {
 
     /** Sessions, caches and (outside the test profile) rate-limit buckets live here. */
     @ServiceConnection(name = "redis")
-    protected static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
+    public static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
             .withExposedPorts(6379);
 
     static {
