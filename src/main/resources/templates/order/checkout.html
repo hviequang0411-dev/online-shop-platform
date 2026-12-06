@@ -51,6 +51,7 @@
         <div th:if="${error}" class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium" th:text="${error}"></div>
 
         <form th:action="@{/checkout/create}" method="post" id="checkoutForm">
+            <input type="hidden" name="idempotencyKey" th:value="${idempotencyKey}" />
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 
                 <!-- Left: Shipping & Payment forms (8 cols) -->

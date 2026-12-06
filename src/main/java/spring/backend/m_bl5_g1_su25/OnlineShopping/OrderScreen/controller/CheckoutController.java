@@ -28,6 +28,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.common.metrics.ShopMetrics;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 @Controller
 @RequestMapping("/checkout")
@@ -125,6 +126,7 @@ public class CheckoutController {
         model.addAttribute("savedAddresses", savedAddresses);
         model.addAttribute("defaultAddress", defaultAddress);
         model.addAttribute("appliedVoucherCode", appliedVoucherCode);
+        model.addAttribute("idempotencyKey", UUID.randomUUID().toString());
         model.addAttribute("originalPrice", breakdown.getSubtotal());
         model.addAttribute("savings", breakdown.getDiscount());
         model.addAttribute("storePickup", breakdown.getShippingFee());

@@ -252,6 +252,14 @@ public class OrderServiceImpl implements OrderService {
         User user = userRepository.findByIdForUpdate(request.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản người dùng"));
 
+        String idemKey = normalizeIdempotencyKey(request.getIdempotencyKey());
+        if (idemKey != null) {
+            Order existing = orderRepository.findByUserAndIdempotencyKey(user.getUser_id(), idemKey).orElse(null);
+            if (existing != null) {
+                return existing.getOrder_id();
+            }
+        }
+
         ShippingInformation shippingInformation = resolveShippingInformation(user.getUser_id(), request);
 
         List<CartItem> cartItems = cartItemService.getCartByUser(user.getUser_id());
@@ -300,6 +308,7 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(OrderStatus.PENDING);
         order.setPaymentStatus(PaymentStatus.UNPAID);
         order.setPaymentMethod(payment);
+        order.setIdempotencyKey(idemKey);
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
         order.setShippingAddress(shippingInformation.getStreetAddress());
@@ -396,5 +405,13 @@ public class OrderServiceImpl implements OrderService {
 
     private boolean isBlank(String s) {
         return s == null || s.isBlank();
+    }
+
+    private String normalizeIdempotencyKey(String key) {
+        if (key == null || key.isBlank()) {
+            return null;
+        }
+        String trimmed = key.trim();
+        return trimmed.length() <= 64 ? trimmed : trimmed.substring(0, 64);
     }
 }

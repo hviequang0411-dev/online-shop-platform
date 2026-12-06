@@ -57,4 +57,15 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
 
     @Query("SELECT COUNT(o) FROM Order o WHERE o.createdAt >= :start AND o.createdAt < :end")
     long countOrdersBetween(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("""
+        SELECT o FROM Order o
+        WHERE o.idempotencyKey = :key
+          AND (
+               (o.customer IS NOT NULL AND o.customer.customer_id = :userId)
+               OR o.paymentMethod.user.user_id = :userId
+          )
+    """)
+    Optional<Order> findByUserAndIdempotencyKey(@Param("userId") Integer userId, @Param("key") String key);
 }

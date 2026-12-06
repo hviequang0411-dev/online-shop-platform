@@ -23,6 +23,7 @@ public class OrderRequest {
     private String ward;          // ward_code
     private String address;       // số nhà, tên đường
     private String voucherCode;
+    private String idempotencyKey;
 
     private PaymentType paymentType = PaymentType.CASH_ON_DELIVERY;
 }

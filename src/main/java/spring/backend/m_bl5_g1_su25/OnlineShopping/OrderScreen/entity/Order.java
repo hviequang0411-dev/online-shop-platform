@@ -74,6 +74,8 @@ public class Order {
     String shippingAddress;
     @Column(name = "voucher_code", length = 50)
     String voucherCode;
+    @Column(name = "idempotency_key", length = 64)
+    String idempotencyKey;
     @Builder.Default
     @OneToMany(mappedBy = "order")
     private Set<OrderDetail> orderDetails = new HashSet<>();
