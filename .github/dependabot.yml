@@ -12,18 +12,38 @@ updates:
       testcontainers:
         patterns:
           - "org.testcontainers*"
+    # Major upgrades (Spring Boot 4, POI 6, MySQL 9+, Redis 8, a newer JDK image...) need a planned
+    # migration, not an automatic weekly PR.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    # Major upgrades (Spring Boot 4, POI 6, MySQL 9+, Redis 8, a newer JDK image...) need a planned
+    # migration, not an automatic weekly PR.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    # Major upgrades (Spring Boot 4, POI 6, MySQL 9+, Redis 8, a newer JDK image...) need a planned
+    # migration, not an automatic weekly PR.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    # Major upgrades (Spring Boot 4, POI 6, MySQL 9+, Redis 8, a newer JDK image...) need a planned
+    # migration, not an automatic weekly PR.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
