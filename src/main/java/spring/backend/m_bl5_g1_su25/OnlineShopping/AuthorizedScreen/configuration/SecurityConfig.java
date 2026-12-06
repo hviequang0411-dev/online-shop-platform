@@ -44,9 +44,11 @@ import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.session.security.SpringSessionBackedSessionRegistry;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.AuthRateLimitFilter;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetailsService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.LoginAttemptService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.UserStatusRefreshFilter;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.GuestCartService;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -62,6 +64,7 @@ public class SecurityConfig {
     private final AuthRateLimitFilter authRateLimitFilter;
     private final LoginAttemptService loginAttemptService;
     private final UserStatusRefreshFilter userStatusRefreshFilter;
+    private final GuestCartService guestCartService;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -145,6 +148,10 @@ public class SecurityConfig {
                     "/product/list",
                     "/product/detailproduct/**",
                     "/cart/product/**",
+                    "/cart/cart-list",
+                    "/cart/add",
+                    "/cart/update",
+                    "/cart/delete",
                     "/cart/count",
                     "/api/categories/**",
                     "/api/address/**",
@@ -214,6 +221,9 @@ public class SecurityConfig {
         HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
         return (HttpServletRequest request, HttpServletResponse response, Authentication authentication) -> {
             loginAttemptService.resetAttempts(authentication.getName());
+            if (authentication.getPrincipal() instanceof CustomUserDetails cud) {
+                guestCartService.mergeIntoUserCart(request.getSession(false), cud.getUserId());
+            }
             SavedRequest savedRequest = requestCache.getRequest(request, response);
             if (savedRequest != null) {
                 String targetUrl = savedRequest.getRedirectUrl();

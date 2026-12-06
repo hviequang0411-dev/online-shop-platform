@@ -1,8 +1,10 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.GuestCartService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.PriceBreakdown;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.PricingService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.VoucherService;
@@ -38,6 +41,7 @@ public class CartController {
     public static final String SESSION_VOUCHER_KEY = "APPLIED_VOUCHER_CODE";
 
     private final CartItemService cartItemService;
+    private final GuestCartService guestCartService;
     private final ProductService productService;
     private final PricingService pricingService;
     private final ShippingFeeCalculator shippingFeeCalculator;
@@ -75,44 +79,59 @@ public class CartController {
                        @RequestParam(defaultValue = "createdAt") String orderBy,
                        @RequestParam(defaultValue = "true") boolean isDesc,
                        Model model,
-                       HttpSession session,
+                       HttpServletRequest request,
                        @AuthenticationPrincipal CustomUserDetails currentUser) {
-        if (currentUser == null) return "redirect:/authority/signin";
-        int userId = currentUser.getUserId();
-
         orderBy = PageParams.sortField(orderBy, Set.of("createdAt", "quantity"), "createdAt");
         Pageable pageable = PageParams.of(pageNo, pageSize, orderBy, isDesc);
 
-        Page<CartItem> cartItems = cartItemService.getCartByUserPaging(userId, pageable);
+        Page<CartItem> cartItems;
+        List<CartItem> allCartItems;
+        String defaultProvince = null;
+        boolean guestCart = currentUser == null;
 
-        List<CartItem> allCartItems = cartItemService.getCartByUser(userId);
+        if (guestCart) {
+            allCartItems = guestCartService.buildTransientCartItems(request.getSession(false));
+            int start = (int) Math.min(pageable.getOffset(), allCartItems.size());
+            int end = Math.min(start + pageable.getPageSize(), allCartItems.size());
+            cartItems = new PageImpl<>(allCartItems.subList(start, end), pageable, allCartItems.size());
+        } else {
+            int userId = currentUser.getUserId();
+            cartItems = cartItemService.getCartByUserPaging(userId, pageable);
+            allCartItems = cartItemService.getCartByUser(userId);
+            defaultProvince = resolveDefaultProvinceCode(userId);
+        }
+
         BigDecimal subtotal = pricingService.sumSubtotal(allCartItems);
         int totalWeight = shippingFeeCalculator.calculateTotalWeightGrams(allCartItems);
-        String defaultProvince = resolveDefaultProvinceCode(userId);
         BigDecimal rawShipping = shippingFeeCalculator.calculateFee(defaultProvince, totalWeight, subtotal);
 
-        String appliedVoucherCode = (String) session.getAttribute(SESSION_VOUCHER_KEY);
+        String appliedVoucherCode = null;
         BigDecimal discount = BigDecimal.ZERO;
         BigDecimal effectiveShipping = rawShipping;
-        if (appliedVoucherCode != null && !appliedVoucherCode.isBlank()) {
-            try {
-                VoucherService.VoucherApplication app = voucherService.preview(
-                        appliedVoucherCode, userId, subtotal, rawShipping);
-                discount = app.productDiscount();
-                effectiveShipping = app.effectiveShippingFee();
-                appliedVoucherCode = app.code();
-            } catch (BusinessException ex) {
-                session.removeAttribute(SESSION_VOUCHER_KEY);
-                model.addAttribute("voucherWarning", ex.getMessage());
-                appliedVoucherCode = null;
+        HttpSession session = request.getSession(false);
+        if (!guestCart && session != null) {
+            appliedVoucherCode = (String) session.getAttribute(SESSION_VOUCHER_KEY);
+            if (appliedVoucherCode != null && !appliedVoucherCode.isBlank()) {
+                try {
+                    VoucherService.VoucherApplication app = voucherService.preview(
+                            appliedVoucherCode, currentUser.getUserId(), subtotal, rawShipping);
+                    discount = app.productDiscount();
+                    effectiveShipping = app.effectiveShippingFee();
+                    appliedVoucherCode = app.code();
+                } catch (BusinessException ex) {
+                    session.removeAttribute(SESSION_VOUCHER_KEY);
+                    model.addAttribute("voucherWarning", ex.getMessage());
+                    appliedVoucherCode = null;
+                }
             }
         }
         PriceBreakdown breakdown = pricingService.calculate(subtotal, discount, effectiveShipping);
 
         List<Product> products = productService.findBestSeller(5);
 
+        model.addAttribute("isGuestCart", guestCart);
         model.addAttribute("cartItems", cartItems);
-        model.addAttribute("currentPage", pageNo);
+        model.addAttribute("currentPage", pageable.getPageNumber());
         model.addAttribute("totalPages", cartItems.getTotalPages());
         model.addAttribute("orderBy", orderBy);
         model.addAttribute("isDesc", isDesc);
@@ -164,11 +183,14 @@ public class CartController {
     @PostMapping("/add")
     public String addToCart(@RequestParam Integer productId,
                             @RequestParam(defaultValue = "1") Integer quantity,
+                            HttpServletRequest request,
                             @AuthenticationPrincipal CustomUserDetails currentUser) {
         try {
-            if (currentUser == null) return "redirect:/authority/signin";
-            int userId = currentUser.getUserId();
-            cartItemService.addToCart(userId, productId, quantity);
+            if (currentUser == null) {
+                guestCartService.addToCart(request.getSession(true), productId, quantity != null ? quantity : 1);
+            } else {
+                cartItemService.addToCart(currentUser.getUserId(), productId, quantity);
+            }
         } catch (Exception e) {
             return "redirect:/cart/cart-list?result=fail";
         }
@@ -178,10 +200,14 @@ public class CartController {
     @PostMapping("/update")
     public String updateCartItem(@RequestParam Integer cartItemId,
                                  @RequestParam Integer quantity,
+                                 HttpServletRequest request,
                                  @AuthenticationPrincipal CustomUserDetails currentUser) {
-        if (currentUser == null) return "redirect:/authority/signin";
         try {
-            cartItemService.updateCartItem(currentUser.getUserId(), cartItemId, quantity);
+            if (currentUser == null) {
+                guestCartService.updateCartItem(request.getSession(false), cartItemId, quantity != null ? quantity : 0);
+            } else {
+                cartItemService.updateCartItem(currentUser.getUserId(), cartItemId, quantity);
+            }
         } catch (Exception e) {
             return "redirect:/cart/cart-list?result=fail";
         }
@@ -190,10 +216,14 @@ public class CartController {
 
     @PostMapping("/delete")
     public String deleteCartItem(@RequestParam Integer cartItemId,
+                                 HttpServletRequest request,
                                  @AuthenticationPrincipal CustomUserDetails currentUser) {
-        if (currentUser == null) return "redirect:/authority/signin";
         try {
-            cartItemService.deleteCartItem(currentUser.getUserId(), cartItemId);
+            if (currentUser == null) {
+                guestCartService.deleteCartItem(request.getSession(false), cartItemId);
+            } else {
+                cartItemService.deleteCartItem(currentUser.getUserId(), cartItemId);
+            }
         } catch (Exception e) {
             return "redirect:/cart/cart-list?result=fail";
         }
@@ -202,8 +232,10 @@ public class CartController {
 
     @GetMapping("/count")
     @ResponseBody
-    public int getCartCount(@AuthenticationPrincipal CustomUserDetails currentUser) {
-        if (currentUser == null) return 0;
+    public int getCartCount(HttpServletRequest request, @AuthenticationPrincipal CustomUserDetails currentUser) {
+        if (currentUser == null) {
+            return guestCartService.getCartItemCount(request.getSession(false));
+        }
         return cartItemService.getCartItemCount(currentUser.getUserId());
     }
 

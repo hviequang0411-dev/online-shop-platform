@@ -75,7 +75,8 @@
 
                 <!-- Items Loop -->
                 <div th:if="${cartItems != null and !#lists.isEmpty(cartItems.content)}" class="space-y-4">
-                    <div class="flex items-center justify-between px-4 py-2.5 bg-white rounded-2xl border border-slate-200/80 text-xs">
+                    <div th:if="${isGuestCart == null or !isGuestCart}"
+                         class="flex items-center justify-between px-4 py-2.5 bg-white rounded-2xl border border-slate-200/80 text-xs">
                         <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
                             <input type="checkbox" id="selectAllCartItems" checked class="rounded text-teal-600 focus:ring-teal-500" />
                             <span>Chọn tất cả sản phẩm trong trang này</span>
@@ -87,7 +88,7 @@
                         <!-- Product Thumb & Title -->
                         <div class="flex items-center gap-4 w-full sm:w-auto flex-1">
                             <input type="checkbox" checked
-                                   th:if="${item.cart_item_id != null}"
+                                   th:if="${(isGuestCart == null or !isGuestCart) and item.cart_item_id != null}"
                                    th:value="${item.cart_item_id}"
                                    th:attr="data-line-total=${item.product.effectivePrice * item.quantity}"
                                    class="cart-select-item rounded text-teal-600 focus:ring-teal-500 shrink-0" />
