@@ -15,7 +15,7 @@ Những điểm dưới đây quyết định thứ tự và cách làm; mỗi �
 | Giá | `PricingService.calculate(subtotal, discount, shippingFee)` đã nhận discount/phí ship nhưng mọi nơi đang truyền 0. | Voucher và phí vận chuyển chỉ cần cấp số liệu vào `PricingService`, không đổi công thức thuế. |
 | Địa chỉ | Có `UserAddress` (chưa có cờ mặc định, chưa có màn hình). Checkout gán cứng `districtName = "District"`. | Sổ địa chỉ dùng lại bảng `user_address`; dữ liệu hành chính 2 cấp (tỉnh – phường) nên bỏ cột quận hoặc để trống có chủ đích. |
 | Sản phẩm | Không có `slug`, `weight`, danh mục cha, bảng ảnh; `description` chỉ `VARCHAR(255)`; có sẵn cột `rating`, `review_count` nhưng không có bảng đánh giá; template `product/rating.html` đã có. | Mỗi tính năng catalog cần một migration riêng. |
-| Giỏ hàng | Chỉ cho người đã đăng nhập (`cart_item.user_id NOT NULL`). Hạng mục "giỏ khách chưa đăng nhập trên Redis" trong bảng Giai đoạn 2 **chưa làm**, chuyển sang 3.3. | — |
+| Giỏ hàng | Người đã đăng nhập: bảng `cart_item`. Khách chưa đăng nhập: giỏ trong session (Redis) `productId → quantity`, gộp vào `cart_item` khi đăng nhập — **đã làm khi hoàn thiện Giai đoạn 2** (`GuestCartService`). | 3B-5 (chọn sản phẩm để thanh toán) cần xử lý cả hai loại giỏ. |
 | Giao diện | Template dùng **Tailwind qua CDN** (`cdn.tailwindcss.com`) + `theme.css`, không dùng Bootstrap; header/footer/breadcrumb đã tách trong `component/`. | Giai đoạn 4 cần chốt lại lựa chọn CSS (xem mục 4.1). CSP ở Giai đoạn 5 phụ thuộc việc bỏ CDN script này. |
 | Nợ kỹ thuật thấy khi review | `StaffOrderService.getAllOrders()` = `findAll()` không phân trang; `TransactionController` trả về view `transaction-list`/`transaction-detail` **không tồn tại**; `ProductController.updateProduct` bind thẳng entity `Product` từ form (mass assignment); `OrderRequest` không có Bean Validation. | Đưa vào Giai đoạn 5 (hiệu năng/bảo mật), trừ khi hạng mục Giai đoạn 3 đụng tới thì sửa luôn. |
 
@@ -45,9 +45,9 @@ Thứ tự dưới đây khác thứ tự trong `UPGRADE_PROMPT.md` (3.1 → 3.7
 3. **Voucher** (M): thiết kế lại bảng `voucher` (`code`, `type` = `PERCENT | FIXED | FREE_SHIPPING`, `value`, `max_discount`, `min_order_amount`, `usage_limit`, `per_user_limit`, `used_count`, `starts_at`, `expires_at`, `active`) + bảng `voucher_usage(voucher_id, user_id, order_id)`. Áp dụng ở checkout qua `VoucherService` → `PricingService`. Trừ lượt dùng bằng `UPDATE ... WHERE used_count < usage_limit` trong cùng transaction với đơn; hủy đơn trả lại lượt. Bảng cũ không có dữ liệu dùng được — migration đổi tên bảng cũ thành `voucher_legacy` thay vì xóa, theo nguyên tắc không phá dữ liệu.
 4. **Idempotency key** (S): form checkout sinh UUID ẩn; cột `order.idempotency_key` + unique `(customer_id, idempotency_key)`; gửi trùng → trả về đơn đã tạo thay vì tạo đơn mới. Test 2 request song song cùng key → 1 đơn.
 5. **Chọn sản phẩm để thanh toán** (S): checkbox trong giỏ; `OrderRequest.cartItemIds`; checkout chỉ trừ kho và xóa các dòng đã chọn.
-6. **Giỏ khách chưa đăng nhập + gộp khi đăng nhập** (M): giỏ khách lưu trong `HttpSession` (đã nằm trên Redis từ Giai đoạn 2) dưới dạng `productId → quantity`, không lưu entity; `AuthenticationSuccessHandler` gộp vào `cart_item` (cộng dồn, chặn theo tồn kho). Mở `/cart/add` cho khách.
+6. ~~**Giỏ khách chưa đăng nhập + gộp khi đăng nhập**~~ — **đã xong** khi hoàn thiện Giai đoạn 2 (`GuestCartService`, gộp trong `SecurityConfig#mergeGuestCart`, test `GuestCartIntegrationTest`). Không làm lại.
 
-Test: tổng tiền có voucher + phí ship khớp ở giỏ / checkout / chi tiết đơn; voucher hết lượt khi 2 đơn đặt đồng thời; gộp giỏ; idempotency.
+Test: tổng tiền có voucher + phí ship khớp ở giỏ / checkout / chi tiết đơn; voucher hết lượt khi 2 đơn đặt đồng thời; idempotency.
 
 ### 3C. Thanh toán VNPay sandbox + tự hủy đơn — **M**
 
@@ -155,4 +155,4 @@ Khung giờ + giá khuyến mãi + giới hạn số lượng; trừ suất bằ
 3. **Biến thể SKU (3E-6)** có nằm trong Giai đoạn 3 hay để sau — đây là thay đổi lớn nhất, chạm vào giỏ, checkout và kho.
 4. **Cột thẻ cũ trong `transaction`** (`card_last4`, `card_brand`, …): xóa hẳn khi chuyển sang VNPay hay giữ cho giao dịch lịch sử.
 5. **Nền tảng deploy**: Railway, Render hay VPS.
-6. **Merge Giai đoạn 2 vào `main`** trước khi mở nhánh Giai đoạn 3 (hiện `main` chưa có Giai đoạn 2).
+6. ~~Merge Giai đoạn 2 vào `main`~~ — đã merge (kèm phần hoàn thiện ở `docs/PHASE2_REPORT.md` mục 7).

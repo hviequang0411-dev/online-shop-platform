@@ -42,7 +42,7 @@ Test mới: `Phase2ReviewFixesIntegrationTest` (3 test).
 
 | Mục | Ghi chú | Chuyển sang |
 | :--- | :--- | :--- |
-| Giỏ hàng khách chưa đăng nhập trên Redis | Có trong bảng công nghệ Giai đoạn 2 nhưng chưa làm. | 3B-6 |
+| ~~Giỏ hàng khách chưa đăng nhập trên Redis~~ | Đã làm ở bước hoàn thiện (mục 7). | — |
 | Trang thanh toán vẫn gửi số thẻ đầy đủ lên server | Server chỉ lưu 4 số cuối (đúng mục 5 Giai đoạn 1), nhưng vẫn nhận PAN — trái nguyên tắc "không nhận thông tin thẻ". | 3C (VNPay thay form thẻ) |
 | Tailwind tải qua CDN | Không phù hợp production và cản trở CSP. | 4.1, 5.2 |
 | Danh sách đơn staff không phân trang; `TransactionController` trả view không tồn tại | Nợ kỹ thuật thấy khi review. | 3G, 5.2 |
@@ -64,3 +64,17 @@ Kiểm tra tay nên làm: đăng nhập `customer` → thêm áo Adidas (đang g
 
 1. Merge `phase-2-infrastructure` vào `main` (và push để CI chạy lần đầu).
 2. Các quyết định cho Giai đoạn 3–5 liệt kê cuối `docs/PHASE3-5_PLAN.md`.
+
+## 7. Review độc lập và hoàn thiện (06/12/2026)
+
+Nhánh `phase-2-completion`, đã merge vào `main`. Chạy lại `./mvnw clean verify` trên `main` trước khi sửa: **70/70** pass, khớp báo cáo.
+
+| # | Vấn đề | Mức | Sửa | Test |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | `/actuator/**` nhận HTTP Basic bằng **tài khoản ứng dụng** (kể cả ADMIN). Đường này không qua rate limit và không đếm đăng nhập sai, nên đoán mật khẩu admin không giới hạn (mỗi lần thử còn tốn một lượt BCrypt-12 của server). | Cao | HTTP Basic chỉ chấp nhận tài khoản scrape `ACTUATOR_USERNAME/PASSWORD`; admin xem actuator bằng phiên đăng nhập trình duyệt. Không cấu hình tài khoản scrape thì Basic luôn bị từ chối. | `ActuatorSecurityIntegrationTest.applicationAdminAccountIsNotAcceptedOverHttpBasic` |
+| 2 | MinIO API mở cổng 9000 trên **mọi** interface với mật khẩu root mặc định ai cũng biết: máy khác trong cùng mạng ghi/xóa được ảnh. | Trung bình | Chỉ bind `127.0.0.1`. | — (cấu hình compose) |
+| 3 | Dependabot mở PR cho cả bản **major** (Spring Boot 4, POI 6, MySQL 9+/26, Redis 8, JDK 25…) — 19 nhánh trên GitHub, nhiều nhánh sẽ làm vỡ build. | Trung bình | Bỏ qua `semver-major` cho mọi hệ sinh thái; nâng major làm thủ công có kế hoạch. Các nhánh `dependabot/*` major đang mở nên đóng. | — |
+| 4 | `User.updatedAt` khai báo `updatable = false` nên không bao giờ cập nhật (log cảnh báo `HHH000502` khi chạy test). | Thấp | Bỏ `updatable = false`. | — |
+| 5 | Hạng mục còn thiếu của Giai đoạn 2: giỏ khách chưa đăng nhập. | — | `GuestCartService`: giỏ trong session (Redis) dạng `productId → quantity`, tối đa 50 sản phẩm, kiểm tra tồn kho; `/cart/add`, `/cart/cart-list`, `/cart/update`, `/cart/delete`, `/cart/count` mở cho khách; khi đăng nhập gộp vào `cart_item` (cộng dồn, chặn theo tồn kho), lỗi gộp không chặn đăng nhập. Checkout vẫn bắt đăng nhập. | `GuestCartIntegrationTest` (3 test) |
+
+Ghi nhận, chưa sửa: `RedisRateLimitBucketStore` mở kết nối Redis ngay khi khởi động (Redis chết lúc khởi động thì app không lên, dù khi chạy là fail-open) — chấp nhận được vì session cũng cần Redis.
