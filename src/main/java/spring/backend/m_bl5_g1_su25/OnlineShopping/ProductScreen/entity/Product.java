@@ -18,7 +18,8 @@ import java.util.Set;
 @Entity
 @Table(name = "Product")
 @EntityListeners(CatalogCacheListener.class)
-@Getter @Setter
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class Product {
@@ -100,6 +101,9 @@ public class Product {
 
     int soldCount;
 
+    @Column(name = "weight_grams", nullable = false)
+    Integer weightGrams = 500;
+
     @Version
     @Column(nullable = false)
     Long version = 0L;
@@ -120,6 +124,10 @@ public class Product {
 
     public boolean isOnSale() {
         return getEffectivePrice() != null && price != null && getEffectivePrice().compareTo(price) < 0;
+    }
+
+    public int getWeightGramsOrDefault() {
+        return (weightGrams != null && weightGrams > 0) ? weightGrams : 500;
     }
 
     public void setAdditionalProperty(String key, String value) {

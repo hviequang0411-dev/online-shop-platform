@@ -22,11 +22,19 @@ public class PricingService {
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
+    public BigDecimal sumSubtotal(List<CartItem> cartItems) {
+        if (cartItems == null || cartItems.isEmpty()) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        return cartItems.stream()
+                .map(item -> calculateLineTotal(item.getProduct().getEffectivePrice(),
+                        item.getQuantity() != null ? item.getQuantity() : 0))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
     public PriceBreakdown calculateFromCart(List<CartItem> cartItems) {
-        BigDecimal subtotal = cartItems == null ? BigDecimal.ZERO : cartItems.stream()
-                .map(item -> calculateLineTotal(item.getProduct().getEffectivePrice(), item.getQuantity() != null ? item.getQuantity() : 0))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return calculate(subtotal, BigDecimal.ZERO, BigDecimal.ZERO);
+        return calculate(sumSubtotal(cartItems), BigDecimal.ZERO, BigDecimal.ZERO);
     }
 
     public PriceBreakdown calculate(BigDecimal rawSubtotal) {

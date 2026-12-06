@@ -21,6 +21,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.EmptyCa
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.InvalidOrderStateException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.OutOfStockException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.*;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.shipping.ShippingFeeCalculator;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.repository.PaymentRepository;
@@ -63,6 +64,7 @@ public class OrderServiceImpl implements OrderService {
     private final CartItemService cartItemService;
     private final CacheEvictor cacheEvictor;
     private final PricingService pricingService;
+    private final ShippingFeeCalculator shippingFeeCalculator;
     private final UserAddressService userAddressService;
 
     private final OrderRepository orderRepository;
@@ -260,14 +262,15 @@ public class OrderServiceImpl implements OrderService {
                 .sorted(Comparator.comparing(item -> item.getProduct().getProduct_id()))
                 .toList();
 
-        record LineSnapshot(Integer productId, String productName, BigDecimal price, int quantity) {}
+        record LineSnapshot(Integer productId, String productName, BigDecimal price, int quantity, int weightGrams) {}
         List<LineSnapshot> snapshots = sortedItems.stream()
                 .map(item -> {
                     if (item.getQuantity() == null || item.getQuantity() <= 0) {
                         throw new BusinessException("Số lượng sản phẩm không hợp lệ");
                     }
                     Product product = item.getProduct();
-                    return new LineSnapshot(product.getProduct_id(), product.getName(), product.getEffectivePrice(), item.getQuantity());
+                    return new LineSnapshot(product.getProduct_id(), product.getName(), product.getEffectivePrice(),
+                            item.getQuantity(), product.getWeightGramsOrDefault());
                 })
                 .toList();
 
@@ -300,11 +303,13 @@ public class OrderServiceImpl implements OrderService {
         order.setShippingAddress(shippingInformation.getStreetAddress());
 
         BigDecimal subtotal = BigDecimal.ZERO;
+        int totalWeightGrams = 0;
         Set<OrderDetail> orderDetails = new HashSet<>();
         for (LineSnapshot line : snapshots) {
             BigDecimal unitPrice = line.price().setScale(2, java.math.RoundingMode.HALF_UP);
             BigDecimal lineTotal = pricingService.calculateLineTotal(unitPrice, line.quantity());
             subtotal = subtotal.add(lineTotal);
+            totalWeightGrams += line.weightGrams() * line.quantity();
 
             OrderDetail orderDetail = new OrderDetail();
             orderDetail.setOrder(order);
@@ -315,7 +320,8 @@ public class OrderServiceImpl implements OrderService {
             orderDetails.add(orderDetail);
         }
 
-        PriceBreakdown breakdown = pricingService.calculate(subtotal);
+        BigDecimal shippingFee = shippingFeeCalculator.calculateFee(request.getProvince(), totalWeightGrams, subtotal);
+        PriceBreakdown breakdown = pricingService.calculate(subtotal, BigDecimal.ZERO, shippingFee);
         order.setSubtotal(breakdown.getSubtotal());
         order.setDiscount(breakdown.getDiscount());
         order.setShippingFee(breakdown.getShippingFee());

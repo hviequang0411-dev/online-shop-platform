@@ -138,6 +138,11 @@
                             </dl>
 
                             <dl class="flex items-center justify-between gap-4">
+                                <dt class="text-gray-500 ">Phí vận chuyển</dt>
+                                <dd class="text-base font-medium text-gray-900 " th:text="${storePickup != null and storePickup.signum() > 0} ? (${#numbers.formatDecimal(storePickup, 0, 'COMMA', 0, 'POINT')} + '₫') : '0₫ (Miễn phí)'">0₫ (Miễn phí)</dd>
+                            </dl>
+
+                            <dl class="flex items-center justify-between gap-4">
                                 <dt class="text-gray-500 ">Thuế</dt>
                                 <dd class="text-base font-medium text-gray-900 " th:text="${#numbers.formatDecimal(tax, 1, 'COMMA', 1, 'POINT')}">$99</dd>
                             </dl>

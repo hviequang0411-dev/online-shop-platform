@@ -14,13 +14,16 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.OrderRequest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.PriceBreakdown;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.PricingService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.shipping.ShippingFeeCalculator;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Profile.service.UserAddressService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.UserAddress;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.metrics.ShopMetrics;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Controller
@@ -31,6 +34,7 @@ public class CheckoutController {
     private final OrderService orderService;
     private final CartItemService cartItemService;
     private final PricingService pricingService;
+    private final ShippingFeeCalculator shippingFeeCalculator;
     private final UserAddressService userAddressService;
     private final ShopMetrics shopMetrics;
 
@@ -72,7 +76,15 @@ public class CheckoutController {
         UserAddress defaultAddress = savedAddresses.stream().filter(UserAddress::isDefault).findFirst()
                 .orElse(savedAddresses.isEmpty() ? null : savedAddresses.get(0));
 
-        PriceBreakdown breakdown = pricingService.calculate(cartItemService.getCartTotalPrice(userId));
+        List<CartItem> cartItems = cartItemService.getCartByUser(userId);
+        BigDecimal subtotal = pricingService.sumSubtotal(cartItems);
+        int totalWeight = shippingFeeCalculator.calculateTotalWeightGrams(cartItems);
+        String defaultProvince = (defaultAddress != null && defaultAddress.getWard() != null
+                && defaultAddress.getWard().getProvinces() != null)
+                ? defaultAddress.getWard().getProvinces().getProvince_code()
+                : null;
+        BigDecimal shippingFee = shippingFeeCalculator.calculateFee(defaultProvince, totalWeight, subtotal);
+        PriceBreakdown breakdown = pricingService.calculate(subtotal, BigDecimal.ZERO, shippingFee);
 
         model.addAttribute("savedAddresses", savedAddresses);
         model.addAttribute("defaultAddress", defaultAddress);

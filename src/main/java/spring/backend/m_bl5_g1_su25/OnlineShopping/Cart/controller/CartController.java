@@ -13,12 +13,17 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.Cus
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.PriceBreakdown;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.PricingService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.shipping.ShippingFeeCalculator;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.ProductService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Profile.service.UserAddressService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.UserAddress;
 
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.web.PageParams;
+
+import java.math.BigDecimal;
 
 import java.util.List;
 import java.util.Set;
@@ -32,6 +37,8 @@ public class CartController {
     private final CartItemService cartItemService;
     private final ProductService productService;
     private final PricingService pricingService;
+    private final ShippingFeeCalculator shippingFeeCalculator;
+    private final UserAddressService userAddressService;
 
     @GetMapping("/product/{productId}")
     public String productDetail(@PathVariable Integer productId, Model model) {
@@ -84,8 +91,13 @@ public class CartController {
         // Lấy giỏ hàng theo user có phân trang
         Page<CartItem> cartItems = cartItemService.getCartByUserPaging(userId, pageable);
 
-        // Tính toán giá trị giỏ hàng qua PricingService
-        PriceBreakdown breakdown = pricingService.calculate(cartItemService.getCartTotalPrice(userId));
+        // Tính toán giá trị giỏ hàng qua PricingService + ShippingFeeCalculator
+        List<CartItem> allCartItems = cartItemService.getCartByUser(userId);
+        BigDecimal subtotal = pricingService.sumSubtotal(allCartItems);
+        int totalWeight = shippingFeeCalculator.calculateTotalWeightGrams(allCartItems);
+        String defaultProvince = resolveDefaultProvinceCode(userId);
+        BigDecimal shippingFee = shippingFeeCalculator.calculateFee(defaultProvince, totalWeight, subtotal);
+        PriceBreakdown breakdown = pricingService.calculate(subtotal, BigDecimal.ZERO, shippingFee);
 
         // Lấy danh sách sản phẩm bán chạy
         List<Product> products = productService.findBestSeller(5);
@@ -159,6 +171,17 @@ public class CartController {
     public int getCartCount(@AuthenticationPrincipal CustomUserDetails currentUser) {
         if (currentUser == null) return 0;
         return cartItemService.getCartItemCount(currentUser.getUserId());
+    }
+
+    private String resolveDefaultProvinceCode(int userId) {
+        List<UserAddress> addresses = userAddressService.getAddressesForUser(userId);
+        return addresses.stream()
+                .filter(UserAddress::isDefault)
+                .findFirst()
+                .or(() -> addresses.stream().findFirst())
+                .map(addr -> addr.getWard() != null && addr.getWard().getProvinces() != null
+                        ? addr.getWard().getProvinces().getProvince_code() : null)
+                .orElse(null);
     }
 
 }
