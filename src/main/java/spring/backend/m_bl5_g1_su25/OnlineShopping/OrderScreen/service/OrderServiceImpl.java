@@ -185,7 +185,7 @@ public class OrderServiceImpl implements OrderService {
                         throw new BusinessException("Số lượng sản phẩm không hợp lệ");
                     }
                     Product product = item.getProduct();
-                    return new LineSnapshot(product.getProduct_id(), product.getName(), product.getPrice(), item.getQuantity());
+                    return new LineSnapshot(product.getProduct_id(), product.getName(), product.getEffectivePrice(), item.getQuantity());
                 })
                 .toList();
 

@@ -107,6 +107,21 @@ public class Product {
     @Transient
     private Map<String, String> additionalProperties = new HashMap<>();
 
+    /**
+     * The price the customer pays and every page shows: the sale price when it is a real reduction,
+     * otherwise the list price.
+     */
+    public BigDecimal getEffectivePrice() {
+        if (salePrice != null && salePrice.signum() > 0 && price != null && salePrice.compareTo(price) < 0) {
+            return salePrice;
+        }
+        return price;
+    }
+
+    public boolean isOnSale() {
+        return getEffectivePrice() != null && price != null && getEffectivePrice().compareTo(price) < 0;
+    }
+
     public void setAdditionalProperty(String key, String value) {
         this.additionalProperties.put(key, value);
     }

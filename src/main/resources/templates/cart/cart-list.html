@@ -94,7 +94,7 @@
                                     Tên sản phẩm
                                 </a>
                                 <div class="text-xs text-slate-400">
-                                    Đơn giá: <span class="font-semibold text-slate-700" th:text="${#numbers.formatDecimal(item.product.price, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                                    Đơn giá: <span class="font-semibold text-slate-700" th:text="${#numbers.formatDecimal(item.product.effectivePrice, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
                                 </div>
                             </div>
                         </div>
@@ -120,7 +120,7 @@
                             <!-- Subtotal for this item -->
                             <div class="text-right min-w-[100px]">
                                 <span class="text-sm sm:text-base font-extrabold text-teal-600"
-                                      th:text="${#numbers.formatDecimal(item.product.price * item.quantity, 0, 'COMMA', 0, 'POINT')} + '₫'">
+                                      th:text="${#numbers.formatDecimal(item.product.effectivePrice * item.quantity, 0, 'COMMA', 0, 'POINT')} + '₫'">
                                     0₫
                                 </span>
                             </div>
