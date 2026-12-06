@@ -79,7 +79,7 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:7.4-alpine
+    image: redis:8.0-alpine
     # AOF persistence keeps sessions across Redis restarts.
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
