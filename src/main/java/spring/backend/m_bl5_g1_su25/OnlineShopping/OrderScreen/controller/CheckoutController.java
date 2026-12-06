@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.Timer;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -27,8 +28,11 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotF
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.metrics.ShopMetrics;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/checkout")
@@ -82,7 +86,8 @@ public class CheckoutController {
     }
 
     @GetMapping("")
-    public String home(Model model,
+    public String home(@RequestParam(required = false) List<Integer> cartItemIds,
+                       Model model,
                        HttpSession session,
                        @AuthenticationPrincipal CustomUserDetails currentUser) {
         if (currentUser == null) {
@@ -95,6 +100,20 @@ public class CheckoutController {
                 .orElse(savedAddresses.isEmpty() ? null : savedAddresses.get(0));
 
         List<CartItem> cartItems = cartItemService.getCartByUser(userId);
+        Set<Integer> selectedCartItemIds = null;
+        if (cartItemIds != null && !cartItemIds.isEmpty()) {
+            Set<Integer> ownedIds = cartItems.stream()
+                    .map(CartItem::getCart_item_id)
+                    .collect(Collectors.toSet());
+            Set<Integer> requestedSet = new LinkedHashSet<>(cartItemIds);
+            if (!ownedIds.containsAll(requestedSet)) {
+                throw new AccessDeniedException("Sản phẩm được chọn không thuộc giỏ hàng của bạn");
+            }
+            cartItems = cartItems.stream()
+                    .filter(item -> requestedSet.contains(item.getCart_item_id()))
+                    .toList();
+            selectedCartItemIds = requestedSet;
+        }
         BigDecimal subtotal = pricingService.sumSubtotal(cartItems);
         int totalWeight = shippingFeeCalculator.calculateTotalWeightGrams(cartItems);
         String defaultProvince = (defaultAddress != null && defaultAddress.getWard() != null
@@ -125,6 +144,7 @@ public class CheckoutController {
 
         model.addAttribute("savedAddresses", savedAddresses);
         model.addAttribute("defaultAddress", defaultAddress);
+        model.addAttribute("selectedCartItemIds", selectedCartItemIds);
         model.addAttribute("appliedVoucherCode", appliedVoucherCode);
         model.addAttribute("idempotencyKey", UUID.randomUUID().toString());
         model.addAttribute("originalPrice", breakdown.getSubtotal());

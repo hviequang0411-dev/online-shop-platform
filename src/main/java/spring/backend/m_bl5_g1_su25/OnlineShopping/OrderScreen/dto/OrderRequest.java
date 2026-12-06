@@ -5,6 +5,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -24,6 +26,7 @@ public class OrderRequest {
     private String address;       // số nhà, tên đường
     private String voucherCode;
     private String idempotencyKey;
+    private List<Integer> cartItemIds;
 
     private PaymentType paymentType = PaymentType.CASH_ON_DELIVERY;
 }

@@ -52,6 +52,7 @@
 
         <form th:action="@{/checkout/create}" method="post" id="checkoutForm">
             <input type="hidden" name="idempotencyKey" th:value="${idempotencyKey}" />
+            <input th:each="cid : ${selectedCartItemIds}" type="hidden" name="cartItemIds" th:value="${cid}" />
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 
                 <!-- Left: Shipping & Payment forms (8 cols) -->

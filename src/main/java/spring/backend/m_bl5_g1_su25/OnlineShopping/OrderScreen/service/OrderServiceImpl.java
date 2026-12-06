@@ -46,9 +46,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -267,6 +269,21 @@ public class OrderServiceImpl implements OrderService {
             throw new EmptyCartException("Giỏ hàng của bạn đang trống!");
         }
 
+        List<Integer> requestedIds = request.getCartItemIds();
+        boolean selectiveCheckout = requestedIds != null && !requestedIds.isEmpty();
+        if (selectiveCheckout) {
+            Set<Integer> ownedIds = cartItems.stream()
+                    .map(CartItem::getCart_item_id)
+                    .collect(Collectors.toSet());
+            Set<Integer> requestedSet = new LinkedHashSet<>(requestedIds);
+            if (!ownedIds.containsAll(requestedSet)) {
+                throw new AccessDeniedException("Sản phẩm được chọn không thuộc giỏ hàng của bạn");
+            }
+            cartItems = cartItems.stream()
+                    .filter(item -> requestedSet.contains(item.getCart_item_id()))
+                    .toList();
+        }
+
         // Snapshot item IDs & quantities sorted by product ID to prevent lock deadlocks
         List<CartItem> sortedItems = cartItems.stream()
                 .sorted(Comparator.comparing(item -> item.getProduct().getProduct_id()))
@@ -349,7 +366,13 @@ public class OrderServiceImpl implements OrderService {
         voucherService.recordUsage(voucherApp.voucher(), userRef, order);
         recordHistory(order.getOrder_id(), null, OrderStatus.PENDING, user.getUser_id(), user.getUsername(), "Đặt hàng");
 
-        cartItemRepository.clearCartByUser(user.getUser_id());
+        if (selectiveCheckout) {
+            cartItemRepository.deleteByUserIdAndIds(
+                    user.getUser_id(),
+                    cartItems.stream().map(CartItem::getCart_item_id).toList());
+        } else {
+            cartItemRepository.clearCartByUser(user.getUser_id());
+        }
 
         return order.getOrder_id();
     }
