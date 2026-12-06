@@ -155,6 +155,8 @@ public class SecurityConfig {
                     "/cart/count",
                     "/api/categories/**",
                     "/api/address/**",
+                    "/api/payment/vnpay/ipn",
+                    "/payment/vnpay/return",
                     "/authority/signin",
                     "/authority/signup",
                     "/authority/forgot-password",

@@ -24,6 +24,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.*;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.shipping.ShippingFeeCalculator;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.gateway.VnPayGateway;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.repository.PaymentRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
@@ -68,6 +69,7 @@ public class OrderServiceImpl implements OrderService {
     private final PricingService pricingService;
     private final ShippingFeeCalculator shippingFeeCalculator;
     private final VoucherService voucherService;
+    private final VnPayGateway vnPayGateway;
     private final UserAddressService userAddressService;
 
     private final OrderRepository orderRepository;
@@ -131,6 +133,22 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng"));
         return transition(order, newStatus, null, "Hệ thống", note);
+    }
+
+    @Override
+    @Transactional
+    public boolean cancelUnpaidExpiredOrder(Integer orderId) {
+        Order order = orderRepository.findByIdForUpdate(orderId).orElse(null);
+        if (order == null
+                || order.getStatus() != OrderStatus.PENDING
+                || order.getPaymentStatus() != PaymentStatus.UNPAID
+                || order.getPaymentMethod() == null
+                || order.getPaymentMethod().getPaymentType() == PaymentType.CASH_ON_DELIVERY) {
+            return false;
+        }
+        transition(order, OrderStatus.CANCELLED, null, "Hệ thống",
+                "Tự động hủy đơn thanh toán trực tuyến quá hạn 30 phút");
+        return true;
     }
 
     @Override
@@ -260,6 +278,10 @@ public class OrderServiceImpl implements OrderService {
             if (existing != null) {
                 return existing.getOrder_id();
             }
+        }
+
+        if (request.getPaymentType() == PaymentType.VNPAY && !vnPayGateway.isEnabled()) {
+            throw new BusinessException("Phương thức thanh toán VNPay hiện tạm ngừng");
         }
 
         ShippingInformation shippingInformation = resolveShippingInformation(user.getUser_id(), request);

@@ -10,8 +10,11 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.PaymentStatus;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -68,4 +71,17 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
           )
     """)
     Optional<Order> findByUserAndIdempotencyKey(@Param("userId") Integer userId, @Param("key") String key);
+
+    @Query("""
+        SELECT o.order_id FROM Order o
+        WHERE o.status = :pending
+          AND o.paymentStatus = :unpaid
+          AND o.paymentMethod.paymentType <> :cod
+          AND o.createdAt < :cutoff
+    """)
+    List<Integer> findExpiredUnpaidOnlineOrderIds(
+            @Param("pending") OrderStatus pending,
+            @Param("unpaid") PaymentStatus unpaid,
+            @Param("cod") PaymentType cod,
+            @Param("cutoff") LocalDateTime cutoff);
 }

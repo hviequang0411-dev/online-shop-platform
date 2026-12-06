@@ -65,11 +65,10 @@ class BusinessMetricsIntegrationTest extends AbstractIntegrationTest {
         User customer = createCustomerUser("metrics_pay", "Secret@123");
         double failuresBefore = paymentFailures("not_found");
 
-        mockMvc.perform(post("/payment/process")
+        mockMvc.perform(post("/payment/vnpay/create")
                         .with(user(CustomUserDetails.from(customer)))
                         .with(csrf())
-                        .param("orderId", "987654321")
-                        .param("cardNumber", "4111111111111111"))
+                        .param("orderId", "987654321"))
                 .andExpect(status().isNotFound());
 
         assertThat(paymentFailures("not_found")).isEqualTo(failuresBefore + 1);

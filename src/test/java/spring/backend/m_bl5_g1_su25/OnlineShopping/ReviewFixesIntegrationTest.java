@@ -97,7 +97,7 @@ class ReviewFixesIntegrationTest extends AbstractIntegrationTest {
         request.setProvince("01");
         request.setWard("00001");
         request.setAddress("1 Le Loi");
-        request.setPaymentType(PaymentType.CREDIT_CARD);
+        request.setPaymentType(PaymentType.VNPAY);
         return orderService.checkout(request);
     }
 
@@ -105,9 +105,9 @@ class ReviewFixesIntegrationTest extends AbstractIntegrationTest {
         TransactionDTO dto = new TransactionDTO();
         dto.setOrderId(orderId);
         dto.setPaymentMethodId(paymentMethodId);
-        dto.setCardFullName("NGUYEN VAN B");
-        dto.setCardNumber("4111 1111 1111 1111");
-        dto.setExpiryMonth("12/30");
+        dto.setGateway("VNPAY");
+        dto.setGatewayTxnRef("TEST-" + orderId + "-" + java.util.UUID.randomUUID());
+        dto.setResponseCode("00");
         return dto;
     }
 }

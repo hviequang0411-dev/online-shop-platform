@@ -25,6 +25,8 @@ public interface OrderService {
 
     Order changeOrderStatusBySystem(Integer orderId, OrderStatus newStatus, String note);
 
+    boolean cancelUnpaidExpiredOrder(Integer orderId);
+
     void markPaid(Integer orderId);
 
     List<OrderStatusHistory> getStatusHistory(Integer orderId);

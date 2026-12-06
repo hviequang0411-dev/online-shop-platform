@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kết quả thanh toán VNPay - AuraShop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" th:href="@{/css/theme.css}" href="/css/theme.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+<div>
+    <div th:replace="~{component/header :: header}"></div>
+
+    <main class="max-w-xl mx-auto px-4 py-12">
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-8 shadow-sm text-center space-y-5">
+            <div th:if="${paymentSuccess}" class="space-y-2">
+                <h1 class="text-xl font-extrabold text-emerald-700">Thanh toán VNPay thành công</h1>
+                <p class="text-sm text-slate-600">
+                    Giao dịch đã được ghi nhận từ cổng thanh toán. Trạng thái đơn hàng sẽ cập nhật theo xác nhận IPN.
+                </p>
+            </div>
+
+            <div th:if="${!paymentSuccess}" class="space-y-2">
+                <h1 class="text-xl font-extrabold text-rose-700">Thanh toán chưa hoàn tất</h1>
+                <p class="text-sm text-slate-600" th:if="${!signatureValid}">
+                    Chữ ký phản hồi không hợp lệ. Vui lòng kiểm tra trạng thái đơn hàng trong tài khoản.
+                </p>
+                <p class="text-sm text-slate-600" th:if="${signatureValid}">
+                    Mã phản hồi VNPay: <strong th:text="${responseCode}">99</strong>
+                </p>
+            </div>
+
+            <div class="text-xs text-slate-500 space-y-1" th:if="${txnRef != null}">
+                <p>Mã tham chiếu: <span th:text="${txnRef}">-</span></p>
+                <p th:if="${transactionNo != null}">Mã giao dịch VNPay: <span th:text="${transactionNo}">-</span></p>
+            </div>
+
+            <div class="pt-3 flex justify-center gap-3">
+                <a th:if="${orderId != null}" th:href="@{/order/order-list/{id}(id=${orderId})}"
+                   class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">
+                    Xem đơn hàng #<span th:text="${orderId}">0</span>
+                </a>
+                <a th:href="@{/order/order-list}"
+                   class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50">
+                    Danh sách đơn hàng
+                </a>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div th:replace="~{component/footer :: footer}"></div>
+</body>
+</html>

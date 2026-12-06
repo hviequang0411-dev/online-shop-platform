@@ -20,6 +20,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.PricingSe
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.VoucherService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.shipping.ShippingFeeCalculator;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.gateway.VnPayGateway;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Profile.service.UserAddressService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.UserAddress;
@@ -44,6 +45,7 @@ public class CheckoutController {
     private final PricingService pricingService;
     private final ShippingFeeCalculator shippingFeeCalculator;
     private final VoucherService voucherService;
+    private final VnPayGateway vnPayGateway;
     private final UserAddressService userAddressService;
     private final ShopMetrics shopMetrics;
 
@@ -146,6 +148,7 @@ public class CheckoutController {
         model.addAttribute("defaultAddress", defaultAddress);
         model.addAttribute("selectedCartItemIds", selectedCartItemIds);
         model.addAttribute("appliedVoucherCode", appliedVoucherCode);
+        model.addAttribute("vnpayEnabled", vnPayGateway.isEnabled());
         model.addAttribute("idempotencyKey", UUID.randomUUID().toString());
         model.addAttribute("originalPrice", breakdown.getSubtotal());
         model.addAttribute("savings", breakdown.getDiscount());

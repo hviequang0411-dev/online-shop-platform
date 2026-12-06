@@ -166,7 +166,7 @@ class OrderIdorAndStateMachineIntegrationTest extends AbstractIntegrationTest {
         User staff = createStaffUser("sm_staff", "Secret@123");
         Product product = createProduct("State Machine Product", new BigDecimal("300000.00"), 10);
 
-        Integer orderId = createPendingOrderForCustomer(customer, product, 3, PaymentType.CREDIT_CARD);
+        Integer orderId = createPendingOrderForCustomer(customer, product, 3, PaymentType.VNPAY);
         assertEquals(7, productRepository.findById(product.getProduct_id()).orElseThrow().getQuantity());
 
         // Online payment marks PAID idempotently
@@ -261,7 +261,7 @@ class OrderIdorAndStateMachineIntegrationTest extends AbstractIntegrationTest {
         assertEquals(10, productRepository.findById(product.getProduct_id()).orElseThrow().getQuantity());
 
         // Paid CONFIRMED order cancelled by system -> CANCELLED + REFUND_PENDING + system actor
-        Integer paidConfirmedOrder = createPendingOrderForCustomer(customer, product, 2, PaymentType.CREDIT_CARD);
+        Integer paidConfirmedOrder = createPendingOrderForCustomer(customer, product, 2, PaymentType.VNPAY);
         orderService.markPaid(paidConfirmedOrder);
         orderService.changeOrderStatus(paidConfirmedOrder, OrderStatus.CONFIRMED, CustomUserDetails.from(staff));
         orderService.changeOrderStatusBySystem(paidConfirmedOrder, OrderStatus.CANCELLED, "Hủy theo yêu cầu");
