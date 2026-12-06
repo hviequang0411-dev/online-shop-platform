@@ -13,13 +13,16 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.OrderRequest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.PriceBreakdown;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.OrderDetail;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.OrderStatusHistory;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.ShippingInformation;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.PaymentStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.EmptyCartException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.InvalidOrderStateException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.OutOfStockException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.*;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.repository.PaymentRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
@@ -46,11 +49,12 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
-    private static final Map<OrderStatus, Set<OrderStatus>> ALLOWED_TRANSITIONS = Map.of(
-            OrderStatus.PENDING, Set.of(OrderStatus.PROCESSING, OrderStatus.CANCELLED),
-            OrderStatus.PROCESSING, Set.of(OrderStatus.DELIVERED, OrderStatus.CANCELLED),
-            OrderStatus.DELIVERED, Set.of(),
-            OrderStatus.CANCELLED, Set.of()
+    private static final Map<OrderStatus, Set<OrderStatus>> CUSTOMER_TRANSITIONS = Map.of(
+            OrderStatus.PENDING, Set.of(OrderStatus.CANCELLED),
+            OrderStatus.DELIVERED, Set.of(OrderStatus.COMPLETED, OrderStatus.RETURN_REQUESTED)
+    );
+    private static final Set<OrderStatus> CUSTOMER_ELIGIBLE_TARGETS = Set.of(
+            OrderStatus.CANCELLED, OrderStatus.COMPLETED, OrderStatus.RETURN_REQUESTED
     );
 
     private final CartItemService cartItemService;
@@ -66,7 +70,7 @@ public class OrderServiceImpl implements OrderService {
     private final WardRepository wardRepository;
     private final ProductRepository productRepository;
     private final CartItemRepository cartItemRepository;
-
+    private final OrderStatusHistoryRepository statusHistoryRepository;
 
     @Override
     public Page<Order> filterOrders(Integer userId,
@@ -80,33 +84,80 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public Order changeOrderStatus(Integer orderId, OrderStatus newStatus, CustomUserDetails actor) {
+        return changeOrderStatus(orderId, newStatus, actor, null);
+    }
+
+    @Override
+    @Transactional
+    public Order changeOrderStatus(Integer orderId, OrderStatus newStatus, CustomUserDetails actor, String note) {
         if (actor == null) {
             throw new AccessDeniedException("Bạn cần đăng nhập để thực hiện thao tác này");
         }
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng"));
 
-        boolean staffOrAdmin = isStaffOrAdmin(actor);
-        if (!staffOrAdmin) {
+        if (!isStaffOrAdmin(actor)) {
             if (!isOrderOwner(order, actor.getUserId())) {
                 throw new AccessDeniedException("Bạn không có quyền thay đổi trạng thái đơn hàng này");
             }
-            if (newStatus != OrderStatus.CANCELLED) {
-                throw new AccessDeniedException("Khách hàng chỉ được phép hủy đơn hàng");
+            if (newStatus == null || !CUSTOMER_ELIGIBLE_TARGETS.contains(newStatus)) {
+                throw new AccessDeniedException("Bạn không có quyền chuyển đơn hàng sang trạng thái này");
             }
-            if (order.getStatus() != OrderStatus.PENDING) {
-                throw new InvalidOrderStateException("Chỉ có thể hủy đơn hàng khi đang ở trạng thái PENDING");
-            }
-        } else {
-            Set<OrderStatus> allowedNext = ALLOWED_TRANSITIONS.getOrDefault(order.getStatus(), Set.of());
-            if (!allowedNext.contains(newStatus)) {
+            Set<OrderStatus> allowedCustomerMoves = CUSTOMER_TRANSITIONS.getOrDefault(order.getStatus(), Set.of());
+            if (!allowedCustomerMoves.contains(newStatus)) {
+                if (newStatus == OrderStatus.CANCELLED) {
+                    throw new InvalidOrderStateException("Chỉ có thể hủy đơn hàng khi đang chờ xác nhận");
+                }
                 throw new InvalidOrderStateException(
-                        "Không thể chuyển trạng thái đơn hàng từ " + order.getStatus() + " sang " + newStatus);
+                        "Không thể chuyển đơn hàng từ \"" + order.getStatus().getLabel()
+                                + "\" sang \"" + newStatus.getLabel() + "\"");
             }
         }
+        return transition(order, newStatus, actor.getUserId(), actor.getUsername(), note);
+    }
 
-        if (newStatus == OrderStatus.CANCELLED && order.getStatus() != OrderStatus.CANCELLED) {
-            List<OrderDetail> details = orderDetailRepository.findOrderDetailByOrder_id(orderId);
+    @Override
+    @Transactional
+    public Order changeOrderStatusBySystem(Integer orderId, OrderStatus newStatus, String note) {
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng"));
+        return transition(order, newStatus, null, "Hệ thống", note);
+    }
+
+    @Override
+    @Transactional
+    public void markPaid(Integer orderId) {
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng"));
+        if (order.getPaymentStatus() != PaymentStatus.UNPAID) {
+            return;
+        }
+        order.setPaymentStatus(PaymentStatus.PAID);
+        order.setPaidAt(LocalDateTime.now());
+        orderRepository.save(order);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrderStatusHistory> getStatusHistory(Integer orderId) {
+        return statusHistoryRepository.findByOrderIdOrderByCreatedAtAscIdAsc(orderId);
+    }
+
+    private Order transition(Order order, OrderStatus newStatus, Integer actorId, String actorName, String note) {
+        OrderStatus current = order.getStatus();
+        if (!current.canMoveTo(newStatus)) {
+            throw new InvalidOrderStateException(
+                    "Không thể chuyển đơn hàng từ \"" + current.getLabel() + "\" sang \""
+                            + (newStatus != null ? newStatus.getLabel() : "null") + "\"");
+        }
+        if (newStatus == OrderStatus.REFUNDED
+                && order.getPaymentStatus() != PaymentStatus.REFUND_PENDING
+                && order.getPaymentStatus() != PaymentStatus.PAID) {
+            throw new InvalidOrderStateException("Đơn hàng chưa thanh toán nên không thể hoàn tiền");
+        }
+
+        if (newStatus.restoresStock()) {
+            List<OrderDetail> details = orderDetailRepository.findOrderDetailByOrder_id(order.getOrder_id());
             for (OrderDetail detail : details) {
                 if (detail.getProduct() != null && detail.getQuantity() != null && detail.getQuantity() > 0) {
                     productRepository.restoreStock(detail.getProduct().getProduct_id(), detail.getQuantity());
@@ -115,8 +166,39 @@ public class OrderServiceImpl implements OrderService {
             }
         }
 
+        if ((newStatus == OrderStatus.CANCELLED || newStatus == OrderStatus.RETURNED)
+                && order.getPaymentStatus() == PaymentStatus.PAID) {
+            order.setPaymentStatus(PaymentStatus.REFUND_PENDING);
+        } else if (newStatus == OrderStatus.REFUNDED) {
+            order.setPaymentStatus(PaymentStatus.REFUNDED);
+        } else if (newStatus == OrderStatus.DELIVERED
+                && order.getPaymentStatus() == PaymentStatus.UNPAID
+                && order.getPaymentMethod() != null
+                && order.getPaymentMethod().getPaymentType() == PaymentType.CASH_ON_DELIVERY) {
+            order.setPaymentStatus(PaymentStatus.PAID);
+            order.setPaidAt(LocalDateTime.now());
+        }
+
         order.setStatus(newStatus);
-        return orderRepository.save(order);
+        Order saved = orderRepository.save(order);
+        recordHistory(saved.getOrder_id(), current, newStatus, actorId, actorName, note);
+        return saved;
+    }
+
+    private void recordHistory(Integer orderId, OrderStatus from, OrderStatus to,
+                               Integer actorId, String actorName, String note) {
+        String trimmedNote = (note != null && !note.isBlank()) ? note.trim() : null;
+        if (trimmedNote != null && trimmedNote.length() > 255) {
+            trimmedNote = trimmedNote.substring(0, 255);
+        }
+        statusHistoryRepository.save(OrderStatusHistory.builder()
+                .orderId(orderId)
+                .fromStatus(from)
+                .toStatus(to)
+                .changedBy(actorId)
+                .changedByName(actorName)
+                .note(trimmedNote)
+                .build());
     }
 
     @Override
@@ -219,6 +301,7 @@ public class OrderServiceImpl implements OrderService {
         order.setCustomer(customer);
         order.setShippingInformation(shippingInformation);
         order.setStatus(OrderStatus.PENDING);
+        order.setPaymentStatus(PaymentStatus.UNPAID);
         order.setPaymentMethod(payment);
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
@@ -250,6 +333,7 @@ public class OrderServiceImpl implements OrderService {
 
         orderRepository.save(order);
         orderDetailRepository.saveAll(orderDetails);
+        recordHistory(order.getOrder_id(), null, OrderStatus.PENDING, user.getUser_id(), user.getUsername(), "Đặt hàng");
 
         cartItemRepository.clearCartByUser(user.getUser_id());
 

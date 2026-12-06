@@ -12,6 +12,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.Cus
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.OrderRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.dto.TransactionDTO;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
@@ -34,6 +35,7 @@ public class TransactionServiceImpl implements TransactionService {
     private final TransactionRepository transactionRepository;
     private final OrderRepository orderRepos;
     private final PaymentRepository paymentRepos;
+    private final OrderService orderService;
 
     @Override
     @Transactional
@@ -107,7 +109,9 @@ public class TransactionServiceImpl implements TransactionService {
                 .cardBrand(brand)
                 .expiryMonth(dto.getExpiryMonth())
                 .build();
-        return transactionRepository.save(transEntity);
+        Transaction saved = transactionRepository.save(transEntity);
+        orderService.markPaid(order.getOrder_id());
+        return saved;
     }
 
     private String detectCardBrand(String digits) {

@@ -17,7 +17,6 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.Invalid
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service.TransactionService;
-
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.web.PageParams;
 
 import java.time.LocalDateTime;
@@ -46,7 +45,6 @@ public class OrderHistoryController {
                 .orElse(null);
     }
 
-
     @GetMapping("/order-list")
     public String home(@RequestParam(required = false) String status,
                        @RequestParam(required = false)
@@ -74,7 +72,6 @@ public class OrderHistoryController {
         model.addAttribute("orderBy", orderBy);
         model.addAttribute("isDesc", isDesc);
 
-
         model.addAttribute("status", status);
         model.addAttribute("startDate", startDate);
         model.addAttribute("endDate", endDate);
@@ -93,7 +90,7 @@ public class OrderHistoryController {
         model.addAttribute("order", o);
         model.addAttribute("orderDetails", od);
         model.addAttribute("trans", trans);
-
+        model.addAttribute("statusHistory", orderService.getStatusHistory(orderId));
 
         model.addAttribute("originalPrice", o.getSubtotal());
         model.addAttribute("savings", o.getDiscount());
@@ -103,19 +100,25 @@ public class OrderHistoryController {
         return "order/order-summary";
     }
 
-    // Thay đổi trạng thái đơn hàng
     @PostMapping("/{orderId}/status")
     public String changeStatus(@PathVariable Integer orderId,
                                @RequestParam("status") OrderStatus status,
+                               @RequestParam(value = "note", required = false) String note,
+                               @RequestParam(value = "redirectTo", required = false) String redirectTo,
                                @AuthenticationPrincipal CustomUserDetails currentUser,
                                RedirectAttributes redirectAttributes) {
+        boolean isDetail = "detail".equals(redirectTo);
         try {
-            orderService.changeOrderStatus(orderId, status, currentUser);
+            orderService.changeOrderStatus(orderId, status, currentUser, note);
             redirectAttributes.addFlashAttribute("success", "Cập nhật trạng thái thành công!");
         } catch (InvalidOrderStateException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
-            return "redirect:/order/order-list?result=fail";
+            return isDetail
+                    ? "redirect:/order/order-list/" + orderId + "?result=fail"
+                    : "redirect:/order/order-list?result=fail";
         }
-        return "redirect:/order/order-list?result=success";
+        return isDetail
+                ? "redirect:/order/order-list/" + orderId + "?result=success"
+                : "redirect:/order/order-list?result=success";
     }
 }

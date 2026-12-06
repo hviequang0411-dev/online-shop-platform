@@ -1,9 +1,9 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -27,10 +27,17 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
     """)
     Optional<Order> findByIdWithDetails(@Param("orderId") Integer orderId);
 
-    /** Row lock so two concurrent payment submissions for one order cannot both succeed. */
+    /** Row lock so concurrent status transitions or payment submissions on one order serialize safely. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT o FROM Order o WHERE o.order_id = :orderId")
+    @Query("""
+        SELECT o FROM Order o
+        JOIN FETCH o.paymentMethod pm
+        JOIN FETCH pm.user
+        LEFT JOIN FETCH o.customer
+        WHERE o.order_id = :orderId
+    """)
     Optional<Order> findByIdForUpdate(@Param("orderId") Integer orderId);
+
     @Query("""
         SELECT o FROM Order o
         WHERE (:status IS NULL OR o.status = :status)

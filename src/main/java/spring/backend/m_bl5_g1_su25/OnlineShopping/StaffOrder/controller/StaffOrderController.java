@@ -10,7 +10,9 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.Cus
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.exception.InvalidOrderStateException;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.StaffOrder.service.StaffOrderService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 
 @Controller
 @RequestMapping("/staff/orders")
@@ -18,9 +20,11 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.StaffOrder.service.StaffOrder
 public class StaffOrderController {
 
     private final StaffOrderService staffOrderService;
+    private final OrderService orderService;
 
-    public StaffOrderController(StaffOrderService staffOrderService) {
+    public StaffOrderController(StaffOrderService staffOrderService, OrderService orderService) {
         this.staffOrderService = staffOrderService;
+        this.orderService = orderService;
     }
 
     // Trang danh sách đơn hàng
@@ -34,8 +38,10 @@ public class StaffOrderController {
     @GetMapping("/detail/{id}")
     public String orderDetail(@PathVariable("id") Integer id, Model model) {
         Order order = staffOrderService.getOrderById(id)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng"));
         model.addAttribute("order", order);
+        model.addAttribute("statusHistory", orderService.getStatusHistory(id));
+        model.addAttribute("nextStatuses", order.getStatus().nextStatuses());
         return "staff-order/staff-order-detail";
     }
 
@@ -44,13 +50,18 @@ public class StaffOrderController {
     @PostMapping("/{id}/status")
     public String updateOrderStatus(@PathVariable("id") Integer id,
                                     @RequestParam("status") OrderStatus status,
+                                    @RequestParam(value = "note", required = false) String note,
+                                    @RequestParam(value = "redirectTo", required = false) String redirectTo,
                                     @AuthenticationPrincipal CustomUserDetails currentUser,
                                     RedirectAttributes redirectAttributes) {
         try {
-            staffOrderService.updateOrderStatus(id, status, currentUser);
+            staffOrderService.updateOrderStatus(id, status, currentUser, note);
             redirectAttributes.addFlashAttribute("success", "Cập nhật trạng thái đơn hàng thành công");
         } catch (InvalidOrderStateException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        if ("detail".equals(redirectTo)) {
+            return "redirect:/staff/orders/detail/" + id;
         }
         return "redirect:/staff/orders";
     }

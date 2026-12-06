@@ -6,6 +6,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.Cus
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.OrderRequest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.OrderDetail;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.OrderStatusHistory;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
 
 import java.time.LocalDateTime;
@@ -19,6 +20,14 @@ public interface OrderService {
                              Pageable pageable);
 
     Order changeOrderStatus(Integer orderId, OrderStatus newStatus, CustomUserDetails actor);
+
+    Order changeOrderStatus(Integer orderId, OrderStatus newStatus, CustomUserDetails actor, String note);
+
+    Order changeOrderStatusBySystem(Integer orderId, OrderStatus newStatus, String note);
+
+    void markPaid(Integer orderId);
+
+    List<OrderStatusHistory> getStatusHistory(Integer orderId);
 
     Order getOrderForUser(Integer orderId, CustomUserDetails actor);
 

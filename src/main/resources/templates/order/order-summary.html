@@ -13,7 +13,7 @@
 <div th:replace="~{component/header :: header}" ></div>
 
 <section class="bg-white py-8 antialiased  md:py-16">
-    <form action="#" class="mx-auto max-w-screen-xl px-4 2xl:px-0">
+    <div class="mx-auto max-w-screen-xl px-4 2xl:px-0">
         <div class="mx-auto max-w-3xl">
             <a href="/order/order-list">
                 <button type="button" class="mb-3 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300">
@@ -21,7 +21,16 @@
                 </button>
             </a>
 
-            <h2 class="text-xl font-semibold text-gray-900 sm:text-2xl">Chi tiết đơn hàng</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-xl font-semibold text-gray-900 sm:text-2xl">Chi tiết đơn hàng #<span th:text="${order.order_id}"></span></h2>
+                <div class="flex items-center gap-2 text-xs font-semibold">
+                    <span class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200" th:text="${order.status.label}">Chờ xác nhận</span>
+                    <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200" th:text="${order.paymentStatus.label}">Chưa thanh toán</span>
+                </div>
+            </div>
+
+            <div th:if="${error}" class="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700" th:text="${error}"></div>
+            <div th:if="${success}" class="mt-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-700" th:text="${success}"></div>
 
             <div class="mt-6 border-b border-t border-gray-200 py-8  sm:mt-8">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -139,21 +148,66 @@
                             <dd class="text-lg font-bold text-gray-900 " th:text="${#numbers.formatDecimal(total, 1, 'COMMA', 1, 'POINT')}">$7,191.00</dd>
                         </dl>
                     </div>
+                </div>
 
-<!--                    <div class="flex items-start sm:items-center">-->
-<!--                        <input id="terms-checkbox-2" type="checkbox" value="" class="h-4 w-4 rounded border-gray-300 bg-gray-100 text-primary-600 focus:ring-2 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-primary-600" />-->
-<!--                        <label for="terms-checkbox-2" class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300"> I agree with the <a href="#" title="" class="text-primary-700 underline hover:no-underline dark:text-primary-500">Terms and Conditions</a> of use of the Flowbite marketplace </label>-->
-<!--                    </div>-->
+                <!-- Customer Order Actions -->
+                <div class="mt-6 flex flex-wrap items-center gap-3"
+                     th:if="${order.status == T(spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus).PENDING or order.status == T(spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus).DELIVERED}">
+                    <form th:if="${order.status == T(spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus).PENDING}"
+                          th:action="@{|/order/${order.order_id}/status|}" method="post" class="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="status" value="CANCELLED"/>
+                        <input type="hidden" name="redirectTo" value="detail"/>
+                        <input type="text" name="note" maxlength="200" placeholder="Lý do hủy đơn (tùy chọn)"
+                               class="rounded-lg border border-gray-300 px-3 py-2 text-sm"/>
+                        <button type="submit"
+                                onclick="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này?')"
+                                class="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700">
+                            Hủy đơn hàng
+                        </button>
+                    </form>
 
-<!--                    <div class="gap-4 sm:flex sm:items-center">-->
-<!--                        <button type="button" class="w-full rounded-lg  border border-gray-200 bg-white px-5  py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-100 hover:text-primary-700 focus:z-10 focus:outline-none focus:ring-4 focus:ring-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white dark:focus:ring-gray-700">Return to Shopping</button>-->
+                    <form th:if="${order.status == T(spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus).DELIVERED}"
+                          th:action="@{|/order/${order.order_id}/status|}" method="post">
+                        <input type="hidden" name="status" value="COMPLETED"/>
+                        <input type="hidden" name="redirectTo" value="detail"/>
+                        <input type="hidden" name="note" value="Khách xác nhận đã nhận hàng"/>
+                        <button type="submit"
+                                class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">
+                            Đã nhận được hàng
+                        </button>
+                    </form>
 
-<!--                        <button type="submit" class="mt-4 flex w-full items-center justify-center rounded-lg bg-primary-700  px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300  dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800 sm:mt-0">Send the order</button>-->
-<!--                    </div>-->
+                    <form th:if="${order.status == T(spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus).DELIVERED}"
+                          th:action="@{|/order/${order.order_id}/status|}" method="post" class="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="status" value="RETURN_REQUESTED"/>
+                        <input type="hidden" name="redirectTo" value="detail"/>
+                        <input type="text" name="note" maxlength="200" placeholder="Lý do yêu cầu trả hàng"
+                               class="rounded-lg border border-gray-300 px-3 py-2 text-sm"/>
+                        <button type="submit"
+                                class="px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700">
+                            Yêu cầu trả hàng
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Order Tracking Timeline -->
+                <div class="mt-8 border-t border-gray-200 pt-6" th:if="${statusHistory != null and !#lists.isEmpty(statusHistory)}">
+                    <h4 class="text-lg font-semibold text-gray-900 mb-4">Tiến trình đơn hàng</h4>
+                    <ol class="relative border-s border-teal-200 ms-3 space-y-4">
+                        <li th:each="entry : ${statusHistory}" class="ms-6">
+                            <span class="absolute -start-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-teal-600 text-white text-[10px] font-bold">✓</span>
+                            <div class="text-sm font-semibold text-gray-900" th:text="${entry.toStatus.label}">Trạng thái</div>
+                            <div class="text-xs text-gray-500">
+                                <span th:text="${#temporals.format(entry.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></span>
+                                <span th:if="${entry.changedByName != null}" th:text="${' · ' + entry.changedByName}"></span>
+                            </div>
+                            <p th:if="${entry.note != null and !#strings.isEmpty(entry.note)}" class="text-xs text-gray-600 mt-0.5" th:text="${entry.note}"></p>
+                        </li>
+                    </ol>
                 </div>
             </div>
         </div>
-    </form>
+    </div>
 </section>
 
 <div id="billingInformationModal" tabindex="-1" aria-hidden="true" class="antialiased fixed left-0 right-0 top-0 z-50 hidden h-[calc(100%-1rem)] max-h-auto w-full max-h-full items-center justify-center overflow-y-auto overflow-x-hidden antialiased md:inset-0">

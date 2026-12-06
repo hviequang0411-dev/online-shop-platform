@@ -34,4 +34,8 @@ public class StaffOrderService {
     public void updateOrderStatus(Integer orderId, OrderStatus newStatus, CustomUserDetails actor) {
         orderService.changeOrderStatus(orderId, newStatus, actor);
     }
+
+    public void updateOrderStatus(Integer orderId, OrderStatus newStatus, CustomUserDetails actor, String note) {
+        orderService.changeOrderStatus(orderId, newStatus, actor, note);
+    }
 }
