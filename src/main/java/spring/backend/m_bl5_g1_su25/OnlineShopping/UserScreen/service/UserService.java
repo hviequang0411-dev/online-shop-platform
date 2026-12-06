@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.SessionInvalidationService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.cache.CacheEvictor;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.dto.response.UserResponse;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Staff;
@@ -30,6 +31,7 @@ public class UserService {
     private final UserMapper userMapper;
     private final EntityManager entityManager;
     private final SessionInvalidationService sessionInvalidationService;
+    private final CacheEvictor cacheEvictor;
 
     public Page<UserResponse> filterUsers(String username, Role role, UserStatus status, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
@@ -84,6 +86,7 @@ public class UserService {
             user.setLockedUntil(null);
         }
         entityManager.merge(user);
+        cacheEvictor.userStatusChanged(id);
 
         if (status != UserStatus.ACTIVE) {
             sessionInvalidationService.expireUserSessions(id);
@@ -119,6 +122,7 @@ public class UserService {
             customerRepository.save(customer);
         }
 
+        cacheEvictor.userStatusChanged(id);
         if (previousRole != newRole) {
             sessionInvalidationService.expireUserSessions(id);
         }

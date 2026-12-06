@@ -14,19 +14,32 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.enums.UserStatus;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.List;
 
+/**
+ * Re-checks the account of the logged-in user on each page/API request: a locked, disabled or deleted
+ * account loses its session, and a changed role takes effect immediately. Static resources are skipped
+ * and the status comes from a short-lived cache (UserStatusService) instead of one query per request.
+ */
 @Component
 @RequiredArgsConstructor
 public class UserStatusRefreshFilter extends OncePerRequestFilter {
 
-    private final UserRepository userRepository;
-    private final LoginAttemptService loginAttemptService;
+    private static final List<String> SKIPPED_PREFIXES = List.of(
+            "/css/", "/js/", "/images/", "/uploads/", "/webjars/", "/actuator/health");
+    private static final List<String> SKIPPED_PATHS = List.of("/favicon.ico");
+
+    private final UserStatusService userStatusService;
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return SKIPPED_PATHS.contains(path) || SKIPPED_PREFIXES.stream().anyMatch(path::startsWith);
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -40,11 +53,8 @@ public class UserStatusRefreshFilter extends OncePerRequestFilter {
             return;
         }
 
-        User user = userRepository.findById(details.getUserId()).orElse(null);
-        if (user == null
-                || Boolean.TRUE.equals(user.getIsDeleted())
-                || user.getStatus() != UserStatus.ACTIVE
-                || loginAttemptService.isLocked(user)) {
+        UserStatusSnapshot status = userStatusService.getStatus(details.getUserId());
+        if (status == null || !status.canUseSession(LocalDateTime.now())) {
             SecurityContextHolder.clearContext();
             HttpSession session = request.getSession(false);
             if (session != null) {
@@ -61,11 +71,20 @@ public class UserStatusRefreshFilter extends OncePerRequestFilter {
             return;
         }
 
-        if (user.getRole() != details.getRole()) {
-            CustomUserDetails refreshed = CustomUserDetails.from(user, true);
+        if (status.role() != details.getRole()) {
+            CustomUserDetails refreshed = new CustomUserDetails(
+                    details.getUserId(),
+                    details.getUsername(),
+                    details.getEmail(),
+                    null,
+                    status.role(),
+                    status.status(),
+                    status.deleted(),
+                    true
+            );
             UsernamePasswordAuthenticationToken refreshedAuth = new UsernamePasswordAuthenticationToken(
                     refreshed,
-                    authentication.getCredentials(),
+                    null,
                     refreshed.getAuthorities()
             );
             refreshedAuth.setDetails(authentication.getDetails());

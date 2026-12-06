@@ -14,6 +14,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -40,7 +41,7 @@ public class CartItemServiceImpl implements CartItemService {
     public BigDecimal getCartTotalPrice(Integer userId) {
         return cartItemRepository.findByUser_UserId(userId)
                 .stream()
-                .map(item -> item.getProduct().getPrice()
+                .map(item -> item.getProduct().getEffectivePrice()
                         .setScale(2, RoundingMode.HALF_UP)
                         .multiply(BigDecimal.valueOf(item.getQuantity()))
                         .setScale(2, RoundingMode.HALF_UP))
@@ -50,6 +51,7 @@ public class CartItemServiceImpl implements CartItemService {
     @Override
     @Transactional
     public CartItem addToCart(Integer userId, Integer productId, Integer quantity) {
+        requirePositive(quantity);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
         Product product = productRepository.findById(productId)
@@ -88,6 +90,11 @@ public class CartItemServiceImpl implements CartItemService {
         if (!item.getUser().getUser_id().equals(userId)) {
             throw new AccessDeniedException("Bạn không có quyền chỉnh sửa sản phẩm trong giỏ hàng này");
         }
+        requirePositive(quantity);
+        Integer stock = item.getProduct().getQuantity();
+        if (stock == null || stock < quantity) {
+            throw new BusinessException("Sản phẩm '" + item.getProduct().getName() + "' không đủ tồn kho");
+        }
         item.setQuantity(quantity);
         return cartItemRepository.save(item);
     }
@@ -103,10 +110,15 @@ public class CartItemServiceImpl implements CartItemService {
         cartItemRepository.delete(item);
     }
 
+    private static void requirePositive(Integer quantity) {
+        if (quantity == null || quantity <= 0) {
+            throw new BusinessException("Số lượng sản phẩm phải lớn hơn 0");
+        }
+    }
+
     @Override
     public int getCartItemCount(Integer userId) {
         Integer totalQuantity = cartItemRepository.sumQuantityByUserId(userId);
         return totalQuantity != null ? totalQuantity : 0;
     }
 }
-

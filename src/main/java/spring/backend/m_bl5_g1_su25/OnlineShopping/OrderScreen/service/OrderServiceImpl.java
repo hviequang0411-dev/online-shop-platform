@@ -31,6 +31,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Ward;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.enums.Role;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.CustomerRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.cache.CacheEvictor;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 
@@ -53,6 +54,7 @@ public class OrderServiceImpl implements OrderService {
     );
 
     private final CartItemService cartItemService;
+    private final CacheEvictor cacheEvictor;
     private final PricingService pricingService;
 
     private final OrderRepository orderRepository;
@@ -108,6 +110,7 @@ public class OrderServiceImpl implements OrderService {
             for (OrderDetail detail : details) {
                 if (detail.getProduct() != null && detail.getQuantity() != null && detail.getQuantity() > 0) {
                     productRepository.restoreStock(detail.getProduct().getProduct_id(), detail.getQuantity());
+                    cacheEvictor.productStockChanged(detail.getProduct().getProduct_id());
                 }
             }
         }
@@ -182,7 +185,7 @@ public class OrderServiceImpl implements OrderService {
                         throw new BusinessException("Số lượng sản phẩm không hợp lệ");
                     }
                     Product product = item.getProduct();
-                    return new LineSnapshot(product.getProduct_id(), product.getName(), product.getPrice(), item.getQuantity());
+                    return new LineSnapshot(product.getProduct_id(), product.getName(), product.getEffectivePrice(), item.getQuantity());
                 })
                 .toList();
 
@@ -192,6 +195,8 @@ public class OrderServiceImpl implements OrderService {
             if (updated == 0) {
                 throw new OutOfStockException("Sản phẩm '" + line.productName() + "' không đủ tồn kho");
             }
+            // Bulk UPDATE bypasses JPA callbacks; evicted only if the checkout commits.
+            cacheEvictor.productStockChanged(line.productId());
         }
 
         User userRef = userRepository.getReferenceById(user.getUser_id());

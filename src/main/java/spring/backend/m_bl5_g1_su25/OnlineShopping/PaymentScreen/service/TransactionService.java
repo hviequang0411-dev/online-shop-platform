@@ -32,4 +32,3 @@ public interface TransactionService {
 
     List<String> findCardLast4sByUserId(Integer userId);
 }
-

@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,8 +18,10 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.ProductService;
 
-import java.math.BigDecimal;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.web.PageParams;
+
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Controller
@@ -77,9 +78,8 @@ public class CartController {
         if (currentUser == null) return "redirect:/authority/signin";
         int userId = currentUser.getUserId();
 
-        // Sắp xếp
-        Sort sort = isDesc ? Sort.by(orderBy).descending() : Sort.by(orderBy).ascending();
-        Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
+        orderBy = PageParams.sortField(orderBy, Set.of("createdAt", "quantity"), "createdAt");
+        Pageable pageable = PageParams.of(pageNo, pageSize, orderBy, isDesc);
 
         // Lấy giỏ hàng theo user có phân trang
         Page<CartItem> cartItems = cartItemService.getCartByUserPaging(userId, pageable);

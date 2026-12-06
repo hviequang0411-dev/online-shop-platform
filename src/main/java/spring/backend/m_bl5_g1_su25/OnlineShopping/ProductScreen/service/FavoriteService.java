@@ -1,6 +1,5 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service;
 
-import jakarta.servlet.http.HttpSession;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import org.springframework.beans.factory.annotation.Autowired;

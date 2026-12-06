@@ -1,8 +1,5 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security;
 
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
-import io.github.bucket4j.Bucket;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,28 +8,29 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.ratelimit.RateLimitBucketStore;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 
+/** Limits POST /authority/signin and /authority/forgot-password per client IP (buckets in RateLimitBucketStore). */
 @Component
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final String SIGNIN_PATH = "/authority/signin";
     private static final String FORGOT_PASSWORD_PATH = "/authority/forgot-password";
 
-    // Bounded and self-expiring so spoofed/rotating clients cannot grow memory without limit.
-    private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
-            .maximumSize(100_000)
-            .expireAfterAccess(Duration.ofMinutes(10))
-            .build();
+    private final RateLimitBucketStore bucketStore;
 
     @Value("${app.security.rate-limit.signin-per-minute:10}")
     private int signinPerMinute;
 
     @Value("${app.security.rate-limit.forgot-password-per-minute:5}")
     private int forgotPasswordPerMinute;
+
+    public AuthRateLimitFilter(RateLimitBucketStore bucketStore) {
+        this.bucketStore = bucketStore;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -55,8 +53,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         }
 
         String bucketKey = resolveClientIp(request) + ":" + path;
-        Bucket bucket = buckets.get(bucketKey, k -> createBucket(capacity));
-        if (!bucket.tryConsume(1)) {
+        if (!bucketStore.tryConsume(bucketKey, capacity)) {
             response.setStatus(429);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             String accept = request.getHeader("Accept");
@@ -75,13 +72,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     }
 
     public void resetBuckets() {
-        buckets.invalidateAll();
-    }
-
-    private Bucket createBucket(int capacity) {
-        return Bucket.builder()
-                .addLimit(limit -> limit.capacity(capacity).refillGreedy(capacity, Duration.ofMinutes(1)))
-                .build();
+        bucketStore.reset();
     }
 
     private String resolvePath(HttpServletRequest request) {

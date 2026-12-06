@@ -24,7 +24,7 @@ public class PricingService {
 
     public PriceBreakdown calculateFromCart(List<CartItem> cartItems) {
         BigDecimal subtotal = cartItems == null ? BigDecimal.ZERO : cartItems.stream()
-                .map(item -> calculateLineTotal(item.getProduct().getPrice(), item.getQuantity() != null ? item.getQuantity() : 0))
+                .map(item -> calculateLineTotal(item.getProduct().getEffectivePrice(), item.getQuantity() != null ? item.getQuantity() : 0))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return calculate(subtotal, BigDecimal.ZERO, BigDecimal.ZERO);
     }

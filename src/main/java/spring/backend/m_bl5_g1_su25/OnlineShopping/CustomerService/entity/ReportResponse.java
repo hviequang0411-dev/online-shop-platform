@@ -3,10 +3,8 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.CustomerService.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Staff;
 
-import java.time.LocalDateTime;
 
 @Getter
 @Setter

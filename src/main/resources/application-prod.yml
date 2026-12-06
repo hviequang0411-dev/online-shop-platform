@@ -1,0 +1,40 @@
+# Production (and docker compose). Connection details and secrets have no defaults:
+# a missing DB_URL / DB_USERNAME / DB_PASSWORD / MAIL_HOST / APP_BASE_URL stops the app at startup.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    properties:
+      hibernate:
+        format_sql: false
+
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:true}
+
+server:
+  shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        secure: ${SESSION_COOKIE_SECURE:true}
+
+app:
+  base-url: ${APP_BASE_URL}
+
+logging:
+  structured:
+    format:
+      # ecs | logstash | gelf; set LOG_FORMAT to an empty value for plain text.
+      console: ${LOG_FORMAT:ecs}

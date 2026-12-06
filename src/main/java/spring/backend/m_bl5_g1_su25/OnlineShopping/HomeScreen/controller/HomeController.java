@@ -19,13 +19,19 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.HomeScreen.service.HomeServic
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.FavoriteService;
 
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.web.PageParams;
+
 import java.util.List;
+import java.util.Set;
 
 @Controller
 @RequiredArgsConstructor
 @RequestMapping("/guest")
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class HomeController {
+    static final String DEFAULT_SORT = "createdAt,desc";
+    static final Set<String> SORT_FIELDS = Set.of("createdAt", "price", "soldCount", "name", "rating");
+
     HomeService homeService;
     FavoriteService favoriteService;
 
@@ -34,9 +40,10 @@ public class HomeController {
                          @RequestParam(defaultValue = "0") int page,
                          @RequestParam(defaultValue = "10") int size,
                          @AuthenticationPrincipal CustomUserDetails currentUser,
-                         @RequestParam(name = "sort", required = false, defaultValue = "createdAt,desc") String sort) {
-
-
+                         @RequestParam(name = "sort", required = false, defaultValue = DEFAULT_SORT) String sort) {
+        page = PageParams.page(page);
+        size = PageParams.size(size);
+        sort = PageParams.sortSpec(sort, SORT_FIELDS, DEFAULT_SORT);
 
         ProductResponse latest = homeService
                 .findFirstByOrderByCreatedDateDesc()
@@ -68,7 +75,10 @@ public class HomeController {
     public String filterProduct(@RequestParam(name="keyword",required = false) String keyword,
     Model model,
     @RequestParam(defaultValue = "0")int page,
-    @RequestParam(defaultValue = "10")int size, @RequestParam(name = "sort", required = false, defaultValue = "createdAt,desc") String sort){
+    @RequestParam(defaultValue = "10")int size, @RequestParam(name = "sort", required = false, defaultValue = DEFAULT_SORT) String sort){
+    page = PageParams.page(page);
+    size = PageParams.size(size);
+    sort = PageParams.sortSpec(sort, SORT_FIELDS, DEFAULT_SORT);
     Pageable pageable = PageRequest.of(page, size);
     Page<ProductResponse> products=Page.empty();
     if (StringUtils.hasText(keyword) ) {

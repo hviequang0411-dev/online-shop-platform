@@ -17,12 +17,12 @@ import java.util.Set;
 
 public interface ProductRepository extends JpaRepository<Product, Integer>, JpaSpecificationExecutor<Product> {
     @Query("""
-    SELECT DISTINCT p 
-    FROM Product p 
+    SELECT DISTINCT p
+    FROM Product p
     LEFT JOIN p.categories c
     WHERE (:search IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%')))
       AND (
-           :category IS NULL OR :category = '' 
+           :category IS NULL OR :category = ''
            OR LOWER(c.name) = LOWER(:category)
            OR (:category = 'LOW_STOCK' AND p.quantity BETWEEN 1 AND 5)
            OR (:category = 'OUT_OF_STOCK' AND p.quantity = 0)
@@ -100,5 +100,3 @@ public interface ProductRepository extends JpaRepository<Product, Integer>, JpaS
     """)
     int restoreStock(@Param("productId") Integer productId, @Param("qty") int qty);
 }
-
-

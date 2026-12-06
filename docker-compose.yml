@@ -1,0 +1,192 @@
+# Local stack: app + MySQL 8 + Redis + MinIO + Mailpit.
+#   docker compose up -d --build                      -> http://localhost:8080 (sample data loaded)
+#   docker compose --profile monitoring up -d --build -> also Prometheus (:9090) and Grafana (:3000)
+#
+# The ${VAR:-default} values below are throwaway credentials for this local stack only. Override them in a
+# git-ignored .env file (see .env.example); production takes every secret from its own environment.
+name: online-shop
+
+x-db-name: &db-name ${DB_NAME:-smartshop}
+x-db-user: &db-user ${DB_USERNAME:-smartshop}
+x-db-password: &db-password ${DB_PASSWORD:-smartshop-local}
+x-minio-user: &minio-user ${MINIO_ROOT_USER:-minioadmin}
+x-minio-password: &minio-password ${MINIO_ROOT_PASSWORD:-minio-local-secret}
+x-bucket: &bucket ${S3_BUCKET:-onlineshop-uploads}
+
+services:
+  app:
+    build: .
+    image: online-shop-platform:local
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-smartshop}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: *db-user
+      DB_PASSWORD: *db-password
+      # Sample data (db/seed) on top of the schema migrations.
+      FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/seed
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_SMTP_AUTH: "false"
+      MAIL_SMTP_STARTTLS: "false"
+      MAIL_FROM: ${MAIL_FROM:-no-reply@smartshop.local}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      # Plain HTTP on localhost: the session cookie cannot be "Secure" here.
+      SESSION_COOKIE_SECURE: "false"
+      STORAGE_PROVIDER: s3
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: *bucket
+      S3_ACCESS_KEY: *minio-user
+      S3_SECRET_KEY: *minio-password
+      S3_PATH_STYLE_ACCESS: "true"
+      # URL the browser uses for uploaded images (bucket is public-read, see minio-init).
+      STORAGE_PUBLIC_BASE_URL: http://localhost:${MINIO_API_PORT:-9000}/${S3_BUCKET:-onlineshop-uploads}
+      ACTUATOR_USERNAME: ${ACTUATOR_USERNAME:-prometheus}
+      ACTUATOR_PASSWORD: ${ACTUATOR_PASSWORD:-prometheus-local-secret}
+      LOG_FORMAT: ${LOG_FORMAT:-ecs}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    environment:
+      MYSQL_DATABASE: *db-name
+      MYSQL_USER: *db-user
+      MYSQL_PASSWORD: *db-password
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root-local-secret}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    # AOF persistence keeps sessions across Redis restarts.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    ports:
+      - "127.0.0.1:${REDIS_PORT_HOST:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Official minio/minio images are no longer published; pgsty/minio is a maintained community build
+  # of the same server. Any S3-compatible store works (see S3_* variables).
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: *minio-user
+      MINIO_ROOT_PASSWORD: *minio-password
+    volumes:
+      - minio-data:/data
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # One-shot job: create the upload bucket and allow anonymous reads of product images.
+  minio-init:
+    image: pgsty/mc:RELEASE.2026-11-12T00-00-00Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: *minio-user
+      MINIO_ROOT_PASSWORD: *minio-password
+      S3_BUCKET: *bucket
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
+        mc mb --ignore-existing "local/$$S3_BUCKET" &&
+        mc anonymous set download "local/$$S3_BUCKET"
+    restart: "no"
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: ["monitoring"]
+    depends_on:
+      - app
+    configs:
+      - source: prometheus_config
+        target: /etc/prometheus/prometheus.yml
+    volumes:
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    profiles: ["monitoring"]
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-grafana-local-secret}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    restart: unless-stopped
+
+configs:
+  # Inline so the scrape credentials come from the same variables as the app.
+  prometheus_config:
+    content: |
+      global:
+        scrape_interval: 15s
+      scrape_configs:
+        - job_name: online-shop-platform
+          metrics_path: /actuator/prometheus
+          basic_auth:
+            username: ${ACTUATOR_USERNAME:-prometheus}
+            password: ${ACTUATOR_PASSWORD:-prometheus-local-secret}
+          static_configs:
+            - targets: ["app:8080"]
+
+volumes:
+  mysql-data:
+  redis-data:
+  minio-data:
+  prometheus-data:
+  grafana-data:

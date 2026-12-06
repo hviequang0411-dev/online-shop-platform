@@ -3,14 +3,18 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.CategoryDto;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.ProductDetailView;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.CategoryRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.cache.CacheNames;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -23,6 +27,9 @@ public class ProductService {
 
     @Autowired
     private CategoryRepository categoryRepository;
+
+    @Autowired
+    private CategoryService categoryService;
 
     public Page<Product> getProducts(String search, String category, int page, int size,
                                      String sortField, String sortDir) {
@@ -56,8 +63,8 @@ public class ProductService {
     public List<Product> findByCategoryName(String categoryName) {
         return productRepository.findByCategories_Name(categoryName);
     }
-    public List<Category> getAllCategories() {
-        return categoryRepository.findAll();
+    public List<CategoryDto> getAllCategories() {
+        return categoryService.getAllCategories();
     }
     public Product saveProduct(Product product) {
         return productRepository.save(product);
@@ -143,6 +150,12 @@ public class ProductService {
 //    }
     public Optional<Product> findById(Integer id) {
         return productRepository.findById(id);
+    }
+
+    /** Public product page data; evicted by CatalogCacheListener and on stock changes. Missing ids are not cached. */
+    @Cacheable(cacheNames = CacheNames.PRODUCT_DETAIL, key = "#id", unless = "#result == null")
+    public ProductDetailView getProductDetail(Integer id) {
+        return productRepository.findById(id).map(ProductDetailView::from).orElse(null);
     }
 
 //    public List<Product> findRelatedProducts(Integer id) {

@@ -1,10 +1,10 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import spring.backend.m_bl5_g1_su25.AbstractIntegrationTest;
@@ -196,18 +196,10 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
         User customer = createCustomerUser("sess_cust", "Secret@123");
         User admin = createAdminUser("sess_admin", "Secret@123");
 
-        // Customer logs in
-        MvcResult loginResult = mockMvc.perform(post("/authority/signin")
-                        .with(csrf())
-                        .with(fromIp("10.30.0.1"))
-                        .param("username", customer.getUsername())
-                        .param("password", "Secret@123"))
-                .andExpect(status().is3xxRedirection())
-                .andReturn();
-        MockHttpSession customerSession = (MockHttpSession) loginResult.getRequest().getSession(false);
-        assertNotNull(customerSession);
+        // Customer logs in (the session lives in Redis and is addressed by the SESSION cookie)
+        Cookie customerSession = loginAndGetSessionCookie(customer.getUsername(), "Secret@123", "10.30.0.1");
 
-        mockMvc.perform(get("/order/order-list").session(customerSession))
+        mockMvc.perform(get("/order/order-list").cookie(customerSession))
                 .andExpect(status().isOk());
 
         // Admin disables customer account
@@ -220,7 +212,7 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(redirectedUrl("/account-list"));
 
         // Customer's existing session is immediately rejected
-        MvcResult blockedResult = mockMvc.perform(get("/order/order-list").session(customerSession))
+        MvcResult blockedResult = mockMvc.perform(get("/order/order-list").cookie(customerSession))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
         String redirected = blockedResult.getResponse().getRedirectedUrl();
@@ -229,17 +221,9 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
 
         // Role demotion: Staff logs in, then Admin demotes Staff -> Customer
         User staff = createStaffUser("sess_staff", "Secret@123");
-        MvcResult staffLogin = mockMvc.perform(post("/authority/signin")
-                        .with(csrf())
-                        .with(fromIp("10.30.0.2"))
-                        .param("username", staff.getUsername())
-                        .param("password", "Secret@123"))
-                .andExpect(status().is3xxRedirection())
-                .andReturn();
-        MockHttpSession staffSession = (MockHttpSession) staffLogin.getRequest().getSession(false);
-        assertNotNull(staffSession);
+        Cookie staffSession = loginAndGetSessionCookie(staff.getUsername(), "Secret@123", "10.30.0.2");
 
-        mockMvc.perform(get("/suppliers").session(staffSession))
+        mockMvc.perform(get("/suppliers").cookie(staffSession))
                 .andExpect(status().isOk());
 
         mockMvc.perform(post("/account-edit/" + staff.getUser_id())
@@ -249,7 +233,7 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
                         .param("status", "ACTIVE"))
                 .andExpect(status().is3xxRedirection());
 
-        MvcResult afterDemotion = mockMvc.perform(get("/suppliers").session(staffSession))
+        MvcResult afterDemotion = mockMvc.perform(get("/suppliers").cookie(staffSession))
                 .andReturn();
         int statusAfter = afterDemotion.getResponse().getStatus();
         assertTrue(statusAfter == 302 || statusAfter == 403,

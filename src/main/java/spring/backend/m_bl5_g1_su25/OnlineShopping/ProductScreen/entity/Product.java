@@ -1,7 +1,5 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -19,6 +17,7 @@ import java.util.Set;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Entity
 @Table(name = "Product")
+@EntityListeners(CatalogCacheListener.class)
 @Getter @Setter
 @NoArgsConstructor
 @AllArgsConstructor
@@ -107,6 +106,21 @@ public class Product {
 
     @Transient
     private Map<String, String> additionalProperties = new HashMap<>();
+
+    /**
+     * The price the customer pays and every page shows: the sale price when it is a real reduction,
+     * otherwise the list price.
+     */
+    public BigDecimal getEffectivePrice() {
+        if (salePrice != null && salePrice.signum() > 0 && price != null && salePrice.compareTo(price) < 0) {
+            return salePrice;
+        }
+        return price;
+    }
+
+    public boolean isOnSale() {
+        return getEffectivePrice() != null && price != null && getEffectivePrice().compareTo(price) < 0;
+    }
 
     public void setAdditionalProperty(String key, String value) {
         this.additionalProperties.put(key, value);

@@ -2,7 +2,6 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.CustomerService.service;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AccessLevel;
-import lombok.Builder;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

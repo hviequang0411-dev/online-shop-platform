@@ -103,7 +103,7 @@
 
                         <div class="flex items-baseline gap-2 mb-3">
                             <span class="text-base font-black text-teal-600"
-                                  th:text="${#numbers.formatDecimal(fproducts.price, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                                  th:text="${#numbers.formatDecimal(fproducts.effectivePrice, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
                         </div>
                     </div>
                 </div>

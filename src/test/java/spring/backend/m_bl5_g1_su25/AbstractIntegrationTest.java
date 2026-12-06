@@ -10,7 +10,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.utility.DockerImageName;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.ProvinceRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.WardRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
@@ -27,13 +29,23 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.Custome
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.StaffRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
 
+import jakarta.servlet.http.Cookie;
+import org.springframework.test.web.servlet.MvcResult;
+
 import java.math.BigDecimal;
 import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public abstract class AbstractIntegrationTest {
+
+    protected static final String SESSION_COOKIE = "SESSION";
 
     @ServiceConnection
     protected static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.0")
@@ -41,8 +53,14 @@ public abstract class AbstractIntegrationTest {
             .withUsername("test")
             .withPassword("test");
 
+    /** Sessions, caches and (outside the test profile) rate-limit buckets live here. */
+    @ServiceConnection(name = "redis")
+    public static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
+            .withExposedPorts(6379);
+
     static {
         MYSQL.start();
+        REDIS.start();
     }
 
     @MockitoBean
@@ -74,6 +92,23 @@ public abstract class AbstractIntegrationTest {
 
     @Autowired
     protected TransactionTemplate transactionTemplate;
+
+    /** Logs in through the real form login and returns the Spring Session cookie of the new session. */
+    protected Cookie loginAndGetSessionCookie(String username, String rawPassword, String clientIp) throws Exception {
+        MvcResult result = mockMvc.perform(post("/authority/signin")
+                        .with(csrf())
+                        .with(request -> {
+                            request.setRemoteAddr(clientIp);
+                            return request;
+                        })
+                        .param("username", username)
+                        .param("password", rawPassword))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        Cookie sessionCookie = result.getResponse().getCookie(SESSION_COOKIE);
+        assertNotNull(sessionCookie, "Login should issue a SESSION cookie");
+        return sessionCookie;
+    }
 
     protected User ensureUserOneExists() {
         return userRepository.findById(1).orElseGet(() -> createCustomerUser("userone", "Password@123"));

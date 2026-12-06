@@ -1,19 +1,26 @@
+# Integration tests: MySQL and Redis come from Testcontainers (@ServiceConnection in AbstractIntegrationTest).
 spring:
   jpa:
-    hibernate:
-      ddl-auto: validate
-    open-in-view: false
     properties:
       hibernate:
         format_sql: false
 
   flyway:
-    enabled: true
-    baseline-on-migrate: true
     locations: classpath:db/migration
+
+management:
+  prometheus:
+    metrics:
+      export:
+        # @SpringBootTest disables metrics exporters by default; the actuator security tests need the endpoint.
+        enabled: true
 
 app:
   base-url: https://shop.test.local/
+  actuator:
+    # Test-only scrape account (exercised by ActuatorSecurityIntegrationTest).
+    username: scraper-test
+    password: scraper-test-password
   storage:
     provider: local
     local-dir: target/test-uploads
@@ -21,6 +28,7 @@ app:
     max-file-size-bytes: 5242880
   security:
     rate-limit:
+      store: memory
       signin-per-minute: 10
       forgot-password-per-minute: 5
     login:

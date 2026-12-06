@@ -2,9 +2,7 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -20,18 +18,33 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderServ
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service.TransactionService;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.web.PageParams;
+
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 @Controller
 @RequestMapping("/order")
 @RequiredArgsConstructor
 public class OrderHistoryController {
 
+    private static final Set<String> SORT_FIELDS = Set.of("createdAt", "grandTotal", "status");
+
     private final OrderService orderService;
     private final TransactionService transactionService;
+
+    /** "all", empty or an unknown value means no status filter. */
+    private static OrderStatus parseStatus(String status) {
+        if (status == null) {
+            return null;
+        }
+        return Arrays.stream(OrderStatus.values())
+                .filter(s -> s.name().equals(status))
+                .findFirst()
+                .orElse(null);
+    }
 
 
     @GetMapping("/order-list")
@@ -50,12 +63,10 @@ public class OrderHistoryController {
         if (currentUser == null) return "redirect:/authority/signin";
         int userId = currentUser.getUserId();
 
-        // Sắp xếp
-        Sort sort = isDesc ? Sort.by(orderBy).descending() : Sort.by(orderBy).ascending();
-        Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
+        orderBy = PageParams.sortField(orderBy, SORT_FIELDS, "createdAt");
+        Pageable pageable = PageParams.of(pageNo, pageSize, orderBy, isDesc);
 
-        // Lấy giỏ hàng theo user có phân trang
-        Page<Order> orders = orderService.filterOrders(userId, status == null || status.equals("all") ? null : OrderStatus.valueOf(status), startDate, endDate, pageable);
+        Page<Order> orders = orderService.filterOrders(userId, parseStatus(status), startDate, endDate, pageable);
 
         model.addAttribute("orders", orders);
         model.addAttribute("currentPage", pageNo);

@@ -17,8 +17,8 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service.PaymentService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service.TransactionService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.metrics.ShopMetrics;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 
@@ -29,6 +29,7 @@ public class PaymentController {
     private final OrderService orderService;
     private final TransactionService transactionService;
     private final PaymentService paymentService;
+    private final ShopMetrics shopMetrics;
 
     @GetMapping("")
     public String home(Model model,
@@ -63,7 +64,12 @@ public class PaymentController {
     @PostMapping("/process")
     public String processPayment(@ModelAttribute TransactionDTO transaction,
                                  @AuthenticationPrincipal CustomUserDetails currentUser) {
-        transactionService.createForUser(transaction, currentUser);
+        try {
+            transactionService.createForUser(transaction, currentUser);
+        } catch (RuntimeException ex) {
+            shopMetrics.paymentFailed(ex);
+            throw ex;
+        }
         return "redirect:/order/order-list/" + transaction.getOrderId() + "?result=success";
     }
 }

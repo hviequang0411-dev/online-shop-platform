@@ -10,7 +10,8 @@ public interface HomeMapper {
     @Mapping(target = "status",source = "status")
     @Mapping(target = "name",source = "name")
     @Mapping(target = "description",source="description")
-    @Mapping(target="price",source="price")
+    @Mapping(target = "price", source = "effectivePrice")
+    @Mapping(target = "listPrice", source = "price")
     ProductResponse toProductResponse(Product product);
 
 

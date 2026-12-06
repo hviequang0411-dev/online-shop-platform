@@ -3,36 +3,55 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.configurati
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
+import org.springframework.boot.actuate.health.HealthEndpoint;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
+import org.springframework.security.core.userdetails.User;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
+import org.springframework.session.security.SpringSessionBackedSessionRegistry;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.AuthRateLimitFilter;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetailsService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.LoginAttemptService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.UserStatusRefreshFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
@@ -49,8 +68,17 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder(12);
     }
 
+    /**
+     * Spring Session (Redis, indexed repository) when it is on the classpath, so concurrent-session control
+     * and forced expiry work across instances; otherwise the per-JVM registry.
+     */
     @Bean
-    public SessionRegistry sessionRegistry() {
+    public SessionRegistry sessionRegistry(
+            ObjectProvider<FindByIndexNameSessionRepository<? extends Session>> sessionRepository) {
+        FindByIndexNameSessionRepository<? extends Session> repository = sessionRepository.getIfAvailable();
+        if (repository != null) {
+            return new SpringSessionBackedSessionRegistry<>(repository);
+        }
         return new SessionRegistryImpl();
     }
 
@@ -59,15 +87,55 @@ public class SecurityConfig {
         return new HttpSessionEventPublisher();
     }
 
+    /**
+     * /actuator/**: only health is public; every other endpoint needs ROLE_ADMIN, either from the admin's
+     * logged-in session (browser) or HTTP Basic (Prometheus) with an application ADMIN account or the
+     * optional scrape account app.actuator.username/password, which exists in this chain only.
+     */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    @Order(1)
+    public SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http,
+                                                           CustomUserDetailsService userDetailsService,
+                                                           @Value("${app.actuator.username:}") String scrapeUsername,
+                                                           @Value("${app.actuator.password:}") String scrapePassword)
+            throws Exception {
+        DaoAuthenticationProvider appUsers = new DaoAuthenticationProvider(userDetailsService);
+        appUsers.setPasswordEncoder(passwordEncoder());
+        List<AuthenticationProvider> providers = new ArrayList<>(List.of(appUsers));
+        if (!scrapeUsername.isBlank() && !scrapePassword.isBlank()) {
+            // Low BCrypt cost: verified on every scrape, and the secret is a long random env value.
+            PasswordEncoder scrapeEncoder = new BCryptPasswordEncoder(4);
+            DaoAuthenticationProvider scrapeAccount = new DaoAuthenticationProvider(new InMemoryUserDetailsManager(
+                    User.withUsername(scrapeUsername)
+                            .password(scrapeEncoder.encode(scrapePassword))
+                            .roles("ADMIN")
+                            .build()));
+            scrapeAccount.setPasswordEncoder(scrapeEncoder);
+            providers.add(scrapeAccount);
+        }
+
+        http
+            .securityMatcher(EndpointRequest.toAnyEndpoint())
+            .authenticationManager(new ProviderManager(providers))
+            .addFilterAfter(userStatusRefreshFilter, BasicAuthenticationFilter.class)
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(EndpointRequest.to(HealthEndpoint.class)).permitAll()
+                .anyRequest().hasRole("ADMIN")
+            )
+            .httpBasic(Customizer.withDefaults())
+            .formLogin(AbstractHttpConfigurer::disable);
+        return http.build();
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, SessionRegistry sessionRegistry) throws Exception {
         http
             .addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(userStatusRefreshFilter, UsernamePasswordAuthenticationFilter.class)
             .sessionManagement(session -> session
                 .maximumSessions(5)
                 .expiredUrl("/authority/signin?expired")
-                .sessionRegistry(sessionRegistry())
+                .sessionRegistry(sessionRegistry)
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
@@ -123,7 +191,7 @@ public class SecurityConfig {
                 .logoutUrl("/authority/logout")
                 .logoutSuccessUrl("/authority/signin?logout")
                 .invalidateHttpSession(true)
-                .deleteCookies("JSESSIONID")
+                .deleteCookies("SESSION", "JSESSIONID")
                 .permitAll()
             )
             .exceptionHandling(ex -> ex

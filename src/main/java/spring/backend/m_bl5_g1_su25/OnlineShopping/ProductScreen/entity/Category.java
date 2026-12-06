@@ -15,6 +15,7 @@ import java.util.Set;
 @Getter
 @Setter
 @Table(name="Category")
+@EntityListeners(CatalogCacheListener.class)
 public class Category {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
