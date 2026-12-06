@@ -52,7 +52,16 @@ class ActuatorSecurityIntegrationTest extends AbstractIntegrationTest {
         User customer = createCustomerUser("act_basic_cust", "Secret@123");
 
         mockMvc.perform(get("/actuator/prometheus").with(httpBasic(customer.getUsername(), "Secret@123")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void applicationAdminAccountIsNotAcceptedOverHttpBasic() throws Exception {
+        // HTTP Basic has no rate limit or lockout, so it must not become a password-guessing oracle for admins.
+        User admin = createAdminUser("act_basic_admin", "Secret@123");
+
+        mockMvc.perform(get("/actuator/prometheus").with(httpBasic(admin.getUsername(), "Secret@123")))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

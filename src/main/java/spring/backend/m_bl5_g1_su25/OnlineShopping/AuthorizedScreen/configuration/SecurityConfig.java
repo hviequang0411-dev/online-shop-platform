@@ -1,5 +1,11 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.configuration;
 
+import jakarta.servlet.http.HttpSession;
+import java.util.Map;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.GuestCartService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
+import lombok.extern.slf4j.Slf4j;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +50,6 @@ import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.session.security.SpringSessionBackedSessionRegistry;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.AuthRateLimitFilter;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetailsService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.LoginAttemptService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.UserStatusRefreshFilter;
 
@@ -53,6 +58,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -62,6 +68,8 @@ public class SecurityConfig {
     private final AuthRateLimitFilter authRateLimitFilter;
     private final LoginAttemptService loginAttemptService;
     private final UserStatusRefreshFilter userStatusRefreshFilter;
+    private final GuestCartService guestCartService;
+    private final CartItemService cartItemService;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -88,20 +96,19 @@ public class SecurityConfig {
     }
 
     /**
-     * /actuator/**: only health is public; every other endpoint needs ROLE_ADMIN, either from the admin's
-     * logged-in session (browser) or HTTP Basic (Prometheus) with an application ADMIN account or the
-     * optional scrape account app.actuator.username/password, which exists in this chain only.
+     * /actuator/**: only health is public; every other endpoint needs ROLE_ADMIN, either from an admin's
+     * logged-in session (browser) or HTTP Basic with the dedicated scrape account
+     * app.actuator.username/password (Prometheus), which exists in this chain only.
+     * Application accounts are deliberately NOT accepted over HTTP Basic: that path has no rate limit and no
+     * failed-login counter, so it would allow unlimited password guessing against real admin accounts.
      */
     @Bean
     @Order(1)
     public SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http,
-                                                           CustomUserDetailsService userDetailsService,
                                                            @Value("${app.actuator.username:}") String scrapeUsername,
                                                            @Value("${app.actuator.password:}") String scrapePassword)
             throws Exception {
-        DaoAuthenticationProvider appUsers = new DaoAuthenticationProvider(userDetailsService);
-        appUsers.setPasswordEncoder(passwordEncoder());
-        List<AuthenticationProvider> providers = new ArrayList<>(List.of(appUsers));
+        List<AuthenticationProvider> providers = new ArrayList<>();
         if (!scrapeUsername.isBlank() && !scrapePassword.isBlank()) {
             // Low BCrypt cost: verified on every scrape, and the secret is a long random env value.
             PasswordEncoder scrapeEncoder = new BCryptPasswordEncoder(4);
@@ -112,6 +119,19 @@ public class SecurityConfig {
                             .build()));
             scrapeAccount.setPasswordEncoder(scrapeEncoder);
             providers.add(scrapeAccount);
+        } else {
+            // No scrape account configured: HTTP Basic can never succeed, only session admins get in.
+            providers.add(new AuthenticationProvider() {
+                @Override
+                public Authentication authenticate(Authentication authentication) {
+                    throw new BadCredentialsException("HTTP Basic is disabled for actuator");
+                }
+
+                @Override
+                public boolean supports(Class<?> authentication) {
+                    return true;
+                }
+            });
         }
 
         http
@@ -146,6 +166,11 @@ public class SecurityConfig {
                     "/product/detailproduct/**",
                     "/cart/product/**",
                     "/cart/count",
+                    // Visitors can build a cart; it is merged into theirs on sign-in. Checkout still needs login.
+                    "/cart/cart-list",
+                    "/cart/add",
+                    "/cart/update",
+                    "/cart/delete",
                     "/api/categories/**",
                     "/api/address/**",
                     "/authority/signin",
@@ -209,11 +234,30 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /** Never blocks sign-in: a failed merge leaves the visitor cart in the session and is only logged. */
+    private void mergeGuestCart(HttpServletRequest request, Authentication authentication) {
+        HttpSession session = request.getSession(false);
+        if (session == null || !(authentication.getPrincipal() instanceof CustomUserDetails user)) {
+            return;
+        }
+        Map<Integer, Integer> guestItems = guestCartService.items(session);
+        if (guestItems.isEmpty()) {
+            return;
+        }
+        try {
+            cartItemService.mergeGuestCart(user.getUserId(), guestItems);
+            guestCartService.clear(session);
+        } catch (RuntimeException ex) {
+            log.warn("Could not merge guest cart into the cart of user {}", user.getUserId(), ex);
+        }
+    }
+
     @Bean
     public AuthenticationSuccessHandler authenticationSuccessHandler() {
         HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
         return (HttpServletRequest request, HttpServletResponse response, Authentication authentication) -> {
             loginAttemptService.resetAttempts(authentication.getName());
+            mergeGuestCart(request, authentication);
             SavedRequest savedRequest = requestCache.getRequest(request, response);
             if (savedRequest != null) {
                 String targetUrl = savedRequest.getRedirectUrl();
