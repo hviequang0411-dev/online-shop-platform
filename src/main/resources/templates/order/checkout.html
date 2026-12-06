@@ -209,6 +209,23 @@
                             Chi Tiết Thanh Toán
                         </h3>
 
+                        <!-- Voucher Code Input -->
+                        <div class="space-y-2 pb-4 border-b border-slate-100">
+                            <label for="voucherCodeInput" class="block text-xs font-bold text-slate-700">Mã giảm giá / Voucher</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="voucherCodeInput" name="voucherCode"
+                                       th:value="${appliedVoucherCode}"
+                                       placeholder="Nhập mã (vd: AURA10)..."
+                                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 uppercase focus:bg-white focus:outline-none focus:border-teal-500" />
+                                <button type="button" id="applyVoucherBtn"
+                                        class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shrink-0 transition-colors">
+                                    Áp dụng
+                                </button>
+                            </div>
+                            <p id="voucherQuoteMessage" class="text-[11px] font-medium text-emerald-600 hidden"></p>
+                            <p th:if="${voucherWarning}" th:text="${voucherWarning}" class="text-[11px] font-medium text-amber-600"></p>
+                        </div>
+
                         <div class="space-y-3 text-xs">
                             <div class="flex items-center justify-between text-slate-600">
                                 <span>Tạm tính tiền hàng:</span>
@@ -317,6 +334,7 @@
 
     document.getElementById("province")?.addEventListener("change", (e) => {
         loadWards(e.target.value);
+        refreshQuote();
     });
 
     function syncAddressMode() {
@@ -331,7 +349,58 @@
         }
     }
 
-    document.querySelectorAll('.address-mode-radio').forEach(r => r.addEventListener('change', syncAddressMode));
+    function formatVnd(amount) {
+        const num = Math.round(Number(amount || 0));
+        return num.toLocaleString('en-US') + '₫';
+    }
+
+    async function refreshQuote() {
+        const voucherEl = document.getElementById('voucherCodeInput');
+        const msgEl = document.getElementById('voucherQuoteMessage');
+        const selectedAddr = document.querySelector('input[name="addressId"]:checked');
+        const addressId = (selectedAddr && selectedAddr.value) ? selectedAddr.value : '';
+        const provinceCode = (!addressId && document.getElementById('province')?.value)
+            ? document.getElementById('province').value : '';
+        const params = new URLSearchParams();
+        if (voucherEl?.value?.trim()) params.set('voucherCode', voucherEl.value.trim());
+        if (addressId) params.set('addressId', addressId);
+        if (provinceCode) params.set('provinceCode', provinceCode);
+        document.querySelectorAll('input[name="cartItemIds"]').forEach(el => params.append('cartItemIds', el.value));
+
+        try {
+            const res = await fetch('/api/checkout/quote?' + params.toString());
+            if (!res.ok) return;
+            const q = await res.json();
+            document.getElementById('summary-subtotal').textContent = formatVnd(q.subtotal);
+            document.getElementById('summary-discount').textContent = '-' + formatVnd(q.discount);
+            document.getElementById('summary-tax').textContent = formatVnd(q.tax);
+            const shipEl = document.getElementById('summary-shipping');
+            if (Number(q.shippingFee || 0) <= 0) {
+                shipEl.textContent = '0₫ (Miễn phí)';
+                shipEl.className = 'font-bold text-teal-600';
+            } else {
+                shipEl.textContent = formatVnd(q.shippingFee);
+                shipEl.className = 'font-semibold text-slate-800';
+            }
+            document.getElementById('summary-total').textContent = formatVnd(q.grandTotal);
+            if (msgEl) {
+                if (q.message) {
+                    msgEl.textContent = q.message;
+                    msgEl.className = q.valid ? 'text-[11px] font-medium text-emerald-600' : 'text-[11px] font-medium text-rose-600';
+                } else {
+                    msgEl.className = 'hidden';
+                }
+            }
+        } catch (e) {
+            console.error('Lỗi cập nhật báo giá checkout:', e);
+        }
+    }
+
+    document.getElementById('applyVoucherBtn')?.addEventListener('click', refreshQuote);
+    document.querySelectorAll('.address-mode-radio').forEach(r => r.addEventListener('change', () => {
+        syncAddressMode();
+        refreshQuote();
+    }));
 
     document.addEventListener("DOMContentLoaded", () => {
         loadProvinces();

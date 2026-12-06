@@ -22,6 +22,7 @@ public class OrderRequest {
     private String province;      // province_code
     private String ward;          // ward_code
     private String address;       // số nhà, tên đường
+    private String voucherCode;
 
     private PaymentType paymentType = PaymentType.CASH_ON_DELIVERY;
 }

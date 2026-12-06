@@ -101,3 +101,8 @@ INSERT IGNORE INTO staff (staff_id, firstname, lastname) VALUES
 
 INSERT IGNORE INTO customer (customer_id, firstname, lastname) VALUES
     (3, 'Khách Hàng', 'Mẫu');
+
+INSERT IGNORE INTO voucher (code, type, value, max_discount, min_order_amount, usage_limit, per_user_limit, used_count, starts_at, expires_at, active) VALUES
+    ('AURA10', 'PERCENT', 10.00, 50000.00, 200000.00, 500, 2, 0, DATE_SUB(NOW(6), INTERVAL 1 DAY), DATE_ADD(NOW(6), INTERVAL 365 DAY), b'1'),
+    ('AURA50K', 'FIXED', 50000.00, 50000.00, 300000.00, 200, 1, 0, DATE_SUB(NOW(6), INTERVAL 1 DAY), DATE_ADD(NOW(6), INTERVAL 365 DAY), b'1'),
+    ('FREESHIP', 'FREE_SHIPPING', 35000.00, 35000.00, 150000.00, 500, 3, 0, DATE_SUB(NOW(6), INTERVAL 1 DAY), DATE_ADD(NOW(6), INTERVAL 365 DAY), b'1');

@@ -65,6 +65,7 @@ public class OrderServiceImpl implements OrderService {
     private final CacheEvictor cacheEvictor;
     private final PricingService pricingService;
     private final ShippingFeeCalculator shippingFeeCalculator;
+    private final VoucherService voucherService;
     private final UserAddressService userAddressService;
 
     private final OrderRepository orderRepository;
@@ -170,6 +171,7 @@ public class OrderServiceImpl implements OrderService {
                     cacheEvictor.productStockChanged(detail.getProduct().getProduct_id());
                 }
             }
+            voucherService.releaseForOrder(order.getOrder_id());
         }
 
         if ((newStatus == OrderStatus.CANCELLED || newStatus == OrderStatus.RETURNED)
@@ -247,7 +249,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public Integer checkout(OrderRequest request) {
-        User user = userRepository.findById(request.getUserId())
+        User user = userRepository.findByIdForUpdate(request.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản người dùng"));
 
         ShippingInformation shippingInformation = resolveShippingInformation(user.getUser_id(), request);
@@ -320,8 +322,12 @@ public class OrderServiceImpl implements OrderService {
             orderDetails.add(orderDetail);
         }
 
-        BigDecimal shippingFee = shippingFeeCalculator.calculateFee(request.getProvince(), totalWeightGrams, subtotal);
-        PriceBreakdown breakdown = pricingService.calculate(subtotal, BigDecimal.ZERO, shippingFee);
+        BigDecimal rawShippingFee = shippingFeeCalculator.calculateFee(request.getProvince(), totalWeightGrams, subtotal);
+        VoucherService.VoucherApplication voucherApp = voucherService.claimForCheckout(
+                request.getVoucherCode(), user.getUser_id(), subtotal, rawShippingFee);
+        PriceBreakdown breakdown = pricingService.calculate(
+                subtotal, voucherApp.productDiscount(), voucherApp.effectiveShippingFee());
+        order.setVoucherCode(voucherApp.code());
         order.setSubtotal(breakdown.getSubtotal());
         order.setDiscount(breakdown.getDiscount());
         order.setShippingFee(breakdown.getShippingFee());
@@ -331,6 +337,7 @@ public class OrderServiceImpl implements OrderService {
 
         orderRepository.save(order);
         orderDetailRepository.saveAll(orderDetails);
+        voucherService.recordUsage(voucherApp.voucher(), userRef, order);
         recordHistory(order.getOrder_id(), null, OrderStatus.PENDING, user.getUser_id(), user.getUsername(), "Đặt hàng");
 
         cartItemRepository.clearCartByUser(user.getUser_id());

@@ -72,6 +72,8 @@ public class Order {
     Payment paymentMethod;
     @Column(length = 255, nullable = false)
     String shippingAddress;
+    @Column(name = "voucher_code", length = 50)
+    String voucherCode;
     @Builder.Default
     @OneToMany(mappedBy = "order")
     private Set<OrderDetail> orderDetails = new HashSet<>();

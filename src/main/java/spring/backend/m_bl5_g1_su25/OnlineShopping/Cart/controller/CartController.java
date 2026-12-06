@@ -1,6 +1,6 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.controller;
 
-
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -9,10 +9,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.PriceBreakdown;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.PricingService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.VoucherService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.shipping.ShippingFeeCalculator;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
@@ -20,11 +22,10 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.ProductService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Profile.service.UserAddressService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.UserAddress;
-
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.web.PageParams;
 
 import java.math.BigDecimal;
-
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -34,45 +35,39 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CartController {
 
+    public static final String SESSION_VOUCHER_KEY = "APPLIED_VOUCHER_CODE";
+
     private final CartItemService cartItemService;
     private final ProductService productService;
     private final PricingService pricingService;
     private final ShippingFeeCalculator shippingFeeCalculator;
+    private final VoucherService voucherService;
     private final UserAddressService userAddressService;
 
     @GetMapping("/product/{productId}")
     public String productDetail(@PathVariable Integer productId, Model model) {
-        // Lấy sản phẩm chi tiết
         Product product = productService.findById(productId).orElse(null);
-
         if (product == null) {
-            // Nếu không tìm thấy -> trả về trang lỗi 404
             return "error/404";
         }
 
-        // Lấy danh sách categoryId của sản phẩm
         List<Integer> categoryIds = product.getCategories().stream()
                 .map(Category::getCategory_id)
                 .collect(Collectors.toList());
 
-        // Phân trang: lấy 5 sản phẩm liên quan
         Pageable pageable = PageRequest.of(0, 5);
-
         List<Product> relatedProducts = categoryIds.isEmpty() ? List.of() : productService
                 .findByCategoryIds(categoryIds, pageable)
                 .getContent()
                 .stream()
-                .filter(p -> !p.getProduct_id().equals(product.getProduct_id())) // bỏ chính nó
+                .filter(p -> !p.getProduct_id().equals(product.getProduct_id()))
                 .collect(Collectors.toList());
 
-        // Đẩy dữ liệu ra view
         model.addAttribute("productDetail", product);
         model.addAttribute("products", relatedProducts);
 
         return "cart/cart-detail";
     }
-
-
 
     @GetMapping("/cart-list")
     public String home(@RequestParam(defaultValue = "0") int pageNo,
@@ -80,34 +75,48 @@ public class CartController {
                        @RequestParam(defaultValue = "createdAt") String orderBy,
                        @RequestParam(defaultValue = "true") boolean isDesc,
                        Model model,
+                       HttpSession session,
                        @AuthenticationPrincipal CustomUserDetails currentUser) {
-
         if (currentUser == null) return "redirect:/authority/signin";
         int userId = currentUser.getUserId();
 
         orderBy = PageParams.sortField(orderBy, Set.of("createdAt", "quantity"), "createdAt");
         Pageable pageable = PageParams.of(pageNo, pageSize, orderBy, isDesc);
 
-        // Lấy giỏ hàng theo user có phân trang
         Page<CartItem> cartItems = cartItemService.getCartByUserPaging(userId, pageable);
 
-        // Tính toán giá trị giỏ hàng qua PricingService + ShippingFeeCalculator
         List<CartItem> allCartItems = cartItemService.getCartByUser(userId);
         BigDecimal subtotal = pricingService.sumSubtotal(allCartItems);
         int totalWeight = shippingFeeCalculator.calculateTotalWeightGrams(allCartItems);
         String defaultProvince = resolveDefaultProvinceCode(userId);
-        BigDecimal shippingFee = shippingFeeCalculator.calculateFee(defaultProvince, totalWeight, subtotal);
-        PriceBreakdown breakdown = pricingService.calculate(subtotal, BigDecimal.ZERO, shippingFee);
+        BigDecimal rawShipping = shippingFeeCalculator.calculateFee(defaultProvince, totalWeight, subtotal);
 
-        // Lấy danh sách sản phẩm bán chạy
+        String appliedVoucherCode = (String) session.getAttribute(SESSION_VOUCHER_KEY);
+        BigDecimal discount = BigDecimal.ZERO;
+        BigDecimal effectiveShipping = rawShipping;
+        if (appliedVoucherCode != null && !appliedVoucherCode.isBlank()) {
+            try {
+                VoucherService.VoucherApplication app = voucherService.preview(
+                        appliedVoucherCode, userId, subtotal, rawShipping);
+                discount = app.productDiscount();
+                effectiveShipping = app.effectiveShippingFee();
+                appliedVoucherCode = app.code();
+            } catch (BusinessException ex) {
+                session.removeAttribute(SESSION_VOUCHER_KEY);
+                model.addAttribute("voucherWarning", ex.getMessage());
+                appliedVoucherCode = null;
+            }
+        }
+        PriceBreakdown breakdown = pricingService.calculate(subtotal, discount, effectiveShipping);
+
         List<Product> products = productService.findBestSeller(5);
 
-        // --- Đẩy dữ liệu ra view ---
         model.addAttribute("cartItems", cartItems);
         model.addAttribute("currentPage", pageNo);
         model.addAttribute("totalPages", cartItems.getTotalPages());
         model.addAttribute("orderBy", orderBy);
         model.addAttribute("isDesc", isDesc);
+        model.addAttribute("appliedVoucherCode", appliedVoucherCode);
 
         model.addAttribute("originalPrice", breakdown.getSubtotal());
         model.addAttribute("savings", breakdown.getDiscount());
@@ -120,18 +129,45 @@ public class CartController {
         return "cart/cart-list";
     }
 
+    @PostMapping("/voucher")
+    public String applyVoucher(@RequestParam(required = false) String voucherCode,
+                               @RequestParam(required = false) String action,
+                               @RequestParam(defaultValue = "/cart/cart-list") String redirectTo,
+                               HttpSession session,
+                               RedirectAttributes redirectAttributes,
+                               @AuthenticationPrincipal CustomUserDetails currentUser) {
+        if (currentUser == null) return "redirect:/authority/signin";
+        String safeRedirect = "/checkout".equals(redirectTo) ? "/checkout" : "/cart/cart-list";
 
+        if ("clear".equalsIgnoreCase(action) || voucherCode == null || voucherCode.isBlank()) {
+            session.removeAttribute(SESSION_VOUCHER_KEY);
+            redirectAttributes.addFlashAttribute("voucherSuccess", "Đã bỏ áp dụng mã giảm giá");
+            return "redirect:" + safeRedirect;
+        }
 
-    // Thêm vào giỏ hàng
+        int userId = currentUser.getUserId();
+        List<CartItem> cartItems = cartItemService.getCartByUser(userId);
+        BigDecimal subtotal = pricingService.sumSubtotal(cartItems);
+        int totalWeight = shippingFeeCalculator.calculateTotalWeightGrams(cartItems);
+        BigDecimal rawShipping = shippingFeeCalculator.calculateFee(resolveDefaultProvinceCode(userId), totalWeight, subtotal);
+
+        try {
+            VoucherService.VoucherApplication app = voucherService.preview(voucherCode, userId, subtotal, rawShipping);
+            session.setAttribute(SESSION_VOUCHER_KEY, app.code());
+            redirectAttributes.addFlashAttribute("voucherSuccess", "Đã áp dụng mã giảm giá " + app.code());
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("voucherError", ex.getMessage());
+        }
+        return "redirect:" + safeRedirect;
+    }
+
     @PostMapping("/add")
     public String addToCart(@RequestParam Integer productId,
                             @RequestParam(defaultValue = "1") Integer quantity,
                             @AuthenticationPrincipal CustomUserDetails currentUser) {
-
         try {
             if (currentUser == null) return "redirect:/authority/signin";
             int userId = currentUser.getUserId();
-
             cartItemService.addToCart(userId, productId, quantity);
         } catch (Exception e) {
             return "redirect:/cart/cart-list?result=fail";
@@ -139,7 +175,6 @@ public class CartController {
         return "redirect:/cart/cart-list?result=success";
     }
 
-    // Update cart item
     @PostMapping("/update")
     public String updateCartItem(@RequestParam Integer cartItemId,
                                  @RequestParam Integer quantity,
@@ -153,7 +188,6 @@ public class CartController {
         return "redirect:/cart/cart-list?result=success";
     }
 
-    // Delete cart item
     @PostMapping("/delete")
     public String deleteCartItem(@RequestParam Integer cartItemId,
                                  @AuthenticationPrincipal CustomUserDetails currentUser) {
@@ -183,5 +217,4 @@ public class CartController {
                         ? addr.getWard().getProvinces().getProvince_code() : null)
                 .orElse(null);
     }
-
 }

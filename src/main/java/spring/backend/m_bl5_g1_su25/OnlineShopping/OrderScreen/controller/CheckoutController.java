@@ -1,6 +1,7 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.controller;
 
 import io.micrometer.core.instrument.Timer;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -9,11 +10,13 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.controller.CartController;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.OrderRequest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.PriceBreakdown;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.PricingService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.VoucherService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.shipping.ShippingFeeCalculator;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
@@ -35,22 +38,34 @@ public class CheckoutController {
     private final CartItemService cartItemService;
     private final PricingService pricingService;
     private final ShippingFeeCalculator shippingFeeCalculator;
+    private final VoucherService voucherService;
     private final UserAddressService userAddressService;
     private final ShopMetrics shopMetrics;
 
     @PostMapping("/create")
     public String createOrder(@ModelAttribute OrderRequest request,
                               @AuthenticationPrincipal CustomUserDetails currentUser,
+                              HttpSession session,
                               RedirectAttributes redirectAttributes) {
         if (currentUser == null) {
             return "redirect:/authority/signin";
         }
         request.setUserId(currentUser.getUserId());
+        if ((request.getVoucherCode() == null || request.getVoucherCode().isBlank())
+                && session != null) {
+            Object sessionVoucher = session.getAttribute(CartController.SESSION_VOUCHER_KEY);
+            if (sessionVoucher instanceof String code && !code.isBlank()) {
+                request.setVoucherCode(code);
+            }
+        }
 
         Timer.Sample checkoutTimer = shopMetrics.startCheckout();
         try {
             Integer orderId = orderService.checkout(request);
             shopMetrics.checkoutSucceeded(checkoutTimer, request.getPaymentType());
+            if (session != null) {
+                session.removeAttribute(CartController.SESSION_VOUCHER_KEY);
+            }
             if (request.getPaymentType() != PaymentType.CASH_ON_DELIVERY) {
                 return "redirect:/payment?orderId=" + orderId;
             }
@@ -66,7 +81,9 @@ public class CheckoutController {
     }
 
     @GetMapping("")
-    public String home(Model model, @AuthenticationPrincipal CustomUserDetails currentUser) {
+    public String home(Model model,
+                       HttpSession session,
+                       @AuthenticationPrincipal CustomUserDetails currentUser) {
         if (currentUser == null) {
             return "redirect:/authority/signin";
         }
@@ -83,11 +100,31 @@ public class CheckoutController {
                 && defaultAddress.getWard().getProvinces() != null)
                 ? defaultAddress.getWard().getProvinces().getProvince_code()
                 : null;
-        BigDecimal shippingFee = shippingFeeCalculator.calculateFee(defaultProvince, totalWeight, subtotal);
-        PriceBreakdown breakdown = pricingService.calculate(subtotal, BigDecimal.ZERO, shippingFee);
+        BigDecimal rawShipping = shippingFeeCalculator.calculateFee(defaultProvince, totalWeight, subtotal);
+
+        String appliedVoucherCode = session != null
+                ? (String) session.getAttribute(CartController.SESSION_VOUCHER_KEY)
+                : null;
+        BigDecimal discount = BigDecimal.ZERO;
+        BigDecimal effectiveShipping = rawShipping;
+        if (appliedVoucherCode != null && !appliedVoucherCode.isBlank()) {
+            try {
+                VoucherService.VoucherApplication app = voucherService.preview(
+                        appliedVoucherCode, userId, subtotal, rawShipping);
+                discount = app.productDiscount();
+                effectiveShipping = app.effectiveShippingFee();
+                appliedVoucherCode = app.code();
+            } catch (BusinessException ex) {
+                session.removeAttribute(CartController.SESSION_VOUCHER_KEY);
+                model.addAttribute("voucherWarning", ex.getMessage());
+                appliedVoucherCode = null;
+            }
+        }
+        PriceBreakdown breakdown = pricingService.calculate(subtotal, discount, effectiveShipping);
 
         model.addAttribute("savedAddresses", savedAddresses);
         model.addAttribute("defaultAddress", defaultAddress);
+        model.addAttribute("appliedVoucherCode", appliedVoucherCode);
         model.addAttribute("originalPrice", breakdown.getSubtotal());
         model.addAttribute("savings", breakdown.getDiscount());
         model.addAttribute("storePickup", breakdown.getShippingFee());
