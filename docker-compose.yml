@@ -104,7 +104,9 @@ services:
     volumes:
       - minio-data:/data
     ports:
-      - "${MINIO_API_PORT:-9000}:9000"
+      # Loopback only: the root credentials above are well known. Browsers on this machine still load
+      # product images from http://localhost:9000; put a reverse proxy/CDN in front for anything else.
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
       - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
