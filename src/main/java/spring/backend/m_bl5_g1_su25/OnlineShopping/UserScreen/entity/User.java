@@ -37,7 +37,7 @@ public class User {
     @Column(nullable = false,updatable = false)
     LocalDateTime createdAt;
     @UpdateTimestamp
-    @Column(nullable = false,updatable = false)
+    @Column(nullable = false)
     LocalDateTime updatedAt;
     @Builder.Default
     @Column(nullable = false)
