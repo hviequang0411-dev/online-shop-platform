@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sổ Địa Chỉ - AuraShop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" th:href="@{/css/theme.css}" href="/css/theme.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
+<div>
+    <div th:replace="~{component/header :: header}"></div>
+
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+            <div>
+                <h1 class="text-2xl font-extrabold text-slate-900">Sổ Địa Chỉ Nhận Hàng</h1>
+                <p class="text-xs text-slate-500">Quản lý danh sách địa chỉ giao hàng và địa chỉ mặc định</p>
+            </div>
+            <a th:href="@{/profile/view}" class="text-xs font-semibold text-teal-600 hover:text-teal-700">← Quay lại hồ sơ</a>
+        </div>
+
+        <div th:if="${error}" class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm" th:text="${error}"></div>
+        <div th:if="${success}" class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm" th:text="${success}"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Saved addresses list -->
+            <div class="lg:col-span-7 space-y-4">
+                <div th:if="${#lists.isEmpty(addresses)}" class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+                    Bạn chưa lưu địa chỉ nhận hàng nào. Hãy thêm địa chỉ đầu tiên ở biểu mẫu bên cạnh.
+                </div>
+
+                <div th:each="addr : ${addresses}"
+                     class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-bold text-slate-900" th:text="${addr.recipientName}">Nguyễn Văn A</span>
+                                <span th:if="${addr.label != null and !#strings.isEmpty(addr.label)}"
+                                      class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold"
+                                      th:text="${addr.label}">Nhà riêng</span>
+                                <span th:if="${addr.default}"
+                                      class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[11px] font-bold">Mặc định</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1" th:text="${addr.phoneNumber}">0900000000</p>
+                            <p class="text-xs text-slate-700 mt-1"
+                               th:text="${addr.streetAddress + ', ' + addr.ward.name + ', ' + addr.ward.provinces.name}">Địa chỉ</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                        <form th:if="${!addr.default}" th:action="@{/profile/addresses/{id}/default(id=${addr.user_address_id})}" method="post">
+                            <button type="submit"
+                                    class="px-3 py-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-semibold">
+                                Đặt mặc định
+                            </button>
+                        </form>
+                        <form th:action="@{/profile/addresses/{id}/delete(id=${addr.user_address_id})}" method="post">
+                            <button type="submit"
+                                    onclick="return confirm('Xóa địa chỉ này?')"
+                                    class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold">
+                                Xóa
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add new address form -->
+            <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <h2 class="text-base font-extrabold text-slate-900">Thêm Địa Chỉ Mới</h2>
+                <form th:action="@{/profile/addresses}" th:object="${addressRequest}" method="post" class="space-y-3 text-xs">
+                    <div>
+                        <label for="label" class="block font-bold text-slate-700 mb-1">Nhãn (ví dụ: Nhà riêng, Văn phòng)</label>
+                        <input id="label" type="text" th:field="*{label}" maxlength="50"
+                               class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-500"/>
+                    </div>
+                    <div>
+                        <label for="recipientName" class="block font-bold text-slate-700 mb-1">Tên người nhận *</label>
+                        <input id="recipientName" type="text" th:field="*{recipientName}" required
+                               class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-500"/>
+                    </div>
+                    <div>
+                        <label for="phoneNumber" class="block font-bold text-slate-700 mb-1">Số điện thoại *</label>
+                        <input id="phoneNumber" type="text" th:field="*{phoneNumber}" required
+                               class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-500"/>
+                    </div>
+                    <div>
+                        <label for="addrProvince" class="block font-bold text-slate-700 mb-1">Tỉnh / Thành phố *</label>
+                        <select id="addrProvince" required
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-500">
+                            <option value="">-- Chọn Tỉnh / Thành phố --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="wardCode" class="block font-bold text-slate-700 mb-1">Phường / Xã *</label>
+                        <select id="wardCode" th:field="*{wardCode}" required
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-500">
+                            <option value="">-- Chọn Tỉnh trước --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="streetAddress" class="block font-bold text-slate-700 mb-1">Số nhà, tên đường *</label>
+                        <input id="streetAddress" type="text" th:field="*{streetAddress}" required
+                               class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-500"/>
+                    </div>
+                    <label class="flex items-center gap-2 pt-1">
+                        <input type="checkbox" th:field="*{defaultAddress}" class="rounded border-slate-300 text-teal-600"/>
+                        <span class="font-medium text-slate-700">Đặt làm địa chỉ mặc định</span>
+                    </label>
+                    <button type="submit"
+                            class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs">
+                        Lưu Địa Chỉ
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div th:replace="~{component/footer :: footer}"></div>
+<script>
+    async function loadAddrProvinces() {
+        const res = await fetch('/api/address/provinces');
+        if (!res.ok) return;
+        const list = await res.json();
+        const sel = document.getElementById('addrProvince');
+        list.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.province_code;
+            opt.textContent = p.name;
+            sel.appendChild(opt);
+        });
+    }
+    document.getElementById('addrProvince')?.addEventListener('change', async (e) => {
+        const wardSel = document.getElementById('wardCode');
+        wardSel.innerHTML = '<option value="">-- Chọn Phường / Xã --</option>';
+        if (!e.target.value) return;
+        const res = await fetch(`/api/address/wards/${e.target.value}`);
+        if (!res.ok) return;
+        const list = await res.json();
+        list.forEach(w => {
+            const opt = document.createElement('option');
+            opt.value = w.ward_code;
+            opt.textContent = w.name;
+            wardSel.appendChild(opt);
+        });
+    });
+    document.addEventListener('DOMContentLoaded', loadAddrProvinces);
+</script>
+</body>
+</html>

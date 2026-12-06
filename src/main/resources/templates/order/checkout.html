@@ -69,36 +69,65 @@
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                            <!-- Saved Addresses Selector -->
+                            <div class="sm:col-span-2 space-y-2" th:if="${savedAddresses != null and !#lists.isEmpty(savedAddresses)}">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-slate-700 uppercase tracking-wider">Chọn địa chỉ đã lưu</span>
+                                    <a th:href="@{/profile/addresses}" class="text-teal-600 hover:underline font-semibold">Quản lý sổ địa chỉ</a>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <label th:each="addr : ${savedAddresses}"
+                                           class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-teal-500 cursor-pointer">
+                                        <input type="radio" name="addressId" th:value="${addr.user_address_id}"
+                                               th:checked="${defaultAddress != null and addr.user_address_id == defaultAddress.user_address_id}"
+                                               th:attr="data-province=${addr.ward.provinces.province_code}"
+                                               class="mt-0.5 text-teal-600 address-mode-radio"/>
+                                        <span class="text-xs leading-snug">
+                                            <strong th:text="${addr.recipientName}">Tên</strong>
+                                            <span th:if="${addr.label != null}" class="text-slate-500" th:text="${' (' + addr.label + ')'}"></span>
+                                            <span th:if="${addr.default}" class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-teal-100 text-teal-700 font-bold">Mặc định</span>
+                                            <span class="block text-slate-500" th:text="${addr.phoneNumber}">090...</span>
+                                            <span class="block text-slate-700" th:text="${addr.streetAddress + ', ' + addr.ward.name + ', ' + addr.ward.provinces.name}">Địa chỉ</span>
+                                        </span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:border-teal-500 cursor-pointer">
+                                        <input type="radio" name="addressId" value="" class="text-teal-600 address-mode-radio"/>
+                                        <span class="text-xs font-bold text-slate-700">+ Nhập địa chỉ giao hàng mới</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div id="manualAddressFields" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label for="name" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tên Người Nhận *</label>
                                 <input type="text" name="name" id="name" required placeholder="vd: Nguyễn Văn A"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
+                                       class="manual-required w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
                             </div>
 
                             <div>
                                 <label for="phone" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Số Điện Thoại *</label>
                                 <input type="tel" name="phone" id="phone" required placeholder="vd: 0987654321"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
+                                       class="manual-required w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label for="your_email" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Địa Chỉ Email *</label>
-                                <input type="email" name="email" id="your_email" required placeholder="vd: email@example.com (để nhận hóa đơn)"
+                                <input type="email" name="email" id="your_email" placeholder="vd: email@example.com (để nhận hóa đơn)"
                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
                             </div>
 
                             <div>
                                 <label for="province" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tỉnh / Thành Phố *</label>
                                 <select id="province" name="province" required
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-teal-500">
+                                        class="manual-required w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-teal-500">
                                     <option value="">-- Đang tải tỉnh/thành... --</option>
                                 </select>
                             </div>
 
                             <div>
-                                <label for="ward" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Quận / Huyện / Xã *</label>
+                                <label for="ward" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Phường / Xã *</label>
                                 <select id="ward" name="ward" required
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-teal-500">
+                                        class="manual-required w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-teal-500">
                                     <option value="">-- Chọn Tỉnh trước --</option>
                                 </select>
                             </div>
@@ -106,7 +135,17 @@
                             <div class="sm:col-span-2">
                                 <label for="address" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Số Nhà, Tên Đường Cụ Thể *</label>
                                 <input type="text" name="address" id="address" required placeholder="vd: Số 123 đường Cầu Giấy, Tòa nhà FPT"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
+                                       class="manual-required w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
+                            </div>
+
+                            <div class="sm:col-span-2 flex flex-wrap items-center gap-3 pt-1">
+                                <label class="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
+                                    <input type="checkbox" name="saveAddress" value="true" class="rounded border-slate-300 text-teal-600"/>
+                                    <span>Lưu địa chỉ này vào sổ địa chỉ</span>
+                                </label>
+                                <input type="text" name="addressLabel" maxlength="50" placeholder="Nhãn (vd: Nhà riêng)"
+                                       class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs"/>
+                            </div>
                             </div>
                         </div>
                     </div>
@@ -278,7 +317,24 @@
         loadWards(e.target.value);
     });
 
-    document.addEventListener("DOMContentLoaded", loadProvinces);
+    function syncAddressMode() {
+        const selected = document.querySelector('input[name="addressId"]:checked');
+        const useSaved = selected && selected.value !== '';
+        const manualBox = document.getElementById('manualAddressFields');
+        if (manualBox) {
+            manualBox.style.display = useSaved ? 'none' : '';
+            manualBox.querySelectorAll('.manual-required').forEach(el => {
+                el.required = !useSaved;
+            });
+        }
+    }
+
+    document.querySelectorAll('.address-mode-radio').forEach(r => r.addEventListener('change', syncAddressMode));
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadProvinces();
+        syncAddressMode();
+    });
 </script>
 
 </body>

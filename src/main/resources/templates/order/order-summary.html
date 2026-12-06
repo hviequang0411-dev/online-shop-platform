@@ -48,9 +48,9 @@
                             </dd>
                             <dd th:text="${'Địa chỉ nhận: '
                                 + order.shippingInformation.getStreetAddress() + ', '
-                                + order.shippingInformation.wardName + ', '
-                                + order.shippingInformation.districtName + ', '
-                                + order.shippingInformation.provinceName}"
+                                + order.shippingInformation.wardName
+                                + (order.shippingInformation.districtName != null and !#strings.isEmpty(order.shippingInformation.districtName) ? ', ' + order.shippingInformation.districtName : '')
+                                + ', ' + order.shippingInformation.provinceName}"
                                 class="mt-1 text-base font-normal text-gray-500 ">
                                 San Francisco, California, United States
                             </dd>

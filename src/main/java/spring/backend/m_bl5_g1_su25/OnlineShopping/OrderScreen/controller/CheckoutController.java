@@ -15,10 +15,13 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.dto.PriceBreakdow
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.PricingService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Profile.service.UserAddressService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.UserAddress;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.metrics.ShopMetrics;
 
+import java.util.List;
 
 @Controller
 @RequestMapping("/checkout")
@@ -28,13 +31,16 @@ public class CheckoutController {
     private final OrderService orderService;
     private final CartItemService cartItemService;
     private final PricingService pricingService;
+    private final UserAddressService userAddressService;
     private final ShopMetrics shopMetrics;
 
     @PostMapping("/create")
     public String createOrder(@ModelAttribute OrderRequest request,
                               @AuthenticationPrincipal CustomUserDetails currentUser,
                               RedirectAttributes redirectAttributes) {
-        if (currentUser == null) return "redirect:/authority/signin";
+        if (currentUser == null) {
+            return "redirect:/authority/signin";
+        }
         request.setUserId(currentUser.getUserId());
 
         Timer.Sample checkoutTimer = shopMetrics.startCheckout();
@@ -55,17 +61,21 @@ public class CheckoutController {
         }
     }
 
-
-
     @GetMapping("")
     public String home(Model model, @AuthenticationPrincipal CustomUserDetails currentUser) {
-
-        if (currentUser == null) return "redirect:/authority/signin";
+        if (currentUser == null) {
+            return "redirect:/authority/signin";
+        }
         int userId = currentUser.getUserId();
 
-        // Tính toán giá trị giỏ hàng qua PricingService
+        List<UserAddress> savedAddresses = userAddressService.getAddressesForUser(userId);
+        UserAddress defaultAddress = savedAddresses.stream().filter(UserAddress::isDefault).findFirst()
+                .orElse(savedAddresses.isEmpty() ? null : savedAddresses.get(0));
+
         PriceBreakdown breakdown = pricingService.calculate(cartItemService.getCartTotalPrice(userId));
 
+        model.addAttribute("savedAddresses", savedAddresses);
+        model.addAttribute("defaultAddress", defaultAddress);
         model.addAttribute("originalPrice", breakdown.getSubtotal());
         model.addAttribute("savings", breakdown.getDiscount());
         model.addAttribute("storePickup", breakdown.getShippingFee());
@@ -74,7 +84,4 @@ public class CheckoutController {
 
         return "order/checkout";
     }
-
-
-
 }

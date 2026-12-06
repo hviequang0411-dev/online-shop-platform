@@ -11,6 +11,10 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentTy
 public class OrderRequest {
     private Integer userId;
 
+    private Integer addressId;
+    private boolean saveAddress;
+    private String addressLabel;
+
     private String name;          // tên người nhận
     private String email;
     private String phone;

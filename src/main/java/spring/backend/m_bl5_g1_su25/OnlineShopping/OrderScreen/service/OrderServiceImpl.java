@@ -27,9 +27,12 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.repository.Paym
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Profile.dto.request.UserAddressRequest;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Profile.service.UserAddressService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Province;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.UserAddress;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Ward;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.enums.Role;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.CustomerRepository;
@@ -60,6 +63,7 @@ public class OrderServiceImpl implements OrderService {
     private final CartItemService cartItemService;
     private final CacheEvictor cacheEvictor;
     private final PricingService pricingService;
+    private final UserAddressService userAddressService;
 
     private final OrderRepository orderRepository;
     private final OrderDetailRepository orderDetailRepository;
@@ -244,11 +248,7 @@ public class OrderServiceImpl implements OrderService {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản người dùng"));
 
-        Province province = provinceRepository.findById(request.getProvince())
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tỉnh/thành phố"));
-
-        Ward ward = wardRepository.findById(request.getWard())
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phường/xã"));
+        ShippingInformation shippingInformation = resolveShippingInformation(user.getUser_id(), request);
 
         List<CartItem> cartItems = cartItemService.getCartByUser(user.getUser_id());
         if (cartItems.isEmpty()) {
@@ -288,14 +288,6 @@ public class OrderServiceImpl implements OrderService {
         payment.setPaymentType(request.getPaymentType());
         payment.setUser(userRef);
         paymentRepository.save(payment);
-
-        ShippingInformation shippingInformation = new ShippingInformation();
-        shippingInformation.setRecipientName(request.getName());
-        shippingInformation.setPhoneNumber(request.getPhone());
-        shippingInformation.setProvinceName(province.getName());
-        shippingInformation.setWardName(ward.getName());
-        shippingInformation.setDistrictName("District");
-        shippingInformation.setStreetAddress(request.getAddress());
 
         Order order = new Order();
         order.setCustomer(customer);
@@ -338,5 +330,58 @@ public class OrderServiceImpl implements OrderService {
         cartItemRepository.clearCartByUser(user.getUser_id());
 
         return order.getOrder_id();
+    }
+
+    private ShippingInformation resolveShippingInformation(Integer userId, OrderRequest request) {
+        if (request.getAddressId() != null) {
+            UserAddress saved = userAddressService.getOwnedAddress(userId, request.getAddressId());
+            Ward ward = saved.getWard();
+            Province province = ward.getProvinces();
+            request.setProvince(province.getProvince_code());
+            request.setWard(ward.getWard_code());
+
+            return ShippingInformation.builder()
+                    .recipientName(saved.getRecipientName())
+                    .phoneNumber(saved.getPhoneNumber())
+                    .streetAddress(saved.getStreetAddress())
+                    .wardName(ward.getName())
+                    .districtName(null)
+                    .provinceName(province.getName())
+                    .build();
+        }
+
+        if (isBlank(request.getProvince()) || isBlank(request.getWard())
+                || isBlank(request.getName()) || isBlank(request.getPhone()) || isBlank(request.getAddress())) {
+            throw new BusinessException("Vui lòng nhập đầy đủ thông tin địa chỉ nhận hàng");
+        }
+
+        Province province = provinceRepository.findById(request.getProvince())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tỉnh/thành phố"));
+        Ward ward = wardRepository.findById(request.getWard())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phường/xã"));
+
+        if (request.isSaveAddress()) {
+            userAddressService.createAddress(userId, UserAddressRequest.builder()
+                    .label(request.getAddressLabel())
+                    .recipientName(request.getName().trim())
+                    .phoneNumber(request.getPhone().trim())
+                    .wardCode(ward.getWard_code())
+                    .streetAddress(request.getAddress().trim())
+                    .defaultAddress(false)
+                    .build());
+        }
+
+        return ShippingInformation.builder()
+                .recipientName(request.getName().trim())
+                .phoneNumber(request.getPhone().trim())
+                .streetAddress(request.getAddress().trim())
+                .wardName(ward.getName())
+                .districtName(null)
+                .provinceName(province.getName())
+                .build();
+    }
+
+    private boolean isBlank(String s) {
+        return s == null || s.isBlank();
     }
 }

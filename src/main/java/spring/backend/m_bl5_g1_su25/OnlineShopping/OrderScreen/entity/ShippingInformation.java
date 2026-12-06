@@ -13,24 +13,20 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ShippingInformation {
     @Column(nullable = false, length = 255)
-    String recipientName; // Tên người nhận
+    String recipientName;
 
     @Column(nullable = false, length = 255)
-    String phoneNumber; // Số điện thoại
+    String phoneNumber;
 
-    // Lưu địa chỉ chi tiết (số nhà, tên đường)
     @Column(nullable = false, length = 255)
     String streetAddress;
 
-    // Lưu tên Phường/Xã dưới dạng văn bản
     @Column(nullable = false, length = 255)
     String wardName;
 
-    // Lưu tên Quận/Huyện dưới dạng văn bản
-    @Column(nullable = false, length = 255)
+    @Column(length = 255)
     String districtName;
 
-    // Lưu tên Tỉnh/Thành phố dưới dạng văn bản
     @Column(nullable = false, length = 255)
     String provinceName;
 }
