@@ -18,7 +18,7 @@
 		<mapstruct.version>1.6.3</mapstruct.version>
 		<lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
 		<bucket4j.version>8.14.0</bucket4j.version>
-		<spotless.version>2.44.5</spotless.version>
+		<spotless.version>3.12.0</spotless.version>
 	</properties>
 	<dependencies>
 		<dependency>
