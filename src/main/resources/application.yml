@@ -111,6 +111,7 @@ app:
       productDetail: ${CACHE_TTL_PRODUCT_DETAIL:10m}
       homePage: ${CACHE_TTL_HOME_PAGE:5m}
       userStatus: ${CACHE_TTL_USER_STATUS:30s}
+      adminDashboard: ${CACHE_TTL_ADMIN_DASHBOARD:60s}
   actuator:
     # Optional HTTP Basic account (granted ROLE_ADMIN on /actuator/** only) for Prometheus scraping.
     # Leave empty to allow only ADMIN users of the application.

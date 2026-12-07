@@ -11,6 +11,8 @@ public final class CacheNames {
     public static final String HOME_PAGE = "homePage";
     /** Account status snapshot used by UserStatusRefreshFilter, keyed by user id. */
     public static final String USER_STATUS = "userStatus";
+    /** Short-lived admin dashboard summary & time-series metrics. */
+    public static final String ADMIN_DASHBOARD = "adminDashboard";
 
     private CacheNames() {
     }

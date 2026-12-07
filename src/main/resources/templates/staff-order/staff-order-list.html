@@ -12,6 +12,25 @@
 <h2>Danh sách đơn hàng</h2>
 <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+<form th:action="@{/staff/orders}" method="get" class="row g-2 mb-3 align-items-center">
+    <div class="col-md-4">
+        <select name="status" class="form-select form-select-sm">
+            <option value="">-- Tất cả trạng thái đơn --</option>
+            <option th:each="s : ${allStatuses}" th:value="${s}" th:text="${s.label}" th:selected="${selectedStatus == s}"></option>
+        </select>
+    </div>
+    <div class="col-md-4">
+        <select name="paymentStatus" class="form-select form-select-sm">
+            <option value="">-- Tất cả trạng thái thanh toán --</option>
+            <option th:each="ps : ${allPaymentStatuses}" th:value="${ps}" th:text="${ps.label}" th:selected="${selectedPaymentStatus == ps}"></option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary btn-sm w-100">Lọc</button>
+    </div>
+</form>
+
 <table class="table table-bordered">
     <thead>
     <tr>
@@ -34,10 +53,22 @@
         <td th:text="${#temporals.format(order.updatedAt, 'dd/MM/yyyy HH:mm')}"></td>
         <td>
             <a th:href="@{/staff/orders/detail/{id}(id=${order.order_id})}" class="btn btn-sm btn-outline-primary">Chi tiết</a>
-                </td>
-            </tr>
-        </tbody>
-    </table>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+<nav th:if="${totalPages > 1}" aria-label="Phân trang đơn hàng">
+    <ul class="pagination pagination-sm">
+        <li th:each="pIdx : ${#numbers.sequence(0, totalPages - 1)}"
+            th:classappend="${pIdx == currentPage} ? 'active'"
+            class="page-item">
+            <a class="page-link"
+               th:href="@{/staff/orders(page=${pIdx}, status=${selectedStatus}, paymentStatus=${selectedPaymentStatus})}"
+               th:text="${pIdx + 1}">1</a>
+        </li>
+    </ul>
+</nav>
 
 </body>
 

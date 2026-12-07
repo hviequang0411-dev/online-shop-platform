@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiểm Duyệt Đánh Giá - AuraShop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" th:href="@{/css/theme.css}" href="/css/theme.css" />
+</head>
+<body class="font-sans bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+<div>
+    <div th:replace="~{component/header :: header}"></div>
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div th:if="${success}" class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800" th:text="${success}"></div>
+
+        <h1 class="text-2xl font-extrabold text-slate-900">Kiểm duyệt đánh giá sản phẩm</h1>
+
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
+            <form th:action="@{/admin/reviews}" method="get" class="flex flex-wrap gap-3 text-xs">
+                <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm sản phẩm, user, nội dung..." class="rounded-xl border border-slate-200 px-3 py-2 w-64" />
+                <select name="hidden" class="rounded-xl border border-slate-200 px-3 py-2">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="false" th:selected="${hiddenFilter != null and !hiddenFilter}">Đang hiển thị</option>
+                    <option value="true" th:selected="${hiddenFilter != null and hiddenFilter}">Đã ẩn</option>
+                </select>
+                <select name="star" class="rounded-xl border border-slate-200 px-3 py-2">
+                    <option value="">Tất cả số sao</option>
+                    <option th:each="s : ${ {5,4,3,2,1} }" th:value="${s}" th:text="${s + ' sao'}" th:selected="${starFilter == s}"></option>
+                </select>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white font-bold">Lọc</button>
+            </form>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="border-b border-slate-200 text-slate-500">
+                    <tr>
+                        <th class="py-2">ID</th>
+                        <th class="py-2">Sản phẩm</th>
+                        <th class="py-2">Khách hàng</th>
+                        <th class="py-2">Sao</th>
+                        <th class="py-2">Nội dung</th>
+                        <th class="py-2">Trạng thái</th>
+                        <th class="py-2 text-right">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="r : ${reviews.content}">
+                        <td class="py-3 font-bold" th:text="${r.reviewId}">1</td>
+                        <td class="py-3 font-semibold text-slate-900" th:text="${r.product.name}">Product</td>
+                        <td class="py-3" th:text="${r.user.username}">user</td>
+                        <td class="py-3 text-amber-500 font-bold" th:text="${r.rating + ' ★'}">5</td>
+                        <td class="py-3 max-w-md truncate" th:text="${r.content}">Content</td>
+                        <td class="py-3">
+                            <span th:classappend="${r.hidden} ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'"
+                                  class="px-2 py-0.5 rounded-full font-semibold"
+                                  th:text="${r.hidden ? 'Đã ẩn' : 'Hiển thị'}">Hiển thị</span>
+                        </td>
+                        <td class="py-3 text-right">
+                            <form th:action="@{'/admin/reviews/' + ${r.reviewId} + '/toggle-hidden'}" method="post">
+                                <input type="hidden" name="hidden" th:value="${!r.hidden}" />
+                                <button type="submit" class="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 font-bold"
+                                        th:text="${r.hidden ? 'Hiện lại' : 'Ẩn'}">Ẩn</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+<div th:replace="~{component/footer :: footer}"></div>
+</body>
+</html>

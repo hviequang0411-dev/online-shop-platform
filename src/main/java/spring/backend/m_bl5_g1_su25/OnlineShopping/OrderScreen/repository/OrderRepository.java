@@ -84,4 +84,37 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             @Param("unpaid") PaymentStatus unpaid,
             @Param("cod") PaymentType cod,
             @Param("cutoff") LocalDateTime cutoff);
+
+    @Query(
+            value = """
+                SELECT o FROM Order o
+                LEFT JOIN FETCH o.customer c
+                LEFT JOIN FETCH o.paymentMethod pm
+                LEFT JOIN FETCH pm.user u
+                WHERE (:status IS NULL OR o.status = :status)
+                  AND (:paymentStatus IS NULL OR o.paymentStatus = :paymentStatus)
+                ORDER BY o.createdAt DESC, o.order_id DESC
+            """,
+            countQuery = """
+                SELECT COUNT(o) FROM Order o
+                WHERE (:status IS NULL OR o.status = :status)
+                  AND (:paymentStatus IS NULL OR o.paymentStatus = :paymentStatus)
+            """)
+    Page<Order> findAllForStaff(
+            @Param("status") OrderStatus status,
+            @Param("paymentStatus") PaymentStatus paymentStatus,
+            Pageable pageable);
+
+    @Query("""
+        SELECT o FROM Order o
+        LEFT JOIN FETCH o.customer c
+        LEFT JOIN FETCH c.user cu
+        LEFT JOIN FETCH o.paymentMethod pm
+        LEFT JOIN FETCH pm.user pu
+        WHERE o.createdAt >= :startDate AND o.createdAt <= :endDate
+        ORDER BY o.createdAt DESC, o.order_id DESC
+    """)
+    List<Order> findOrdersInDateRange(
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate);
 }

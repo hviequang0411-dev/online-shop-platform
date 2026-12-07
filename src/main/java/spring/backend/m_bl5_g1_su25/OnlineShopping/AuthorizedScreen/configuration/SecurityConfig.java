@@ -175,7 +175,8 @@ public class SecurityConfig {
                     "/error",
                     "/error/**"
                 ).permitAll()
-                .requestMatchers("/account-list", "/account-edit/**").hasRole("ADMIN")
+                .requestMatchers("/admin/reviews/**").hasAnyRole("STAFF", "ADMIN")
+                .requestMatchers("/admin/**", "/account-list", "/account-edit/**").hasRole("ADMIN")
                 .requestMatchers(
                     "/staff/**",
                     "/product",

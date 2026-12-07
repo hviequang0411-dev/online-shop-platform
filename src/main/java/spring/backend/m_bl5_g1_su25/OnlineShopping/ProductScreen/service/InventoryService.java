@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Admin.audit.service.AuditLogService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.CategoryRepository;
@@ -23,6 +24,9 @@ public class InventoryService {
 
     @Autowired
     private CategoryRepository categoryRepository;
+
+    @Autowired
+    private AuditLogService auditLogService;
 
     public Page<Product> getInventory(String search, String category, String stockStatus, int page, int size,
                                       String sortField, String sortDir) {
@@ -92,5 +96,7 @@ public class InventoryService {
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy sản phẩm ID: " + productId));
         product.setQuantity(product.getQuantity() + quantity);
         productRepository.save(product);
+        auditLogService.record("STOCK_IMPORT", "PRODUCT", productId,
+                Map.of("addedQuantity", quantity, "newQuantity", product.getQuantity()));
     }
 }

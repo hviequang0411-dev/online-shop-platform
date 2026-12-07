@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Admin.audit.service.AuditLogService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.repository.CartItemRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
@@ -76,6 +77,7 @@ public class OrderServiceImpl implements OrderService {
     private final VnPayGateway vnPayGateway;
     private final UserAddressService userAddressService;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditLogService auditLogService;
 
     private final OrderRepository orderRepository;
     private final OrderDetailRepository orderDetailRepository;
@@ -129,7 +131,22 @@ public class OrderServiceImpl implements OrderService {
                                 + "\" sang \"" + newStatus.getLabel() + "\"");
             }
         }
-        return transition(order, newStatus, actor.getUserId(), actor.getUsername(), note);
+        OrderStatus previousStatus = order.getStatus();
+        Order saved = transition(order, newStatus, actor.getUserId(), actor.getUsername(), note);
+        if (isStaffOrAdmin(actor)) {
+            auditLogService.recordWithActor(
+                    actor.getUserId(),
+                    actor.getUsername(),
+                    "ORDER_STATUS_UPDATE",
+                    "ORDER",
+                    saved.getOrder_id(),
+                    Map.of(
+                            "fromStatus", previousStatus.name(),
+                            "toStatus", newStatus.name(),
+                            "note", note != null ? note : ""));
+        }
+        cacheEvictor.adminDashboardChanged();
+        return saved;
     }
 
     @Override

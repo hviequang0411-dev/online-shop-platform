@@ -14,6 +14,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Admin.banner.service.BannerService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.HomeScreen.service.HomeService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.ProductResponse;
@@ -36,6 +37,7 @@ public class HomeController {
     HomeService homeService;
     FavoriteService favoriteService;
     RecentlyViewedService recentlyViewedService;
+    BannerService bannerService;
 
     @GetMapping
     public String getAll(Model model,
@@ -69,6 +71,7 @@ public class HomeController {
         }
         List<Product> recentlyViewed = recentlyViewedService.getRecentlyViewedProducts(session, null, 8);
         model.addAttribute("recentlyViewedProducts", recentlyViewed);
+        model.addAttribute("banners", bannerService.getActiveHomeBanners());
         return "homeScreen/Home";
     }
 

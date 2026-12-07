@@ -132,3 +132,7 @@ INSERT IGNORE INTO order_detail (order_detail_id, order_id, product_id, quantity
 INSERT IGNORE INTO product_review (review_id, product_id, user_id, order_id, rating, title, content, image_url, hidden, created_at) VALUES
     (1, 1, 3, 1001, 5, 'Chống ồn rất tốt', 'Tai nghe êm tai, pin dùng cả tuần mới phải sạc lại.', '/uploads/sony_wh1000xm5.jpg', b'0', NOW(6) - INTERVAL 8 DAY),
     (2, 4, 3, 1001, 5, 'Vải mát thoáng khí', 'Áo mặc thoải mái, form chuẩn đúng như mô tả.', NULL, b'0', NOW(6) - INTERVAL 8 DAY);
+
+INSERT IGNORE INTO banner (banner_id, title, subtitle, image_url, link_url, position, sort_order, active) VALUES
+    (1, 'Âm thanh đỉnh cao Sony WH-1000XM5', 'Chống ồn chủ động AI — Giảm thêm với mã AURA10', '/uploads/sony_wh1000xm5.jpg', '/product/list?category_id=6', 'HOME_HERO', 1, b'1'),
+    (2, 'Flagship Samsung Galaxy S23', 'Ưu đãi trả góp & Freeship đơn từ 300K với mã FREESHIP', '/uploads/samsung_s23.jpg', '/product/list?category_id=7', 'HOME_HERO', 2, b'1');

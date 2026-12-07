@@ -5,13 +5,19 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.math.BigDecimal;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TopSellingProductDto {
+public class TopSellingProductDto implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
     private Integer productId;
     private String name;
     private BigDecimal price;

@@ -9,6 +9,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Admin.audit.service.AuditLogService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.OrderDetail;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
@@ -44,6 +45,7 @@ public class ProductReviewService {
     private final UserRepository userRepository;
     private final ImageThumbnailService imageThumbnailService;
     private final CacheEvictor cacheEvictor;
+    private final AuditLogService auditLogService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -128,6 +130,11 @@ public class ProductReviewService {
         review.setHidden(hidden);
         ProductReview saved = reviewRepository.saveAndFlush(review);
         recomputeProductRating(saved.getProduct().getProduct_id());
+        auditLogService.record(
+                hidden ? "REVIEW_HIDE" : "REVIEW_UNHIDE",
+                "PRODUCT_REVIEW",
+                saved.getReviewId(),
+                Map.of("productId", saved.getProduct().getProduct_id(), "hidden", hidden));
         return saved;
     }
 

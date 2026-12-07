@@ -5,6 +5,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Admin.audit.service.AuditLogService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.request.ProductSearchCriteria;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.CategoryDto;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.ProductDetailView;
@@ -39,6 +40,9 @@ public class ProductService {
 
     @Autowired
     private ProductSearchService productSearchService;
+
+    @Autowired
+    private AuditLogService auditLogService;
 
     public Page<Product> getProducts(String search, String category, int page, int size,
             String sortField, String sortDir) {
@@ -79,7 +83,17 @@ public class ProductService {
     }
 
     public Product saveProduct(Product product) {
-        return productRepository.save(product);
+        boolean isUpdate = product.getProduct_id() != null;
+        Product saved = productRepository.save(product);
+        if (isUpdate) {
+            auditLogService.record("PRODUCT_UPDATE", "PRODUCT", saved.getProduct_id(),
+                    Map.of(
+                            "name", saved.getName(),
+                            "price", saved.getPrice() != null ? saved.getPrice() : BigDecimal.ZERO,
+                            "salePrice", saved.getSalePrice() != null ? saved.getSalePrice() : BigDecimal.ZERO,
+                            "quantity", saved.getQuantity() != null ? saved.getQuantity() : 0));
+        }
+        return saved;
     }
 
     @Transactional
@@ -178,6 +192,8 @@ public class ProductService {
                     .orElseThrow(() -> new RuntimeException("Product not found: " + p.getProduct_id()));
             existing.setQuantity(existing.getQuantity() + p.getQuantity());
             productRepository.save(existing);
+            auditLogService.record("STOCK_IMPORT", "PRODUCT", existing.getProduct_id(),
+                    Map.of("addedQuantity", p.getQuantity(), "newQuantity", existing.getQuantity()));
         }
     }
 
