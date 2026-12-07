@@ -27,6 +27,11 @@ jobs:
           java-version: "17"
           cache: maven
 
+      # Commits made on Windows can drop the executable bit (git mode 100644 instead of 100755);
+      # set it here so the wrapper always runs, whatever mode the checked-out commit carries.
+      - name: Make Maven wrapper executable
+        run: chmod +x mvnw
+
       - name: Check formatting (Spotless)
         run: ./mvnw -B -ntp spotless:check
 
