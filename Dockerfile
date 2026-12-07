@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1.7
-
 # ---- Build stage: compile and package with the Maven wrapper (dependencies cached between builds) ----
 FROM eclipse-temurin:17-jdk-jammy AS build
 WORKDIR /workspace
