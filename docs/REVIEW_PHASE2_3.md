@@ -17,7 +17,22 @@
 | Docker image | `docker build .` | Thành công, image ~375 MB |
 | Compose | `docker compose --profile monitoring config` | Hợp lệ |
 
-Chưa làm: chạy `docker compose up` trên `main` sau merge (smoke test trong báo cáo Giai đoạn 3 chạy trên nhánh trước merge); chưa xem kết quả CI trên GitHub Actions.
+Chưa làm: xem kết quả CI trên GitHub Actions (máy review không có `gh`).
+
+### Smoke test `docker compose up` trên `main`
+
+Chạy `APP_PORT=8081 MYSQL_PORT=3307 MINIO_CONSOLE_PORT=9011 APP_BASE_URL=http://localhost:8081 docker compose up -d --build` (cổng 8080, 3306, 9001 đang bị dịch vụ khác trên máy dùng). Volume MySQL có sẵn từ lần chạy trước nên Flyway báo schema đã ở `V16`, không có migration mới; app khởi động trong ~87 giây, cả 5 service `healthy`, log không có dòng `ERROR`.
+
+| Nhóm | Kết quả |
+| :--- | :--- |
+| Trang công khai | `/actuator/health`, `/guest`, `/product/list?keyword=sony`, `/sitemap.xml`, `/robots.txt`, `/api/search/suggest` → 200; `/product/detailproduct/1` → 301 sang `/p/sp-1-1` → 200 |
+| Ảnh | Ảnh seed `/uploads/*.jpg` và ảnh upload trên MinIO `localhost:9000` → 200 `image/jpeg` |
+| Tìm kiếm tiếng Việt | `noi chien` / `nồi chiên`, `gao` / `gạo` cho cùng kết quả |
+| Giỏ khách | Khách thêm 2 sản phẩm → `/cart/count` = 2 → đăng nhập `customer` → giỏ đã gộp vào `cart_item` (kiểm tra trong DB) |
+| Phân quyền | Khách: `/checkout`, `/account-list`, `/admin/dashboard` → chuyển trang đăng nhập; `customer` vào `/admin/dashboard` → 403 |
+| Admin | `/account-list`, `/admin/dashboard`, `/admin/vouchers`, `/admin/reviews`, `/admin/banners`, `/admin/audit-logs`, `/staff/orders` → 200; `/admin/reports/orders.xlsx` → file `.xlsx` |
+| Actuator | Ẩn danh → 401; tài khoản scrape (HTTP Basic) → 200; `admin` qua HTTP Basic → **401** (đúng bản sửa); admin qua phiên đăng nhập → 200; Prometheus target `up`; có metric `shop_*` |
+| Khác | Header `X-Request-Id` có trên mọi phản hồi; Mailpit `:8025` → 200 |
 
 ## 3. Lỗi tìm thấy khi review và đã sửa
 
@@ -46,6 +61,7 @@ Chưa làm: chạy `docker compose up` trên `main` sau merge (smoke test trong 
 | A | **`POST /transactions/create` đánh dấu đơn đã thanh toán bằng tay.** STAFF/ADMIN gọi được; tạo giao dịch `SUCCESS` và gọi `markPaid` mà không qua VNPay, không ghi `audit_log`. Báo cáo Giai đoạn 3 chỉ gọi đây là "endpoint cũ". | Cao | Xóa endpoint; hoặc giữ thành "ghi nhận thanh toán thủ công" chỉ cho ADMIN, bắt buộc nhập lý do, ghi `audit_log`. |
 | B | **Giới hạn lượt dùng voucher theo khách (`per_user_limit`) có race condition.** `VoucherService.claimForCheckout` đếm lượt đã dùng của khách (`countActiveByVoucherAndUser`, không khóa) **trước** khi `claimUsage` khóa dòng voucher. Hai đơn đặt đồng thời của cùng một khách (khác idempotency key) đều đếm được 0 và cùng dùng một voucher giới hạn 1 lần/khách. Giới hạn tổng `usage_limit` vẫn đúng vì dùng `UPDATE ... WHERE`. | Trung bình | Khóa dòng voucher trước (`SELECT ... FOR UPDATE`), rồi mới đếm lượt của khách trong cùng transaction; thêm test 2 checkout song song cùng khách. |
 | C | Test giỏ khách mỏng: `GuestCartIntegrationTest` còn 1 test gộp cả luồng; chưa kiểm riêng từ chối vượt tồn kho, xóa dòng, bắt đăng nhập khi checkout. | Thấp | Bổ sung ở Giai đoạn 4 (HTMX giỏ hàng). |
+| F | Slug sản phẩm seed chưa thân thiện SEO: cả 30 sản phẩm có slug `sp-1` … `sp-30` (URL `/p/sp-1-1`) thay vì slug theo tên như `tai-nghe-sony-wh-1000xm5`. Nguyên nhân: `R__seed_sample_data.sql` và `V14` gán `CONCAT('sp-', product_id)` bằng SQL, bỏ qua `Product.syncSlugAndSearchText()`; slug thật chỉ sinh khi sản phẩm được lưu qua app. | Thấp | Ghi slug theo tên ngay trong seed, hoặc thêm job một lần sinh lại slug cho các dòng `sp-%` bằng `VietnameseTextUtils.toSlug`. |
 | D | `RedisRateLimitBucketStore` kết nối Redis ngay lúc khởi động: Redis chết khi khởi động thì app không lên (khi đang chạy thì fail-open). | Thấp | Chấp nhận được vì session cũng cần Redis; ghi nhận. |
 | E | Tồn đọng đã có kế hoạch: Tailwind và Chart.js tải qua CDN (Giai đoạn 4); biến thể SKU 3E-6 (để sau); `ProductController.updateProduct` bind thẳng entity, chưa có CSP/security headers (Giai đoạn 5). | — | Theo `PHASE3-5_PLAN.md`. |
 
@@ -62,5 +78,5 @@ Chưa làm: chạy `docker compose up` trên `main` sau merge (smoke test trong 
 ## 6. Việc nên làm tiếp
 
 1. Sửa A và B trước khi đưa lên môi trường thật (cả hai liên quan đến tiền).
-2. Chạy `docker compose up` trên `main` một lần và xem kết quả CI đầu tiên trên GitHub Actions.
+2. Xem kết quả CI đầu tiên trên GitHub Actions (smoke test compose đã chạy, mục 2).
 3. Tiếp tục Giai đoạn 4 theo `PHASE3-5_PLAN.md`.
