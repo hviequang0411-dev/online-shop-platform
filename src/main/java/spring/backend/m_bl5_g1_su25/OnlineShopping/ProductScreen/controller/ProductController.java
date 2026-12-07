@@ -1,15 +1,22 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.controller;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.view.RedirectView;
+import jakarta.validation.Valid;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.request.ProductUpdateForm;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.ProductDetailView;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
@@ -22,8 +29,11 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.storage.ImageThumbnailService
 import spring.backend.m_bl5_g1_su25.OnlineShopping.storage.InvalidFileException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.stream.Collectors;
 import java.util.*;
 
+@Slf4j
 @Controller
 @RequestMapping("/product")
 public class ProductController {
@@ -77,12 +87,25 @@ public class ProductController {
     @PostMapping("/update/{id}")
     public String updateProduct(
             @PathVariable Integer id,
-            @ModelAttribute Product product,
+            @Valid @ModelAttribute("productForm") ProductUpdateForm product,
+            BindingResult bindingResult,
             @RequestParam(value = "image", required = false) MultipartFile image,
             @RequestParam(value = "galleryImages", required = false) MultipartFile[] galleryImages,
-            Model model) {
+            RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("error", "Dữ liệu không hợp lệ: " + bindingResult.getAllErrors().stream()
+                    .map(DefaultMessageSourceResolvable::getDefaultMessage)
+                    .distinct()
+                    .collect(Collectors.joining("; ")));
+            return "redirect:/product/detail/" + id;
+        }
+        Product existingProduct;
         try {
-            Product existingProduct = productService.getProductById(id);
+            existingProduct = productService.getProductById(id);
+        } catch (RuntimeException e) {
+            throw new ResourceNotFoundException("Sản phẩm không tồn tại");
+        }
+        try {
             if (existingProduct != null) {
                 existingProduct.setName(product.getName());
                 existingProduct.setDescription(product.getDescription());
@@ -96,7 +119,7 @@ public class ProductController {
 
                 BigDecimal discountAmount = product.getPrice()
                         .multiply(BigDecimal.valueOf(product.getDiscount()))
-                        .divide(BigDecimal.valueOf(100));
+                        .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
                 existingProduct.setSalePrice(product.getPrice().subtract(discountAmount));
 
                 if (image != null && !image.isEmpty()) {
@@ -118,14 +141,14 @@ public class ProductController {
                 }
                 return "redirect:/product/detail/" + id;
             } else {
-                model.addAttribute("error", "Sản phẩm không tồn tại");
-                return "error";
+                throw new ResourceNotFoundException("Sản phẩm không tồn tại");
             }
-        } catch (InvalidFileException e) {
+        } catch (InvalidFileException | ResourceNotFoundException e) {
             throw e;
         } catch (Exception e) {
-            model.addAttribute("error", "Lỗi khi cập nhật: " + e.getMessage());
-            return "error";
+            log.error("Could not update product {}", id, e);
+            redirectAttributes.addFlashAttribute("error", "Không cập nhật được sản phẩm, vui lòng thử lại");
+            return "redirect:/product/detail/" + id;
         }
     }
 
