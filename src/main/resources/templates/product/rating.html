@@ -1,487 +1,192 @@
 <!DOCTYPE html>
-<html lang="vi" class="scroll-smooth">
+<html lang="vi" class="scroll-smooth" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đánh giá sản phẩm - WinMart</title>
+    <title>Đánh Giá Sản Phẩm - AuraShop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#10B981',
-                        'primary-dark': '#059669',
-                        'primary-light': '#34D399',
-                        accent: '#F59E0B',
-                        'accent-light': '#FCD34D',
-                        neutral: {
-                            50: '#F9FAFB',
-                            100: '#F3F4F6',
-                            200: '#E5E7EB',
-                            300: '#D1D5DB',
-                            400: '#9CA3AF',
-                            500: '#6B7280',
-                            600: '#4B5563',
-                            700: '#374151',
-                            800: '#1F2937',
-                            900: '#111827'
-                        }
-                    },
-                    fontFamily: {
-                        'sans': ['Inter', 'sans-serif'],
-                        'display': ['Playfair Display', 'serif']
-                    }
-                }
-            }
-        }
-    </script>
+    <link rel="stylesheet" th:href="@{/css/theme.css}" href="/css/theme.css" />
 </head>
-<body class="font-sans bg-neutral-50 text-neutral-800">
-<!-- Header -->
-<header class="bg-white shadow-sm sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- Top Bar -->
-        <div class="flex items-center justify-between py-2 text-sm text-neutral-600 border-b border-neutral-100">
-            <div class="flex items-center gap-6">
-                <span>📞 Hotline: 0247 1066866</span>
-                <span>📧 Email: cskh@winmart.masangroup.com</span>
-            </div>
-            <div class="flex items-center gap-4">
-                <a href="#" class="hover:text-primary transition-colors">Tin tức WinMart</a>
-                <a href="#" class="hover:text-primary transition-colors">Tư vấn mua hàng</a>
-            </div>
+<body class="font-sans bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+
+<div>
+    <div th:replace="~{component/header :: header}"></div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <div th:if="${success}" class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-medium text-emerald-800" th:text="${success}"></div>
+        <div th:if="${error}" class="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-medium text-rose-800" th:text="${error}"></div>
+
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Đánh giá sản phẩm đã mua</h1>
+            <p class="text-sm text-slate-500 mt-1">Chỉ sản phẩm trong đơn hàng đã giao thành công mới được phép đánh giá</p>
         </div>
 
-        <!-- Main Header -->
-        <div class="flex items-center justify-between py-4">
-            <div class="flex items-center gap-8">
-                <h1 class="font-display text-3xl font-bold text-primary">WinMart</h1>
-                <button class="flex items-center gap-2 px-4 py-2 bg-neutral-100 rounded-lg hover:bg-neutral-200 transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-                    </svg>
-                    Danh mục sản phẩm
-                </button>
-            </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-6">
+                <h2 class="text-lg font-bold text-slate-900">Viết đánh giá mới</h2>
 
-            <div class="flex-1 max-w-2xl mx-8">
-                <div class="relative">
-                    <input type="text" placeholder="Tìm kiếm sản phẩm..." class="w-full px-4 py-3 pr-12 border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
-                    <button class="absolute right-3 top-1/2 transform -translate-y-1/2 text-neutral-400 hover:text-primary">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                        </svg>
-                    </button>
+                <div th:if="${#lists.isEmpty(eligibleItems)}" class="rounded-2xl bg-slate-50 border border-slate-200 p-6 text-center space-y-3">
+                    <p class="text-sm font-medium text-slate-600">Bạn chưa có sản phẩm nào đủ điều kiện đánh giá (cần đơn hàng đã giao hoặc đã hoàn thành và chưa đánh giá).</p>
+                    <a th:href="@{/order/order-list}" class="inline-flex px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700">Xem đơn hàng của tôi</a>
                 </div>
-            </div>
 
-            <div class="flex items-center gap-4">
-                <button class="flex items-center gap-2 px-4 py-2 text-neutral-600 hover:text-primary transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                    </svg>
-                    Giao hàng
-                </button>
-                <button class="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 5M7 13l2.5 5m6-5v6a2 2 0 01-2 2H9a2 2 0 01-2-2v-6m8 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v4.01"></path>
-                    </svg>
-                    Giỏ hàng (0)
-                </button>
-                <button class="flex items-center gap-2 px-4 py-2 text-neutral-600 hover:text-primary transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                    </svg>
-                    Hội viên
-                </button>
-            </div>
-        </div>
-    </div>
-</header>
+                <form th:if="${!#lists.isEmpty(eligibleItems)}" th:action="@{/reviews}" method="post" enctype="multipart/form-data" class="space-y-5">
+                    <input type="hidden" name="redirectTo" value="reviews" />
+                    <input type="hidden" id="orderIdInput" name="orderId" th:value="${selectedOrderId ?: eligibleItems[0].orderId}" />
+                    <input type="hidden" id="productIdInput" name="productId" th:value="${selectedProductId ?: eligibleItems[0].productId}" />
+                    <input type="hidden" id="ratingInput" name="rating" value="5" />
 
-<!-- Main Content -->
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <!-- Breadcrumb -->
-    <nav class="flex items-center gap-2 text-sm text-neutral-600 mb-8">
-        <a href="index.html" class="hover:text-primary transition-colors">Trang chủ</a>
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-        </svg>
-        <a href="#" class="hover:text-primary transition-colors">Tài khoản</a>
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-        </svg>
-        <span class="text-neutral-800 font-medium">Đánh giá sản phẩm</span>
-    </nav>
-
-    <!-- Page Header -->
-    <div class="mb-8">
-        <h2 class="font-display text-4xl font-bold text-neutral-800 mb-4">Đánh giá sản phẩm</h2>
-        <p class="text-xl text-neutral-600">Chia sẻ trải nghiệm của bạn về sản phẩm đã mua</p>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <!-- Review Form -->
-        <div class="lg:col-span-2">
-            <div class="bg-white rounded-2xl shadow-sm border border-neutral-200 p-8">
-                <h3 class="font-display text-2xl font-semibold text-neutral-800 mb-6">Viết đánh giá mới</h3>
-
-                <!-- Product Selection -->
-                <div class="mb-8">
-                    <label class="block text-sm font-semibold text-neutral-700 mb-3">Chọn sản phẩm đã mua</label>
-                    <div class="relative">
-                        <select class="w-full px-4 py-3 border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent appearance-none bg-white">
-                            <option value="">-- Chọn sản phẩm --</option>
-                            <option value="1">Lốc 6 hộp sữa đậu nành canxi plus Fami 200ml</option>
-                            <option value="2">DOWNY Nước giặt vượn hoa thơm ngát 2.65kg</option>
-                            <option value="3">Gạo Ngọc Nương ST25 3 Kg Gói</option>
-                            <option value="4">Dầu đậu nành Meizan chai 1L</option>
+                    <div>
+                        <label for="eligibleItemSelect" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Chọn sản phẩm đã mua *</label>
+                        <select id="eligibleItemSelect"
+                                class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm focus:border-teal-500 focus:outline-none">
+                            <option th:each="item : ${eligibleItems}"
+                                    th:value="${item.orderId + ':' + item.productId}"
+                                    th:selected="${selectedOrderId != null and selectedProductId != null and item.orderId == selectedOrderId and item.productId == selectedProductId}"
+                                    th:text="${'Đơn #' + item.orderId + ' — ' + item.productName + ' (' + #numbers.formatDecimal(item.productEffectivePrice, 0, 'COMMA', 0, 'POINT') + '₫)'}">
+                                Sản phẩm
+                            </option>
                         </select>
-                        <svg class="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-neutral-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                        </svg>
                     </div>
-                </div>
 
-                <!-- Selected Product Display -->
-                <div id="selectedProduct" class="hidden mb-8 p-4 bg-neutral-50 rounded-xl">
-                    <div class="flex items-center gap-4">
-                        <img src="/placeholder.svg?height=80&width=80" alt="Product" class="w-20 h-20 object-cover rounded-lg">
-                        <div>
-                            <h4 class="font-semibold text-neutral-800">Lốc 6 hộp sữa đậu nành canxi plus Fami 200ml</h4>
-                            <p class="text-primary font-bold">48.400₫</p>
-                            <p class="text-sm text-neutral-600">Đã mua ngày: 15/01/2024</p>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Mức độ hài lòng *</label>
+                        <div class="flex items-center gap-2">
+                            <div class="flex gap-1" id="ratingStars">
+                                <button type="button" class="star-btn text-3xl text-amber-400 transition-colors" data-rating="1">★</button>
+                                <button type="button" class="star-btn text-3xl text-amber-400 transition-colors" data-rating="2">★</button>
+                                <button type="button" class="star-btn text-3xl text-amber-400 transition-colors" data-rating="3">★</button>
+                                <button type="button" class="star-btn text-3xl text-amber-400 transition-colors" data-rating="4">★</button>
+                                <button type="button" class="star-btn text-3xl text-amber-400 transition-colors" data-rating="5">★</button>
+                            </div>
+                            <span id="ratingText" class="text-xs font-semibold text-slate-600 ml-2">5 sao - Rất hài lòng</span>
                         </div>
                     </div>
-                </div>
 
-                <!-- Rating -->
-                <div class="mb-8">
-                    <label class="block text-sm font-semibold text-neutral-700 mb-3">Đánh giá tổng thể</label>
-                    <div class="flex items-center gap-2">
-                        <div class="flex gap-1" id="ratingStars">
-                            <button type="button" class="star-btn text-3xl text-neutral-300 hover:text-yellow-400 transition-colors" data-rating="1">★</button>
-                            <button type="button" class="star-btn text-3xl text-neutral-300 hover:text-yellow-400 transition-colors" data-rating="2">★</button>
-                            <button type="button" class="star-btn text-3xl text-neutral-300 hover:text-yellow-400 transition-colors" data-rating="3">★</button>
-                            <button type="button" class="star-btn text-3xl text-neutral-300 hover:text-yellow-400 transition-colors" data-rating="4">★</button>
-                            <button type="button" class="star-btn text-3xl text-neutral-300 hover:text-yellow-400 transition-colors" data-rating="5">★</button>
-                        </div>
-                        <span id="ratingText" class="text-sm text-neutral-600 ml-2">Chọn số sao</span>
+                    <div>
+                        <label for="reviewTitle" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Tiêu đề đánh giá</label>
+                        <input id="reviewTitle" type="text" name="title" maxlength="150"
+                               placeholder="Tóm tắt trải nghiệm của bạn..."
+                               class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-teal-500 focus:outline-none" />
                     </div>
-                </div>
 
-                <!-- Review Title -->
-                <div class="mb-6">
-                    <label class="block text-sm font-semibold text-neutral-700 mb-3">Tiêu đề đánh giá</label>
-                    <input type="text" placeholder="Tóm tắt trải nghiệm của bạn..." class="w-full px-4 py-3 border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
-                </div>
-
-                <!-- Review Content -->
-                <div class="mb-6">
-                    <label class="block text-sm font-semibold text-neutral-700 mb-3">Nội dung đánh giá</label>
-                    <textarea rows="6" placeholder="Chia sẻ chi tiết về chất lượng sản phẩm, dịch vụ giao hàng, đóng gói..." class="w-full px-4 py-3 border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none"></textarea>
-                    <p class="text-sm text-neutral-500 mt-2">Tối thiểu 50 ký tự</p>
-                </div>
-
-                <!-- Image Upload -->
-                <div class="mb-8">
-                    <label class="block text-sm font-semibold text-neutral-700 mb-3">Thêm hình ảnh (tùy chọn)</label>
-                    <div class="border-2 border-dashed border-neutral-300 rounded-xl p-8 text-center hover:border-primary transition-colors">
-                        <svg class="w-12 h-12 text-neutral-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-                        </svg>
-                        <p class="text-neutral-600 mb-2">Kéo thả hình ảnh vào đây hoặc</p>
-                        <button type="button" class="text-primary font-semibold hover:text-primary-dark">Chọn file</button>
-                        <p class="text-sm text-neutral-500 mt-2">PNG, JPG tối đa 5MB</p>
+                    <div>
+                        <label for="reviewContent" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Nội dung đánh giá *</label>
+                        <textarea id="reviewContent" name="content" rows="5" required maxlength="2000"
+                                  placeholder="Chia sẻ chi tiết về chất lượng sản phẩm, đóng gói, giao hàng..."
+                                  class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-teal-500 focus:outline-none"></textarea>
                     </div>
-                </div>
 
-                <!-- Submit Button -->
-                <div class="flex gap-4">
-                    <button type="submit" class="flex-1 bg-primary text-white py-4 rounded-xl font-semibold hover:bg-primary-dark transition-colors">
+                    <div>
+                        <label for="reviewImage" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Hình ảnh thực tế (tùy chọn)</label>
+                        <input id="reviewImage" type="file" name="image" accept="image/*" class="text-xs text-slate-600" />
+                    </div>
+
+                    <button type="submit"
+                            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-sm transition-colors">
                         Gửi đánh giá
                     </button>
-                    <button type="button" class="px-8 py-4 border border-neutral-200 text-neutral-600 rounded-xl font-semibold hover:bg-neutral-50 transition-colors">
-                        Hủy
-                    </button>
-                </div>
+                </form>
             </div>
+
+            <aside class="space-y-6">
+                <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 space-y-3">
+                    <h3 class="text-sm font-bold text-slate-900">Quy định đánh giá</h3>
+                    <ul class="space-y-2 text-xs text-slate-600">
+                        <li>• Mỗi sản phẩm trong một đơn hàng được đánh giá một lần.</li>
+                        <li>• Chỉ áp dụng cho đơn đã giao hoặc đã hoàn tất.</li>
+                        <li>• Không dùng từ ngữ thô tục hoặc spam quảng cáo.</li>
+                    </ul>
+                </div>
+            </aside>
         </div>
 
-        <!-- Sidebar -->
-        <div class="space-y-6">
-            <!-- Review Guidelines -->
-            <div class="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6">
-                <h4 class="font-semibold text-neutral-800 mb-4 flex items-center gap-2">
-                    <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                    Hướng dẫn viết đánh giá
-                </h4>
-                <ul class="space-y-3 text-sm text-neutral-600">
-                    <li class="flex items-start gap-2">
-                        <svg class="w-4 h-4 text-primary mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                        Chia sẻ trải nghiệm thực tế về sản phẩm
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <svg class="w-4 h-4 text-primary mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                        Đánh giá chất lượng, đóng gói, giao hàng
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <svg class="w-4 h-4 text-primary mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                        Thêm hình ảnh thực tế của sản phẩm
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <svg class="w-4 h-4 text-primary mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                        Sử dụng ngôn ngữ lịch sự, tích cực
-                    </li>
-                </ul>
+        <!-- Review History -->
+        <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <h2 class="text-lg font-bold text-slate-900">Lịch sử đánh giá của tôi</h2>
+                <form th:action="@{/reviews}" method="get" class="flex flex-wrap items-center gap-2">
+                    <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm sản phẩm hoặc nội dung..."
+                           class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    <select name="star" class="rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                        <option value="">Tất cả sao</option>
+                        <option th:each="s : ${ {5, 4, 3, 2, 1} }" th:value="${s}" th:text="${s + ' sao'}"
+                                th:selected="${starFilter != null and starFilter == s}">5 sao</option>
+                    </select>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold">Lọc</button>
+                </form>
             </div>
 
-            <!-- Reward Info -->
-            <div class="bg-gradient-to-br from-accent/10 to-accent/5 rounded-2xl p-6">
-                <h4 class="font-semibold text-neutral-800 mb-4 flex items-center gap-2">
-                    <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
-                    </svg>
-                    Phần thưởng đánh giá
-                </h4>
-                <div class="space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm text-neutral-600">Đánh giá có hình ảnh</span>
-                        <span class="font-semibold text-accent">+50 điểm</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm text-neutral-600">Đánh giá chi tiết</span>
-                        <span class="font-semibold text-accent">+30 điểm</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm text-neutral-600">Đánh giá cơ bản</span>
-                        <span class="font-semibold text-accent">+20 điểm</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- My Reviews History -->
-    <div class="mt-12">
-        <h3 class="font-display text-2xl font-semibold text-neutral-800 mb-6">Lịch sử đánh giá của tôi</h3>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-neutral-200 overflow-hidden">
-            <div class="p-6 border-b border-neutral-200">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-4">
-                        <input type="text" placeholder="Tìm kiếm đánh giá..." class="px-4 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
-                        <select class="px-4 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
-                            <option value="">Tất cả đánh giá</option>
-                            <option value="5">5 sao</option>
-                            <option value="4">4 sao</option>
-                            <option value="3">3 sao</option>
-                            <option value="2">2 sao</option>
-                            <option value="1">1 sao</option>
-                        </select>
-                    </div>
-                    <span class="text-sm text-neutral-600">Tổng: 12 đánh giá</span>
-                </div>
-            </div>
-
-            <div class="divide-y divide-neutral-200">
-                <!-- Review Item 1 -->
-                <div class="p-6">
-                    <div class="flex gap-4">
-                        <img src="/placeholder.svg?height=80&width=80" alt="Product" class="w-20 h-20 object-cover rounded-lg flex-shrink-0">
-                        <div class="flex-1">
-                            <div class="flex items-start justify-between mb-2">
-                                <h4 class="font-semibold text-neutral-800">Lốc 6 hộp sữa đậu nành canxi plus Fami 200ml</h4>
-                                <span class="text-sm text-neutral-500">15/01/2024</span>
-                            </div>
-                            <div class="flex items-center gap-2 mb-3">
-                                <div class="flex text-yellow-400">
-                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
-                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
-                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
-                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
-                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
-                                </div>
-                                <span class="text-sm text-neutral-600">Sản phẩm tuyệt vời!</span>
-                            </div>
-                            <p class="text-neutral-600 mb-3">Sữa đậu nành rất ngon, vị ngọt tự nhiên. Con tôi rất thích uống. Giao hàng nhanh, đóng gói cẩn thận. Sẽ mua lại.</p>
-                            <div class="flex items-center gap-4">
-                                <span class="text-sm text-primary bg-primary/10 px-2 py-1 rounded">Đã duyệt</span>
-                                <span class="text-sm text-neutral-500">156 người thấy hữu ích</span>
-                                <button class="text-sm text-primary hover:text-primary-dark">Chỉnh sửa</button>
-                            </div>
+            <div th:if="${!myReviews.isEmpty()}" class="divide-y divide-slate-100">
+                <div th:each="rev : ${myReviews.content}" class="p-6 flex gap-4">
+                    <img th:src="${rev.product.imageUrl}" th:alt="${rev.product.name}" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-slate-100" loading="lazy" />
+                    <div class="flex-1 space-y-1.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <a th:href="@{'/product/detailproduct/' + ${rev.product.product_id}}" th:text="${rev.product.name}"
+                               class="text-sm font-bold text-slate-900 hover:text-teal-600">Sản phẩm</a>
+                            <span class="text-xs text-slate-400" th:text="${#temporals.format(rev.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Review Item 2 -->
-                <div class="p-6">
-                    <div class="flex gap-4">
-                        <img src="/placeholder.svg?height=80&width=80" alt="Product" class="w-20 h-20 object-cover rounded-lg flex-shrink-0">
-                        <div class="flex-1">
-                            <div class="flex items-start justify-between mb-2">
-                                <h4 class="font-semibold text-neutral-800">DOWNY Nước giặt vượn hoa thơm ngát 2.65kg</h4>
-                                <span class="text-sm text-neutral-500">10/01/2024</span>
-                            </div>
-                            <div class="flex items-center gap-2 mb-3">
-                                <div class="flex text-yellow-400">
-                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
-                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
-                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
-                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
-                                    <svg class="w-4 h-4 text-neutral-300 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
-                                </div>
-                                <span class="text-sm text-neutral-600">Chất lượng tốt</span>
-                            </div>
-                            <p class="text-neutral-600 mb-3">Nước giặt có mùi thơm dễ chịu, giặt sạch tốt. Giá cả hợp lý so với chất lượng.</p>
-                            <div class="flex items-center gap-4">
-                                <span class="text-sm text-yellow-600 bg-yellow-100 px-2 py-1 rounded">Đang duyệt</span>
-                                <button class="text-sm text-primary hover:text-primary-dark">Chỉnh sửa</button>
-                            </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="text-amber-400 font-bold" th:text="${rev.rating + ' ★'}">5 ★</span>
+                            <span th:if="${rev.title != null}" class="font-semibold text-slate-700" th:text="${rev.title}"></span>
+                            <span th:if="${rev.hidden}" class="px-2 py-0.5 rounded bg-slate-100 text-slate-500">Đã ẩn</span>
                         </div>
+                        <p class="text-xs text-slate-600" th:text="${rev.content}"></p>
+                        <img th:if="${rev.imageUrl != null and !#strings.isEmpty(rev.imageUrl)}" th:src="${rev.imageUrl}"
+                             th:alt="${rev.product.name}" class="w-20 h-20 object-cover rounded-lg border border-slate-200 mt-2" loading="lazy" />
                     </div>
                 </div>
             </div>
-
-            <!-- Pagination -->
-            <div class="p-6 border-t border-neutral-200">
-                <div class="flex items-center justify-between">
-                    <span class="text-sm text-neutral-600">Hiển thị 1-10 trong 12 đánh giá</span>
-                    <div class="flex gap-2">
-                        <button class="px-3 py-2 border border-neutral-200 rounded-lg text-neutral-400 cursor-not-allowed">Trước</button>
-                        <button class="px-3 py-2 bg-primary text-white rounded-lg">1</button>
-                        <button class="px-3 py-2 border border-neutral-200 rounded-lg hover:bg-neutral-50">2</button>
-                        <button class="px-3 py-2 border border-neutral-200 rounded-lg hover:bg-neutral-50">Sau</button>
-                    </div>
-                </div>
+            <div th:if="${myReviews.isEmpty()}" class="p-8 text-center text-sm text-slate-500">
+                Bạn chưa gửi đánh giá nào.
             </div>
-        </div>
-    </div>
-</main>
+        </section>
+    </main>
+</div>
 
-<!-- Footer -->
-<footer class="bg-neutral-800 text-white py-16 mt-16">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-            <div>
-                <h3 class="font-display text-2xl font-bold text-primary mb-6">WinMart</h3>
-                <p class="text-neutral-300 mb-6 leading-relaxed">
-                    Công Ty Cổ Phần Dịch Vụ Thương Mại Tổng Hợp WinCommerce
-                </p>
-            </div>
-
-            <div>
-                <h4 class="font-semibold text-lg mb-6">Về chúng tôi</h4>
-                <ul class="space-y-3 text-neutral-300">
-                    <li><a href="#" class="hover:text-primary transition-colors">Giới thiệu về WinMart</a></li>
-                    <li><a href="#" class="hover:text-primary transition-colors">Danh sách cửa hàng</a></li>
-                    <li><a href="#" class="hover:text-primary transition-colors">Chính sách bảo mật</a></li>
-                </ul>
-            </div>
-
-            <div>
-                <h4 class="font-semibold text-lg mb-6">Hỗ trợ khách hàng</h4>
-                <ul class="space-y-3 text-neutral-300">
-                    <li><a href="#" class="hover:text-primary transition-colors">Trung tâm hỗ trợ</a></li>
-                    <li><a href="#" class="hover:text-primary transition-colors">Chính sách giao hàng</a></li>
-                    <li><a href="#" class="hover:text-primary transition-colors">Chính sách đổi trả</a></li>
-                </ul>
-            </div>
-
-            <div>
-                <h4 class="font-semibold text-lg mb-6">Liên hệ</h4>
-                <div class="space-y-4 text-neutral-300">
-                    <p>Hotline: 0247 1066866</p>
-                    <p>Email: cskh@winmart.masangroup.com</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="border-t border-neutral-700 pt-8">
-            <p class="text-neutral-400 text-sm text-center">© 2024 WinMart. Tất cả quyền được bảo lưu.</p>
-        </div>
-    </div>
-</footer>
+<div th:replace="~{component/footer :: footer}"></div>
 
 <script>
-    // Rating Stars Functionality
-    const starButtons = document.querySelectorAll('.star-btn');
-    const ratingText = document.getElementById('ratingText');
-    let currentRating = 0;
-
-    const ratingLabels = {
-        1: 'Rất không hài lòng',
-        2: 'Không hài lòng',
-        3: 'Bình thường',
-        4: 'Hài lòng',
-        5: 'Rất hài lòng'
-    };
-
-    starButtons.forEach(button => {
-        button.addEventListener('click', function() {
-            currentRating = parseInt(this.dataset.rating);
-            updateStars();
-            ratingText.textContent = ratingLabels[currentRating];
-        });
-
-        button.addEventListener('mouseenter', function() {
-            const hoverRating = parseInt(this.dataset.rating);
-            highlightStars(hoverRating);
-        });
-    });
-
-    document.getElementById('ratingStars').addEventListener('mouseleave', function() {
-        updateStars();
-    });
-
-    function updateStars() {
-        starButtons.forEach((button, index) => {
-            if (index < currentRating) {
-                button.classList.remove('text-neutral-300');
-                button.classList.add('text-yellow-400');
-            } else {
-                button.classList.remove('text-yellow-400');
-                button.classList.add('text-neutral-300');
-            }
-        });
-    }
-
-    function highlightStars(rating) {
-        starButtons.forEach((button, index) => {
-            if (index < rating) {
-                button.classList.remove('text-neutral-300');
-                button.classList.add('text-yellow-400');
-            } else {
-                button.classList.remove('text-yellow-400');
-                button.classList.add('text-neutral-300');
-            }
-        });
-    }
-
-    // Product Selection
-    const productSelect = document.querySelector('select');
-    const selectedProduct = document.getElementById('selectedProduct');
-
-    productSelect.addEventListener('change', function() {
-        if (this.value) {
-            selectedProduct.classList.remove('hidden');
-        } else {
-            selectedProduct.classList.add('hidden');
+    (function () {
+        const select = document.getElementById('eligibleItemSelect');
+        const orderInput = document.getElementById('orderIdInput');
+        const productInput = document.getElementById('productIdInput');
+        if (select && orderInput && productInput) {
+            select.addEventListener('change', function () {
+                const parts = this.value.split(':');
+                if (parts.length === 2) {
+                    orderInput.value = parts[0];
+                    productInput.value = parts[1];
+                }
+            });
         }
-    });
+
+        const stars = document.querySelectorAll('.star-btn');
+        const ratingInput = document.getElementById('ratingInput');
+        const ratingText = document.getElementById('ratingText');
+        const labels = {
+            1: '1 sao - Rất tệ',
+            2: '2 sao - Chưa hài lòng',
+            3: '3 sao - Bình thường',
+            4: '4 sao - Hài lòng',
+            5: '5 sao - Rất hài lòng'
+        };
+        stars.forEach(btn => {
+            btn.addEventListener('click', function () {
+                const val = parseInt(this.dataset.rating, 10);
+                if (ratingInput) ratingInput.value = val;
+                if (ratingText) ratingText.textContent = labels[val] || '';
+                stars.forEach(s => {
+                    const active = parseInt(s.dataset.rating, 10) <= val;
+                    s.classList.toggle('text-amber-400', active);
+                    s.classList.toggle('text-slate-300', !active);
+                });
+            });
+        });
+    })();
 </script>
 </body>
 </html>

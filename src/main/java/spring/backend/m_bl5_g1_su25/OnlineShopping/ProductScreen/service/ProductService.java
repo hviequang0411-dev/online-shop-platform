@@ -16,6 +16,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.Cate
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductImageRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.cache.CacheNames;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.web.PageParams;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.storage.ImageThumbnailService;
 
 import java.math.BigDecimal;
@@ -159,9 +160,16 @@ public class ProductService {
                 .orElse(null);
     }
 
+    @Transactional(readOnly = true)
     public Page<Product> findRelatedProducts(Integer productId, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        return productRepository.findRelatedProducts(productId, pageable);
+        Product target = productRepository.findById(productId).orElse(null);
+        if (target == null || target.getEffectivePrice() == null) {
+            return Page.empty();
+        }
+        BigDecimal effectivePrice = target.getEffectivePrice();
+        BigDecimal minPrice = effectivePrice.multiply(new BigDecimal("0.70"));
+        BigDecimal maxPrice = effectivePrice.multiply(new BigDecimal("1.30"));
+        return productRepository.findRelatedProducts(productId, minPrice, maxPrice, PageParams.of(page, size));
     }
 
     public void importProducts(List<Product> importedProducts) {

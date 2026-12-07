@@ -11,6 +11,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.enums.Status;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -31,10 +32,12 @@ public interface ProductRepository extends JpaRepository<Product, Integer>, JpaS
     Page<Product> searchProducts(String search, String category, Pageable pageable);
 
     long countByQuantityGreaterThan(int qty);
+
     long countByQuantityBetween(int min, int max);
+
     @Query("SELECT COUNT(p) FROM Product p WHERE p.quantity = :quantity")
     long countByQuantity(int quantity);
-    // Thêm phương thức tùy chỉnh để lấy danh sách nhà cung cấp duy nhất
+
     @Query("SELECT DISTINCT p.supplier.name FROM Product p WHERE p.supplier IS NOT NULL")
     List<String> findAllSuppliers();
 
@@ -42,13 +45,23 @@ public interface ProductRepository extends JpaRepository<Product, Integer>, JpaS
 
     @Query("SELECT p FROM Product p JOIN p.categories c WHERE c.name = :name")
     List<Product> findByCategories_Name(@Param("name") String name);
-    @Query("SELECT p FROM Product p JOIN p.categories c " +
-            "WHERE c IN (SELECT c2 FROM Product pr JOIN pr.categories c2 WHERE pr.product_id = :productId) " +
-            "AND p.product_id <> :productId")
-    Page<Product> findRelatedProducts(@Param("productId") Integer productId, Pageable pageable);
+
+    @Query("""
+        SELECT DISTINCT p FROM Product p JOIN p.categories c
+        WHERE c IN (SELECT c2 FROM Product pr JOIN pr.categories c2 WHERE pr.product_id = :productId)
+          AND p.product_id <> :productId
+          AND (CASE WHEN p.salePrice > 0 AND p.salePrice < p.price THEN p.salePrice ELSE p.price END)
+              BETWEEN :minPrice AND :maxPrice
+        ORDER BY p.soldCount DESC, p.product_id DESC
+    """)
+    Page<Product> findRelatedProducts(
+            @Param("productId") Integer productId,
+            @Param("minPrice") BigDecimal minPrice,
+            @Param("maxPrice") BigDecimal maxPrice,
+            Pageable pageable);
+
     @Query("SELECT DISTINCT p.supplier.name FROM Product p WHERE p.supplier IS NOT NULL")
     List<String> findDistinctSuppliers();
-
 
     @Query("SELECT COUNT(p) FROM Product p WHERE p.quantity > p.minQuantity")
     long countByQuantityGreaterThanMinQuantity();
@@ -56,9 +69,9 @@ public interface ProductRepository extends JpaRepository<Product, Integer>, JpaS
     @Query("SELECT COUNT(p) FROM Product p WHERE p.quantity BETWEEN :min AND p.minQuantity")
     long countLowStockProductsByMinQuantity(@Param("min") int min);
 
-
     @Query("SELECT DISTINCT p.brand FROM Product p")
     List<String> getBrand();
+
     Optional<Product> findBySku(String sku);
 
     @Query("SELECT DISTINCT p FROM Product p JOIN p.categories c WHERE c.category_id IN :categoryIds")
@@ -79,6 +92,12 @@ public interface ProductRepository extends JpaRepository<Product, Integer>, JpaS
     default long countOutOfStockProducts() {
         return countOutOfStockProducts(Status.OUT_STOCK);
     }
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Product p SET p.rating = :rating, p.reviewCount = :reviewCount WHERE p.product_id = :productId")
+    int updateRatingSummary(@Param("productId") Integer productId,
+                            @Param("rating") double rating,
+                            @Param("reviewCount") int reviewCount);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""

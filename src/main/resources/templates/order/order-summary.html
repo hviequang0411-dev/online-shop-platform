@@ -110,6 +110,11 @@
                                         <img th:src="${item.product.imageUrl}" class="hidden h-auto w-full max-h-full " src="https://flowbite.s3.amazonaws.com/blocks/e-commerce/imac-front-dark.svg" alt="imac image" />
                                     </a>
                                     <a th:href="@{/cart/product/{id}(id=${item.product.product_id})}" th:text="${item.product.name}" class="hover:underline">Apple iMac 27”</a>
+                                    <a th:if="${order.status == T(spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus).DELIVERED or order.status == T(spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus).COMPLETED}"
+                                       th:href="@{/reviews(orderId=${order.order_id}, productId=${item.product.product_id})}"
+                                       class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100">
+                                        Viết đánh giá
+                                    </a>
                                 </div>
                             </td>
 

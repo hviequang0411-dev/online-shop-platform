@@ -118,3 +118,17 @@ INSERT IGNORE INTO product_image (image_id, product_id, url, thumbnail_url, sort
     (1, 1, '/uploads/sony_wh1000xm5.jpg', '/uploads/sony_wh1000xm5.jpg', 0, NOW(6)),
     (2, 2, '/uploads/philips_airfryer.jpg', '/uploads/philips_airfryer.jpg', 0, NOW(6)),
     (3, 5, '/uploads/apple_watch8.jpg', '/uploads/apple_watch8.jpg', 0, NOW(6));
+
+INSERT IGNORE INTO payment (payment_id, payment_type, created_at, user_id) VALUES
+    (1001, 'CASH_ON_DELIVERY', NOW(6) - INTERVAL 10 DAY, 3);
+
+INSERT IGNORE INTO `order` (order_id, subtotal, discount, shipping_fee, tax, grand_total, status, payment_status, paid_at, created_at, updated_at, customer_id, payment_id, shipping_address, recipient_name, phone_number, street_address, ward_name, district_name, province_name, voucher_code) VALUES
+    (1001, 8575000.00, 0.00, 0.00, 0.00, 8575000.00, 'COMPLETED', 'PAID', NOW(6) - INTERVAL 9 DAY, NOW(6) - INTERVAL 10 DAY, NOW(6) - INTERVAL 9 DAY, 3, 1001, '123 Nguyễn Huệ, Phường Bến Nghé, TP. Hồ Chí Minh', 'Khách Hàng Mẫu', '0900000003', '123 Nguyễn Huệ', 'Phường Bến Nghé', 'Quận 1', 'Thành phố Hồ Chí Minh', NULL);
+
+INSERT IGNORE INTO order_detail (order_detail_id, order_id, product_id, quantity, unit_price, line_total) VALUES
+    (1001, 1001, 1, 1, 7990000.00, 7990000.00),
+    (1002, 1001, 4, 1, 585000.00, 585000.00);
+
+INSERT IGNORE INTO product_review (review_id, product_id, user_id, order_id, rating, title, content, image_url, hidden, created_at) VALUES
+    (1, 1, 3, 1001, 5, 'Chống ồn rất tốt', 'Tai nghe êm tai, pin dùng cả tuần mới phải sạc lại.', '/uploads/sony_wh1000xm5.jpg', b'0', NOW(6) - INTERVAL 8 DAY),
+    (2, 4, 3, 1001, 5, 'Vải mát thoáng khí', 'Áo mặc thoải mái, form chuẩn đúng như mô tả.', NULL, b'0', NOW(6) - INTERVAL 8 DAY);
