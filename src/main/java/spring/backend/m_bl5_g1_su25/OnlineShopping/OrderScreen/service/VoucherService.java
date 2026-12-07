@@ -63,6 +63,16 @@ public class VoucherService {
         if (claimed == 0) {
             throw new BusinessException("Mã giảm giá \"" + voucher.getCode() + "\" đã hết lượt sử dụng hoặc hết hạn");
         }
+        // OrderServiceImpl.checkout already locks the customer's user row, so one customer's checkouts run one at a
+        // time. This check does not rely on that: claimUsage holds the voucher row lock until the checkout commits,
+        // and the locking re-count sees usages committed by concurrent checkouts, which the snapshot read in
+        // validateEligibility can miss. Throwing here rolls back the whole checkout, including the claim above.
+        if (userId != null && voucher.getPerUserLimit() != null && voucher.getPerUserLimit() > 0) {
+            long userCount = voucherUsageRepository.countActiveByVoucherAndUserLocking(voucher.getVoucherId(), userId);
+            if (userCount >= voucher.getPerUserLimit()) {
+                throw new BusinessException("Bạn đã sử dụng hết lượt cho mã giảm giá \"" + voucher.getCode() + "\"");
+            }
+        }
         return computeApplication(voucher, nonNegative(subtotal), normalizedShip);
     }
 

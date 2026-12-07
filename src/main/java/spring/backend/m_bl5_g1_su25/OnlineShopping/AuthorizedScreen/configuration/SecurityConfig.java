@@ -203,7 +203,6 @@ public class SecurityConfig {
                     "/suppliers/**",
                     "/api/suppliers/**",
                     "/inventory/**",
-                    "/transactions/**",
                     "/customerService/reportViewForStaff",
                     "/customerService/*/respondFormForStaff",
                     "/customerService/*/respond"

@@ -42,7 +42,7 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void anonymousUsersAreRedirectedFromProtectedPagesAndBlockedFromApis() throws Exception {
-        for (String url : List.of("/account-list", "/staff/orders", "/product", "/suppliers", "/inventory", "/transactions")) {
+        for (String url : List.of("/account-list", "/staff/orders", "/product", "/suppliers", "/inventory")) {
             mockMvc.perform(get(url))
                     .andExpect(status().is3xxRedirection())
                     .andExpect(redirectedUrlPattern("**/authority/signin"));
@@ -60,7 +60,7 @@ class SecurityAccessControlIntegrationTest extends AbstractIntegrationTest {
         User staff = createStaffUser("staff_rbac", "Secret@123");
         User admin = createAdminUser("admin_rbac", "Secret@123");
 
-        for (String staffOrAdminUrl : List.of("/account-list", "/staff/orders", "/suppliers", "/transactions")) {
+        for (String staffOrAdminUrl : List.of("/account-list", "/staff/orders", "/suppliers")) {
             mockMvc.perform(get(staffOrAdminUrl).with(user(CustomUserDetails.from(customer))))
                     .andExpect(status().isForbidden());
         }

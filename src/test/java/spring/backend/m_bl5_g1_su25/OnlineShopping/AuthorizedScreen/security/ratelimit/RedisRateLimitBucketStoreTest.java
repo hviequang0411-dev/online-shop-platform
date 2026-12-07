@@ -58,4 +58,24 @@ class RedisRateLimitBucketStoreTest {
 
         assertThat(instanceB.tryConsume(key, 1)).isTrue();
     }
+
+    @Test
+    void unreachableRedisDoesNotFailConstructionAndRequestsAreAllowed() {
+        // Nothing listens on port 1: construction must not connect, and every request fails open.
+        RedisURI unreachable = RedisURI.builder()
+                .withHost("127.0.0.1")
+                .withPort(1)
+                .withTimeout(java.time.Duration.ofSeconds(1))
+                .build();
+        RedisRateLimitBucketStore store = new RedisRateLimitBucketStore(unreachable);
+        try {
+            for (int i = 0; i < 5; i++) {
+                assertThat(store.tryConsume("down:" + i, 1)).isTrue();
+                assertThat(store.tryConsume("down:" + i, 1)).isTrue();
+            }
+            store.reset();
+        } finally {
+            store.destroy();
+        }
+    }
 }

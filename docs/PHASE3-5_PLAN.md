@@ -17,7 +17,7 @@ Những điểm dưới đây quyết định thứ tự và cách làm; mỗi �
 | Sản phẩm | Không có `slug`, `weight`, danh mục cha, bảng ảnh; `description` chỉ `VARCHAR(255)`; có sẵn cột `rating`, `review_count` nhưng không có bảng đánh giá; template `product/rating.html` đã có. | Mỗi tính năng catalog cần một migration riêng. |
 | Giỏ hàng | Người đã đăng nhập: bảng `cart_item`. Khách chưa đăng nhập: giỏ trong session (Redis) `productId → quantity`, gộp vào `cart_item` khi đăng nhập — đã làm (`GuestCartService`); khi merge, giữ bản của Giai đoạn 3 (xem `PHASE3_REPORT.md` mục 7). | 3B-5 (chọn sản phẩm để thanh toán) cần xử lý cả hai loại giỏ. |
 | Giao diện | Template dùng **Tailwind qua CDN** (`cdn.tailwindcss.com`) + `theme.css`, không dùng Bootstrap; header/footer/breadcrumb đã tách trong `component/`. | Giai đoạn 4 cần chốt lại lựa chọn CSS (xem mục 4.1). CSP ở Giai đoạn 5 phụ thuộc việc bỏ CDN script này. |
-| Nợ kỹ thuật thấy khi review | `StaffOrderService.getAllOrders()` = `findAll()` không phân trang; `TransactionController` trả về view `transaction-list`/`transaction-detail` **không tồn tại**; `ProductController.updateProduct` bind thẳng entity `Product` từ form (mass assignment); `OrderRequest` không có Bean Validation. | Đưa vào Giai đoạn 5 (hiệu năng/bảo mật), trừ khi hạng mục Giai đoạn 3 đụng tới thì sửa luôn. |
+| Nợ kỹ thuật thấy khi review | `StaffOrderService.getAllOrders()` = `findAll()` không phân trang; ~~`TransactionController` trả về view không tồn tại~~ (đã xóa cả controller); ~~`ProductController.updateProduct` bind thẳng entity `Product`~~ (đã chuyển sang `ProductUpdateForm` có validate); `OrderRequest` không có Bean Validation. | Đưa vào Giai đoạn 5 (hiệu năng/bảo mật), trừ khi hạng mục Giai đoạn 3 đụng tới thì sửa luôn. |
 
 Ký hiệu cỡ việc: **S** ≈ vài giờ, **M** ≈ 1–2 ngày, **L** ≈ 3–5 ngày cho một người quen code base (ước lượng thô, dùng để so sánh tương đối).
 
@@ -131,7 +131,7 @@ Khung giờ + giá khuyến mãi + giới hạn số lượng; trừ suất bằ
 
 - Security headers qua Spring Security: CSP (cần xong Giai đoạn 4 — bỏ CDN script, chuyển inline script sang file hoặc dùng nonce), HSTS (prod), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`.
 - Cookie: `SESSION` đã HttpOnly + SameSite=Lax + Secure ở prod — kiểm lại cookie khác (remember-me nếu thêm).
-- Bean Validation cho mọi form/DTO (`OrderRequest`, đăng ký, hồ sơ, sản phẩm, voucher, đánh giá…) + hiển thị lỗi theo field; bỏ bind thẳng entity `Product` trong `ProductController.updateProduct` (dùng DTO có danh sách field cho phép).
+- Bean Validation cho mọi form/DTO (`OrderRequest`, đăng ký, hồ sơ, sản phẩm, voucher, đánh giá…) + hiển thị lỗi theo field. (`ProductController.updateProduct` đã dùng `ProductUpdateForm`.)
 - Dọn endpoint chết (`TransactionController` trả view không tồn tại); quét phụ thuộc (OWASP Dependency-Check hoặc GitHub dependency review trong CI); rà soát upload, phân quyền mọi endpoint mới của Giai đoạn 3 bằng test MockMvc như Giai đoạn 1.
 
 ### 5.3 Test tải
