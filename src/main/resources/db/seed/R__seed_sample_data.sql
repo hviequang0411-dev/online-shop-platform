@@ -112,7 +112,8 @@ INSERT IGNORE INTO voucher (code, type, value, max_discount, min_order_amount, u
 UPDATE product
 SET slug = CONCAT('sp-', product_id),
     search_text = LOWER(CONCAT_WS(' ', name, COALESCE(brand, ''), description))
-WHERE slug IS NULL OR slug LIKE 'sp-%';
+WHERE slug IS NULL;
+-- The app replaces these sp-<id> placeholders with name-based slugs at startup (ProductSlugBackfill).
 
 INSERT IGNORE INTO product_image (image_id, product_id, url, thumbnail_url, sort_order, created_at) VALUES
     (1, 1, '/uploads/sony_wh1000xm5.jpg', '/uploads/sony_wh1000xm5.jpg', 0, NOW(6)),

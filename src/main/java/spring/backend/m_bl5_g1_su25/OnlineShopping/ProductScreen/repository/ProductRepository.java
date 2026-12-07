@@ -118,4 +118,18 @@ public interface ProductRepository extends JpaRepository<Product, Integer>, JpaS
         WHERE p.product_id = :productId
     """)
     int restoreStock(@Param("productId") Integer productId, @Param("qty") int qty);
+
+    /**
+     * Products whose slug is missing or is still the placeholder {@code sp-<id>} that V14 and the sample seed write
+     * with plain SQL (which cannot run Product.syncSlugAndSearchText). Rows: product_id, name, brand, description.
+     */
+    @Query(value = """
+        SELECT product_id, name, brand, description FROM product
+        WHERE slug IS NULL OR slug = CONCAT('sp-', product_id)
+    """, nativeQuery = true)
+    List<Object[]> findRowsWithPlaceholderSlug();
+
+    @Modifying
+    @Query("UPDATE Product p SET p.slug = :slug, p.searchText = :searchText WHERE p.product_id = :id")
+    int updateSlugAndSearchText(@Param("id") Integer id, @Param("slug") String slug, @Param("searchText") String searchText);
 }
