@@ -122,6 +122,7 @@ app:
       store: ${RATE_LIMIT_STORE:redis}
       signin-per-minute: ${RATE_LIMIT_SIGNIN_PER_MINUTE:10}
       forgot-password-per-minute: ${RATE_LIMIT_FORGOT_PASSWORD_PER_MINUTE:5}
+      resend-verification-per-minute: ${RATE_LIMIT_RESEND_VERIFICATION_PER_MINUTE:5}
     login:
       max-attempts: ${LOGIN_MAX_ATTEMPTS:5}
       lock-duration-minutes: ${LOGIN_LOCK_DURATION_MINUTES:15}
@@ -145,6 +146,8 @@ app:
   orders:
     unpaid-expire-minutes: ${ORDER_UNPAID_EXPIRE_MINUTES:30}
     auto-cancel-cron: ${ORDER_AUTO_CANCEL_CRON:0 * * * * *}
+  outbox:
+    poll-ms: ${OUTBOX_POLL_MS:5000}
   scheduling:
     enabled: ${SCHEDULING_ENABLED:true}
   shipping:

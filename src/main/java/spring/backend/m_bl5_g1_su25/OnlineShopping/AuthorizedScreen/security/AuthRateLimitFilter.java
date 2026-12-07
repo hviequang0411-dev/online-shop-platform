@@ -13,12 +13,13 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.rat
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-/** Limits POST /authority/signin and /authority/forgot-password per client IP (buckets in RateLimitBucketStore). */
+/** Limits POST /authority/signin, /authority/forgot-password and /authority/resend-verification per client IP. */
 @Component
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final String SIGNIN_PATH = "/authority/signin";
     private static final String FORGOT_PASSWORD_PATH = "/authority/forgot-password";
+    private static final String RESEND_VERIFICATION_PATH = "/authority/resend-verification";
 
     private final RateLimitBucketStore bucketStore;
 
@@ -27,6 +28,9 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     @Value("${app.security.rate-limit.forgot-password-per-minute:5}")
     private int forgotPasswordPerMinute;
+
+    @Value("${app.security.rate-limit.resend-verification-per-minute:5}")
+    private int resendVerificationPerMinute;
 
     public AuthRateLimitFilter(RateLimitBucketStore bucketStore) {
         this.bucketStore = bucketStore;
@@ -47,6 +51,8 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             capacity = signinPerMinute;
         } else if (FORGOT_PASSWORD_PATH.equals(path)) {
             capacity = forgotPasswordPerMinute;
+        } else if (RESEND_VERIFICATION_PATH.equals(path)) {
+            capacity = resendVerificationPerMinute;
         } else {
             filterChain.doFilter(request, response);
             return;

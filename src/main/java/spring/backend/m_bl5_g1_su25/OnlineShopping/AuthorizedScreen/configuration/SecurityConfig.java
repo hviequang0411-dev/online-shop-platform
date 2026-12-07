@@ -159,6 +159,8 @@ public class SecurityConfig {
                     "/payment/vnpay/return",
                     "/authority/signin",
                     "/authority/signup",
+                    "/authority/verify-email",
+                    "/authority/resend-verification",
                     "/authority/forgot-password",
                     "/authority/reset-password",
                     "/css/**",

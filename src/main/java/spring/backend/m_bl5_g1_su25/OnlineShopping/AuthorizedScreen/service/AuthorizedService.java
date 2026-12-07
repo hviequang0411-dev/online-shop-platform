@@ -14,4 +14,6 @@ public interface AuthorizedService {
     void sendPasswordResetToken(ForgotPasswordRequest request);
     boolean resetPassword(ResetPasswordRequest request);
     boolean isValidToken(String token);
+    boolean verifyEmailToken(String token);
+    void resendVerificationEmail(String email);
 }

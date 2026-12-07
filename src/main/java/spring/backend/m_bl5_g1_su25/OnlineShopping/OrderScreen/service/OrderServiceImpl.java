@@ -1,6 +1,7 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -40,6 +41,9 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.enums.Role;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.CustomerRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.cache.CacheEvictor;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.event.OrderPlacedEvent;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.event.OrderStatusChangedEvent;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.event.PaymentSucceededEvent;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 
@@ -71,6 +75,7 @@ public class OrderServiceImpl implements OrderService {
     private final VoucherService voucherService;
     private final VnPayGateway vnPayGateway;
     private final UserAddressService userAddressService;
+    private final ApplicationEventPublisher eventPublisher;
 
     private final OrderRepository orderRepository;
     private final OrderDetailRepository orderDetailRepository;
@@ -162,6 +167,15 @@ public class OrderServiceImpl implements OrderService {
         order.setPaymentStatus(PaymentStatus.PAID);
         order.setPaidAt(LocalDateTime.now());
         orderRepository.save(order);
+        String gateway = (order.getPaymentMethod() != null && order.getPaymentMethod().getPaymentType() != null)
+                ? order.getPaymentMethod().getPaymentType().name()
+                : "ONLINE";
+        eventPublisher.publishEvent(new PaymentSucceededEvent(
+                order.getOrder_id(),
+                resolveRecipientEmail(order),
+                resolveRecipientName(order),
+                order.getGrandTotal(),
+                gateway));
     }
 
     @Override
@@ -194,6 +208,7 @@ public class OrderServiceImpl implements OrderService {
             voucherService.releaseForOrder(order.getOrder_id());
         }
 
+        boolean markedPaidOnDelivery = false;
         if ((newStatus == OrderStatus.CANCELLED || newStatus == OrderStatus.RETURNED)
                 && order.getPaymentStatus() == PaymentStatus.PAID) {
             order.setPaymentStatus(PaymentStatus.REFUND_PENDING);
@@ -205,11 +220,31 @@ public class OrderServiceImpl implements OrderService {
                 && order.getPaymentMethod().getPaymentType() == PaymentType.CASH_ON_DELIVERY) {
             order.setPaymentStatus(PaymentStatus.PAID);
             order.setPaidAt(LocalDateTime.now());
+            markedPaidOnDelivery = true;
         }
 
         order.setStatus(newStatus);
         Order saved = orderRepository.save(order);
         recordHistory(saved.getOrder_id(), current, newStatus, actorId, actorName, note);
+
+        String recipientEmail = resolveRecipientEmail(saved);
+        String recipientName = resolveRecipientName(saved);
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(
+                saved.getOrder_id(),
+                recipientEmail,
+                recipientName,
+                current.name(),
+                newStatus.name(),
+                newStatus.getLabel(),
+                note));
+        if (markedPaidOnDelivery) {
+            eventPublisher.publishEvent(new PaymentSucceededEvent(
+                    saved.getOrder_id(),
+                    recipientEmail,
+                    recipientName,
+                    saved.getGrandTotal(),
+                    PaymentType.CASH_ON_DELIVERY.name()));
+        }
         return saved;
     }
 
@@ -396,6 +431,20 @@ public class OrderServiceImpl implements OrderService {
             cartItemRepository.clearCartByUser(user.getUser_id());
         }
 
+        String recipientEmail = (request.getEmail() != null && !request.getEmail().isBlank())
+                ? request.getEmail().trim()
+                : user.getEmail();
+        String recipientName = shippingInformation.getRecipientName() != null
+                ? shippingInformation.getRecipientName()
+                : user.getUsername();
+        eventPublisher.publishEvent(new OrderPlacedEvent(
+                order.getOrder_id(),
+                user.getUser_id(),
+                recipientEmail,
+                recipientName,
+                order.getGrandTotal(),
+                request.getPaymentType().name()));
+
         return order.getOrder_id();
     }
 
@@ -450,6 +499,23 @@ public class OrderServiceImpl implements OrderService {
 
     private boolean isBlank(String s) {
         return s == null || s.isBlank();
+    }
+
+    private String resolveRecipientEmail(Order order) {
+        if (order.getPaymentMethod() != null && order.getPaymentMethod().getUser() != null) {
+            return order.getPaymentMethod().getUser().getEmail();
+        }
+        return null;
+    }
+
+    private String resolveRecipientName(Order order) {
+        if (order.getShippingInformation() != null && order.getShippingInformation().getRecipientName() != null) {
+            return order.getShippingInformation().getRecipientName();
+        }
+        if (order.getPaymentMethod() != null && order.getPaymentMethod().getUser() != null) {
+            return order.getPaymentMethod().getUser().getUsername();
+        }
+        return "Quý khách";
     }
 
     private String normalizeIdempotencyKey(String key) {
