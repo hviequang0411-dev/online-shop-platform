@@ -17,6 +17,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Supplier
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.CategoryService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.ProductService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.SupplierService;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.web.PageParams;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.storage.ImageThumbnailService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.storage.InvalidFileException;
 
@@ -141,6 +142,8 @@ public class ProductController {
             @RequestParam(name = "category_id", required = false) Integer categoryId,
             Model model
     ) {
+        int safePage = PageParams.page(page);
+        int safeSize = PageParams.size(size);
         String resolvedBrand = (brand != null && !brand.isBlank()) ? brand : brands;
         String selectedCategory = "Tất cả sản phẩm";
         if (categoryId != null) {
@@ -152,23 +155,30 @@ public class ProductController {
         BigDecimal minPrice = null;
         BigDecimal maxPrice = null;
 
-        if (priceRange != null && !priceRange.isEmpty()) {
-            String[] parts = priceRange.split("-");
-            minPrice = new BigDecimal(parts[0]);
-            if (parts.length > 1) {
-                maxPrice = new BigDecimal(parts[1]);
+        if (priceRange != null && !priceRange.isBlank()) {
+            try {
+                String[] parts = priceRange.split("-");
+                if (!parts[0].isBlank()) {
+                    minPrice = new BigDecimal(parts[0].trim());
+                }
+                if (parts.length > 1 && !parts[1].isBlank()) {
+                    maxPrice = new BigDecimal(parts[1].trim());
+                }
+            } catch (NumberFormatException ignored) {
+                minPrice = null;
+                maxPrice = null;
             }
         }
 
         Page<Product> products = productService.filterProducts(
-                minPrice, maxPrice, categoryId, resolvedBrand, keyword, minRating, sortBy, page, size
+                minPrice, maxPrice, categoryId, resolvedBrand, keyword, minRating, sortBy, safePage, safeSize
         );
 
         int totalPages = products.getTotalPages();
         List<Integer> pageNumbers = new ArrayList<>();
         if (totalPages > 0) {
-            int start = Math.max(0, page - 2);
-            int end = Math.min(totalPages - 1, page + 2);
+            int start = Math.max(0, safePage - 2);
+            int end = Math.min(totalPages - 1, safePage + 2);
             for (int i = start; i <= end; i++) {
                 pageNumbers.add(i);
             }
@@ -176,7 +186,7 @@ public class ProductController {
 
         model.addAttribute("products", products.getContent());
         model.addAttribute("totalPages", totalPages);
-        model.addAttribute("currentPage", page);
+        model.addAttribute("currentPage", safePage);
         model.addAttribute("pageNumbers", pageNumbers);
         model.addAttribute("brands", productService.getDistinctBrands());
         model.addAttribute("selectedCategory", selectedCategory);

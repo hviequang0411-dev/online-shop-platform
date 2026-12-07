@@ -193,6 +193,7 @@ public class OrderServiceImpl implements OrderService {
                 resolveRecipientName(order),
                 order.getGrandTotal(),
                 gateway));
+        cacheEvictor.adminDashboardChanged();
     }
 
     @Override
@@ -461,6 +462,7 @@ public class OrderServiceImpl implements OrderService {
                 recipientName,
                 order.getGrandTotal(),
                 request.getPaymentType().name()));
+        cacheEvictor.adminDashboardChanged();
 
         return order.getOrder_id();
     }

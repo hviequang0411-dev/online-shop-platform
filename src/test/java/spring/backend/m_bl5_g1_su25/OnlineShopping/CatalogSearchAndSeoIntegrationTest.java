@@ -94,5 +94,12 @@ class CatalogSearchAndSeoIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/robots.txt"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Sitemap: https://shop.test.local/sitemap.xml")));
+
+        // Malformed priceRange and negative page bounds degrade gracefully instead of 500
+        mockMvc.perform(get("/product/list")
+                        .param("priceRange", "invalid-range")
+                        .param("page", "-3")
+                        .param("size", "999"))
+                .andExpect(status().isOk());
     }
 }
