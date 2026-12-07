@@ -5,7 +5,7 @@
 
 ## 1. Kết luận
 
-`main` build sạch và đạt định nghĩa hoàn thành của cả hai giai đoạn. Các lỗi review tìm thấy đã sửa xong. Còn **2 vấn đề nên sửa sớm**, cả hai liên quan đến tiền (mục 4, ưu tiên Cao/Trung bình), cùng một số tồn đọng đã có kế hoạch.
+`main` build sạch và đạt định nghĩa hoàn thành của cả hai giai đoạn. Các lỗi review tìm thấy đã sửa xong. Các vấn đề còn mở A, B, C, D, F và việc bind entity trong `ProductController.updateProduct` đã sửa trên nhánh `phase-2-3-fixes` (mục 4); chỉ còn các tồn đọng đã có kế hoạch cho Giai đoạn 4–5.
 
 ## 2. Kết quả build `main`
 
@@ -54,16 +54,22 @@ Chạy `APP_PORT=8081 MYSQL_PORT=3307 MINIO_CONSOLE_PORT=9011 APP_BASE_URL=http:
 | 7 | Gộp giỏ khách khi đăng nhập không bắt lỗi: nếu gộp hỏng thì đăng nhập trả lỗi 500 dù mật khẩu đúng. | Trung bình | Bọc `try/catch` + log; giỏ khách vẫn giữ trong session. |
 | 8 | Tài liệu lệch với code: quy tắc HTTP Basic của actuator, danh sách migration (`V1`–`V6` thay vì `V1`–`V16`), trạng thái merge/push trong báo cáo Giai đoạn 3, lệnh kiểm tra dùng `spotless:apply` (tự sửa nên không bắt được lỗi format). | Thấp | Đã sửa trong README, ARCHITECTURE, PHASE2_REPORT, PHASE3_REPORT, PHASE3-5_PLAN. |
 
-## 4. Vấn đề còn mở (chưa sửa)
+## 4. Vấn đề còn mở sau review — đã sửa (nhánh `phase-2-3-fixes`)
 
-| # | Vấn đề | Mức | Đề xuất |
+| # | Vấn đề | Mức | Cách sửa |
 | :--- | :--- | :--- | :--- |
-| A | **`POST /transactions/create` đánh dấu đơn đã thanh toán bằng tay.** STAFF/ADMIN gọi được; tạo giao dịch `SUCCESS` và gọi `markPaid` mà không qua VNPay, không ghi `audit_log`. Báo cáo Giai đoạn 3 chỉ gọi đây là "endpoint cũ". | Cao | Xóa endpoint; hoặc giữ thành "ghi nhận thanh toán thủ công" chỉ cho ADMIN, bắt buộc nhập lý do, ghi `audit_log`. |
-| B | **Giới hạn lượt dùng voucher theo khách (`per_user_limit`) có race condition.** `VoucherService.claimForCheckout` đếm lượt đã dùng của khách (`countActiveByVoucherAndUser`, không khóa) **trước** khi `claimUsage` khóa dòng voucher. Hai đơn đặt đồng thời của cùng một khách (khác idempotency key) đều đếm được 0 và cùng dùng một voucher giới hạn 1 lần/khách. Giới hạn tổng `usage_limit` vẫn đúng vì dùng `UPDATE ... WHERE`. | Trung bình | Khóa dòng voucher trước (`SELECT ... FOR UPDATE`), rồi mới đếm lượt của khách trong cùng transaction; thêm test 2 checkout song song cùng khách. |
-| C | Test giỏ khách mỏng: `GuestCartIntegrationTest` còn 1 test gộp cả luồng; chưa kiểm riêng từ chối vượt tồn kho, xóa dòng, bắt đăng nhập khi checkout. | Thấp | Bổ sung ở Giai đoạn 4 (HTMX giỏ hàng). |
-| F | Slug sản phẩm seed chưa thân thiện SEO: cả 30 sản phẩm có slug `sp-1` … `sp-30` (URL `/p/sp-1-1`) thay vì slug theo tên như `tai-nghe-sony-wh-1000xm5`. Nguyên nhân: `R__seed_sample_data.sql` và `V14` gán `CONCAT('sp-', product_id)` bằng SQL, bỏ qua `Product.syncSlugAndSearchText()`; slug thật chỉ sinh khi sản phẩm được lưu qua app. | Thấp | Ghi slug theo tên ngay trong seed, hoặc thêm job một lần sinh lại slug cho các dòng `sp-%` bằng `VietnameseTextUtils.toSlug`. |
-| D | `RedisRateLimitBucketStore` kết nối Redis ngay lúc khởi động: Redis chết khi khởi động thì app không lên (khi đang chạy thì fail-open). | Thấp | Chấp nhận được vì session cũng cần Redis; ghi nhận. |
-| E | Tồn đọng đã có kế hoạch: Tailwind và Chart.js tải qua CDN (Giai đoạn 4); biến thể SKU 3E-6 (để sau); `ProductController.updateProduct` bind thẳng entity, chưa có CSP/security headers (Giai đoạn 5). | — | Theo `PHASE3-5_PLAN.md`. |
+| A | `POST /transactions/create` đánh dấu đơn đã thanh toán bằng tay (STAFF/ADMIN, không qua VNPay, không ghi `audit_log`). | Cao | Xóa `TransactionController`, `TransactionDTO` và các hàm tạo giao dịch thủ công trong `TransactionServiceImpl`; bỏ matcher `/transactions/**`. Đơn chỉ thành `PAID` qua IPN VNPay có chữ ký. Có test endpoint không còn tồn tại. |
+| B | Race của `per_user_limit` voucher. | ~~Trung bình~~ → Thấp | **Review đánh giá quá mức:** `OrderServiceImpl.checkout` khóa dòng user (`findByIdForUpdate`) ngay đầu transaction, nên hai checkout của cùng khách vốn đã chạy tuần tự. Vẫn thêm lần đếm lại bằng `SELECT ... FOR SHARE` sau khi `claimUsage` khóa dòng voucher, để `VoucherService` tự đúng mà không phụ thuộc người gọi. Test 2 checkout song song cùng khách (mỗi đơn một dòng giỏ khác nhau) → đúng 1 đơn dùng voucher, đơn kia báo hết lượt. |
+| C | Test giỏ khách mỏng. | Thấp | Thêm test: từ chối vượt tồn kho / hết hàng, xóa dòng, bắt đăng nhập khi `/checkout` và `/checkout/create`. |
+| D | `RedisRateLimitBucketStore` kết nối Redis lúc khởi động. | Thấp | Kết nối lazy ở lần dùng đầu; kết nối hỏng thì fail-open và chờ 5 giây mới thử lại. Có test với Redis không tới được. |
+| F | Slug seed `sp-N`. | Thấp | `ProductSlugBackfill` (chạy khi app sẵn sàng, idempotent) sinh slug theo tên và `search_text` không dấu cho các dòng còn `sp-<id>`; link cũ vẫn 301 về URL chuẩn. Seed không còn ghi đè slug thật bắt đầu bằng `sp-`. |
+| E1 | `ProductController.updateProduct` bind thẳng entity. | Trung bình | Thực tế controller chỉ chép các field đã liệt kê nên chưa phải mass assignment, nhưng **không validate**: giảm giá > 100% cho giá bán âm, số lượng âm vẫn nhận, giá rỗng → 500; lỗi trả view `error` không có template. Chuyển sang `ProductUpdateForm` có Bean Validation, báo lỗi trên trang sửa, sản phẩm không tồn tại → 404. |
+
+Kết quả sau sửa: `./mvnw clean spotless:check verify` → **110/110** test pass, 35 lớp test.
+
+### Còn lại (đã có kế hoạch)
+
+Tailwind và Chart.js tải qua CDN (Giai đoạn 4); biến thể SKU 3E-6 (để sau); Bean Validation cho các form còn lại (`OrderRequest`, đăng ký, hồ sơ, voucher), CSP/security headers (Giai đoạn 5). Theo `PHASE3-5_PLAN.md`.
 
 ## 5. Điểm đã kiểm tra và đạt
 
@@ -77,6 +83,5 @@ Chạy `APP_PORT=8081 MYSQL_PORT=3307 MINIO_CONSOLE_PORT=9011 APP_BASE_URL=http:
 
 ## 6. Việc nên làm tiếp
 
-1. Sửa A và B trước khi đưa lên môi trường thật (cả hai liên quan đến tiền).
-2. Xem kết quả CI đầu tiên trên GitHub Actions (smoke test compose đã chạy, mục 2).
-3. Tiếp tục Giai đoạn 4 theo `PHASE3-5_PLAN.md`.
+1. Push `main` và xem CI trên GitHub Actions.
+2. Tiếp tục Giai đoạn 4 theo `PHASE3-5_PLAN.md`.

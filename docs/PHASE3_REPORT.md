@@ -62,10 +62,12 @@ Chạy với `APP_PORT=8081 MYSQL_PORT=3307 MINIO_CONSOLE_PORT=9011 docker compo
 | Biến thể SKU (**3E-6**) | Chưa triển khai trong Giai đoạn 3 (giữ đúng phạm vi 3A–3G ổn định) | Làm ở đợt nâng cấp riêng hoặc sau Giai đoạn 5. |
 | Flash sale (**3H**) | Bỏ qua theo đầu bài | — |
 | Tailwind CDN & Chart.js CDN | Toàn bộ template vẫn tải Tailwind CSS qua CDN và Admin Dashboard tải Chart.js qua CDN, chưa có layout chung | **Giai đoạn 4** (build Tailwind CLI lúc Maven build, Layout Dialect, HTMX, helper `#money`). |
-| `TransactionController` cũ & Bean Validation toàn diện | `TransactionController` vẫn còn endpoint trả view cũ; một số màn quản trị (`ProductController.updateProduct`) còn bind thẳng entity | **Giai đoạn 5** (dọn endpoint chết, chuyển `ProductUpdateDto`, N+1 tests, index/EXPLAIN, CSP/security headers, k6, Railway deploy docs). |
-| `POST /transactions/create` đánh dấu đơn đã thanh toán bằng tay | Không phải endpoint "chết": STAFF/ADMIN gọi được, tạo giao dịch `SUCCESS` và gọi `markPaid` mà không qua VNPay, không ghi `audit_log`. | **Giai đoạn 5**: xóa, hoặc giữ thành "ghi nhận thanh toán thủ công" chỉ cho ADMIN, bắt buộc lý do và ghi `audit_log`. |
-| Test giỏ khách mỏng | `GuestCartIntegrationTest` còn 1 test gộp chung luồng thêm → sửa → đăng nhập → gộp; chưa kiểm riêng: từ chối số lượng vượt tồn kho, xóa dòng, khách vẫn bị bắt đăng nhập khi checkout. | Bổ sung khi làm HTMX giỏ hàng ở **Giai đoạn 4**. |
-| `docker compose up` sau merge | Smoke test ở mục 2 chạy trên nhánh trước merge; chưa chạy lại trên `main`. | Chạy lại một lần trước khi deploy. |
+| Bean Validation toàn diện | `ProductController.updateProduct` đã chuyển sang `ProductUpdateForm` (nhánh `phase-2-3-fixes`); các form khác (`OrderRequest`, đăng ký, hồ sơ, voucher…) chưa có. | **Giai đoạn 5**. |
+| ~~`POST /transactions/create` đánh dấu đơn đã thanh toán bằng tay~~ | **Đã sửa** trên nhánh `phase-2-3-fixes`: xóa `TransactionController`, `TransactionDTO` và các hàm tạo giao dịch thủ công; đơn chỉ thành `PAID` qua IPN VNPay có chữ ký. | — |
+| ~~Test giỏ khách mỏng~~ | **Đã bổ sung**: từ chối vượt tồn kho / hết hàng, xóa dòng, bắt đăng nhập khi checkout (`GuestCartIntegrationTest`, 4 test). | — |
+| ~~`docker compose up` sau merge~~ | **Đã chạy** trên `main` (xem `REVIEW_PHASE2_3.md` mục 2). | — |
+
+Các mục còn mở khác sau review tổng hợp đã sửa xong; chi tiết ở [`REVIEW_PHASE2_3.md`](REVIEW_PHASE2_3.md) mục 4.
 
 ## 6. Cách kiểm tra lại
 
