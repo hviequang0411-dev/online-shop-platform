@@ -88,6 +88,35 @@ public class S3StorageService implements StorageService {
     }
 
     @Override
+    public String storeBytes(byte[] bytes, String filename, String contentType, String folder) {
+        String safeFolder = fileValidator.sanitizeFolder(folder);
+        String safeFilename = (filename == null || filename.isBlank() || filename.contains("..")
+                || filename.contains("/") || filename.contains("\\"))
+                ? java.util.UUID.randomUUID() + ".jpg"
+                : filename.trim();
+        String key = safeFolder + "/" + safeFilename;
+
+        PutObjectRequest request = PutObjectRequest.builder()
+                .bucket(storageProperties.getS3().getBucket())
+                .key(key)
+                .contentType(contentType != null ? contentType : "image/jpeg")
+                .build();
+        s3Client.putObject(request, RequestBody.fromBytes(bytes));
+
+        String baseUrl = storageProperties.getPublicBaseUrl();
+        if (baseUrl != null && !baseUrl.isBlank() && !baseUrl.startsWith("/")) {
+            String trimmed = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+            return trimmed + "/" + key;
+        }
+        String endpoint = storageProperties.getS3().getEndpoint();
+        if (endpoint != null && !endpoint.isBlank()) {
+            String trimmedEndpoint = endpoint.endsWith("/") ? endpoint.substring(0, endpoint.length() - 1) : endpoint;
+            return trimmedEndpoint + "/" + storageProperties.getS3().getBucket() + "/" + key;
+        }
+        return key;
+    }
+
+    @Override
     public void delete(String fileUrlOrKey) {
         String key = extractKey(fileUrlOrKey);
         if (key == null || key.isBlank()) {

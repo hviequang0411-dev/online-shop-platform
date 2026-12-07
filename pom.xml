@@ -157,6 +157,13 @@
 			<version>5.16.0</version>
 		</dependency>
 
+		<!-- Image Thumbnails -->
+		<dependency>
+			<groupId>net.coobird</groupId>
+			<artifactId>thumbnailator</artifactId>
+			<version>0.4.20</version>
+		</dependency>
+
 		<!-- Test Dependencies -->
 		<dependency>
 			<groupId>org.springframework.security</groupId>

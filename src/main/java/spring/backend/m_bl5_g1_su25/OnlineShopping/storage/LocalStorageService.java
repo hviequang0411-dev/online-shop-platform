@@ -48,6 +48,33 @@ public class LocalStorageService implements StorageService {
     }
 
     @Override
+    public String storeBytes(byte[] bytes, String filename, String contentType, String folder) {
+        String safeFolder = fileValidator.sanitizeFolder(folder);
+        String safeFilename = (filename == null || filename.isBlank() || filename.contains("..")
+                || filename.contains("/") || filename.contains("\\"))
+                ? java.util.UUID.randomUUID() + ".jpg"
+                : filename.trim();
+
+        Path rootDir = getRootDir();
+        Path targetDir = rootDir.resolve(safeFolder).normalize();
+        if (!targetDir.startsWith(rootDir)) {
+            throw new InvalidFileException("Đường dẫn lưu trữ không hợp lệ.");
+        }
+        try {
+            Files.createDirectories(targetDir);
+            Path targetFile = targetDir.resolve(safeFilename).normalize();
+            if (!targetFile.startsWith(rootDir)) {
+                throw new InvalidFileException("Đường dẫn tệp không hợp lệ.");
+            }
+            Files.write(targetFile, bytes);
+        } catch (IOException e) {
+            throw new IllegalStateException("Không thể lưu tệp vào hệ thống lưu trữ cục bộ.", e);
+        }
+        String baseUrl = normalizeBaseUrl(storageProperties.getPublicBaseUrl());
+        return baseUrl + "/" + safeFolder + "/" + safeFilename;
+    }
+
+    @Override
     public void delete(String fileUrlOrKey) {
         String key = extractRelativeKey(fileUrlOrKey);
         if (key == null || key.isBlank()) {

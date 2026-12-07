@@ -16,12 +16,14 @@ INSERT IGNORE INTO ward (ward_code, name, province_code) VALUES
     ('26734', 'Phường Bến Nghé', '79'),
     ('20194', 'Phường Thạch Thang', '48');
 
-INSERT IGNORE INTO category (category_id, name) VALUES
-    (1, 'Điện tử'),
-    (2, 'Thời trang'),
-    (3, 'Gia dụng'),
-    (4, 'Thực phẩm'),
-    (5, 'Làm đẹp');
+INSERT IGNORE INTO category (category_id, name, parent_id, slug) VALUES
+    (1, 'Điện tử', NULL, 'dien-tu'),
+    (2, 'Thời trang', NULL, 'thoi-trang'),
+    (3, 'Gia dụng', NULL, 'gia-dung'),
+    (4, 'Thực phẩm', NULL, 'thuc-pham'),
+    (5, 'Làm đẹp', NULL, 'lam-dep'),
+    (6, 'Âm thanh & Phụ kiện', 1, 'am-thanh-phu-kien'),
+    (7, 'Thiết bị thông minh', 1, 'thiet-bi-thong-minh');
 
 INSERT IGNORE INTO supplier (supplier_id, name, email, phone, address, region, product_type, status, notes, created_at, updated_at) VALUES
     (1, 'Công ty TNHH Phân Phối Aura', 'contact@auradist.vn', '0281234567', 'Quận 1, TP. Hồ Chí Minh', 'TP. Hồ Chí Minh', 'Đồ gia dụng', 'ACTIVE', 'Nhà cung cấp mẫu', NOW(6), NOW(6));
@@ -106,3 +108,13 @@ INSERT IGNORE INTO voucher (code, type, value, max_discount, min_order_amount, u
     ('AURA10', 'PERCENT', 10.00, 50000.00, 200000.00, 500, 2, 0, DATE_SUB(NOW(6), INTERVAL 1 DAY), DATE_ADD(NOW(6), INTERVAL 365 DAY), b'1'),
     ('AURA50K', 'FIXED', 50000.00, 50000.00, 300000.00, 200, 1, 0, DATE_SUB(NOW(6), INTERVAL 1 DAY), DATE_ADD(NOW(6), INTERVAL 365 DAY), b'1'),
     ('FREESHIP', 'FREE_SHIPPING', 35000.00, 35000.00, 150000.00, 500, 3, 0, DATE_SUB(NOW(6), INTERVAL 1 DAY), DATE_ADD(NOW(6), INTERVAL 365 DAY), b'1');
+
+UPDATE product
+SET slug = CONCAT('sp-', product_id),
+    search_text = LOWER(CONCAT_WS(' ', name, COALESCE(brand, ''), description))
+WHERE slug IS NULL OR slug LIKE 'sp-%';
+
+INSERT IGNORE INTO product_image (image_id, product_id, url, thumbnail_url, sort_order, created_at) VALUES
+    (1, 1, '/uploads/sony_wh1000xm5.jpg', '/uploads/sony_wh1000xm5.jpg', 0, NOW(6)),
+    (2, 2, '/uploads/philips_airfryer.jpg', '/uploads/philips_airfryer.jpg', 0, NOW(6)),
+    (3, 5, '/uploads/apple_watch8.jpg', '/uploads/apple_watch8.jpg', 0, NOW(6));

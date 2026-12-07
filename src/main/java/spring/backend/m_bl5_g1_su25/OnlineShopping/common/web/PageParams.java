@@ -50,6 +50,10 @@ public final class PageParams {
         return parts[0].trim() + "," + direction;
     }
 
+    public static Pageable of(int page, int size) {
+        return PageRequest.of(page(page), size(size));
+    }
+
     public static Pageable of(int page, int size, String sortField, boolean descending) {
         Sort sort = descending ? Sort.by(sortField).descending() : Sort.by(sortField).ascending();
         return PageRequest.of(page(page), size(size), sort);

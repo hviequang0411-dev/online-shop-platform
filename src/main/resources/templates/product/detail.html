@@ -6,6 +6,13 @@
     <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
     <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
     <title th:text="${product.name} + ' - AuraShop'">Chi Tiết Sản Phẩm - AuraShop</title>
+    <meta name="description" th:if="${metaDescription != null}" th:content="${metaDescription}" />
+    <link rel="canonical" th:if="${canonicalUrl != null}" th:href="${canonicalUrl}" />
+    <meta property="og:type" content="product" />
+    <meta property="og:title" th:content="${product.name}" />
+    <meta property="og:description" th:if="${metaDescription != null}" th:content="${metaDescription}" />
+    <meta property="og:url" th:if="${canonicalUrl != null}" th:content="${canonicalUrl}" />
+    <meta property="og:image" th:if="${ogImage != null}" th:content="${ogImage}" />
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,6 +39,12 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                 </svg>
                 <a th:href="@{/product/list}" class="hover:text-teal-600 transition-colors">Sản phẩm</a>
+                <th:block th:each="crumb : ${product.breadcrumb}">
+                    <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                    <a th:href="@{/product/list(category_id=${crumb.category_id})}" th:text="${crumb.name}" class="hover:text-teal-600 transition-colors">Danh mục</a>
+                </th:block>
                 <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                 </svg>
@@ -57,6 +70,22 @@
                              class="absolute top-4 left-4 badge-discount text-xs px-3 py-1 font-bold">
                             <span th:text="'-' + ${product.discount} + '%'">-10%</span>
                         </div>
+                    </div>
+
+                    <!-- Product Gallery Thumbnails -->
+                    <div th:if="${product.galleryImages != null and !#lists.isEmpty(product.galleryImages)}"
+                         class="flex items-center gap-2 overflow-x-auto pb-1">
+                        <button type="button" th:attr="data-full=${product.imageUrl}"
+                                onclick="document.getElementById('mainImage').src = this.getAttribute('data-full')"
+                                class="w-16 h-16 rounded-xl overflow-hidden border-2 border-teal-500 shrink-0 bg-slate-100">
+                            <img th:src="${product.imageUrl}" th:alt="${product.name}" class="w-full h-full object-cover" loading="lazy" />
+                        </button>
+                        <button type="button" th:each="img : ${product.galleryImages}"
+                                th:attr="data-full=${img.url}"
+                                onclick="document.getElementById('mainImage').src = this.getAttribute('data-full')"
+                                class="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 hover:border-teal-500 shrink-0 bg-slate-100 transition-colors">
+                            <img th:src="${img.thumbnailUrl}" th:alt="${product.name}" class="w-full h-full object-cover" loading="lazy" />
+                        </button>
                     </div>
 
                     <!-- Trust indicators under image -->

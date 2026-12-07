@@ -12,7 +12,9 @@ import org.springframework.stereotype.Service;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.ProductResponse;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.HomeScreen.mapper.HomeMapper;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.HomeScreen.repository.HomeRepo;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.request.ProductSearchCriteria;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service.ProductSearchService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.cache.CacheNames;
 
 import java.util.ArrayList;
@@ -29,10 +31,16 @@ import java.util.stream.Collectors;
 public class HomeServiceImpl implements HomeService {
     final HomeRepo homeRepo;
     final HomeMapper homeMapper;
+    final ProductSearchService productSearchService;
 
     @Override
     public Page<ProductResponse> getProductsByName(Pageable page, String name) {
-        return homeRepo.findByNameContainingIgnoreCase(page, name).map(homeMapper::toProductResponse);
+        return productSearchService.search(ProductSearchCriteria.builder()
+                .keyword(name)
+                .page(page.getPageNumber())
+                .size(page.getPageSize())
+                .sortBy("newest")
+                .build()).map(homeMapper::toProductResponse);
     }
 
     @Override

@@ -7,6 +7,8 @@ public interface StorageService {
 
     String store(MultipartFile file, String folder);
 
+    String storeBytes(byte[] bytes, String filename, String contentType, String folder);
+
     void delete(String fileUrlOrKey);
 
     Resource loadAsResource(String key);

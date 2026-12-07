@@ -1,20 +1,22 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.service;
 
-import jakarta.persistence.criteria.Join;
-import jakarta.persistence.criteria.JoinType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.*;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.request.ProductSearchCriteria;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.CategoryDto;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.ProductDetailView;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.dto.response.ProductImageDto;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Category;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.ProductImage;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.CategoryRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductImageRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.cache.CacheNames;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.storage.ImageThumbnailService;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -31,14 +33,20 @@ public class ProductService {
     @Autowired
     private CategoryService categoryService;
 
+    @Autowired
+    private ProductImageRepository productImageRepository;
+
+    @Autowired
+    private ProductSearchService productSearchService;
+
     public Page<Product> getProducts(String search, String category, int page, int size,
-                                     String sortField, String sortDir) {
-        if (search != null && search.trim().isEmpty()) search = null;
-        if (category != null && category.trim().isEmpty()) category = null;
+            String sortField, String sortDir) {
+        if (search != null && search.trim().isEmpty())
+            search = null;
+        if (category != null && category.trim().isEmpty())
+            category = null;
 
-        // ép luôn sortField = "product_id" và sortDir = "desc"
         Sort sort = Sort.by("product_id").descending();
-
         Pageable pageable = PageRequest.of(page - 1, size, sort);
         return productRepository.searchProducts(search, category, pageable);
     }
@@ -56,6 +64,7 @@ public class ProductService {
         return productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy sản phẩm ID: " + id));
     }
+
     public List<Product> findAll() {
         return productRepository.findAll();
     }
@@ -63,17 +72,30 @@ public class ProductService {
     public List<Product> findByCategoryName(String categoryName) {
         return productRepository.findByCategories_Name(categoryName);
     }
+
     public List<CategoryDto> getAllCategories() {
         return categoryService.getAllCategories();
     }
+
     public Product saveProduct(Product product) {
         return productRepository.save(product);
     }
 
-
-//    public List<String> getAllSuppliers() {
-//        return productRepository.findAllSuppliers();
-//    }
+    @Transactional
+    public void addGalleryImages(Product product, List<ImageThumbnailService.StoredImagePair> pairs) {
+        if (product == null || pairs == null || pairs.isEmpty()) {
+            return;
+        }
+        int nextOrder = productImageRepository.findByProductIdOrdered(product.getProduct_id()).size();
+        for (ImageThumbnailService.StoredImagePair pair : pairs) {
+            productImageRepository.save(ProductImage.builder()
+                    .product(product)
+                    .url(pair.url())
+                    .thumbnailUrl(pair.thumbnailUrl())
+                    .sortOrder(nextOrder++)
+                    .build());
+        }
+    }
 
     public Page<Product> filterProducts(
             BigDecimal minPrice,
@@ -83,113 +105,83 @@ public class ProductService {
             String keyword,
             String sortBy,
             int page,
-            int size
-    ) {
-        Pageable pageable;
-
-        // ✅ Special rule cho 3 trang đầu
-        if (page >= 0 && page <= 2) {
-            pageable = PageRequest.of(page, size,
-                    Sort.by("quantity").descending()
-                            .and(Sort.by("createdAt").ascending()));
-        } else {
-            switch (sortBy) {
-                case "price_asc":
-                    pageable = PageRequest.of(page, size, Sort.by("price").ascending());
-                    break;
-                case "price_desc":
-                    pageable = PageRequest.of(page, size, Sort.by("price").descending());
-                    break;
-                case "sold_count":
-                    pageable = PageRequest.of(page, size, Sort.by("soldCount").descending());
-                    break;
-                default:
-                    pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-            }
-        }
-
-        // ✅ Specification
-        Specification<Product> spec = Specification.allOf();
-
-        if (minPrice != null) {
-            spec = spec.and((root, query, cb) ->
-                    cb.greaterThanOrEqualTo(root.get("price"), minPrice));
-        }
-
-        if (maxPrice != null) {
-            spec = spec.and((root, query, cb) ->
-                    cb.lessThanOrEqualTo(root.get("price"), maxPrice));
-        }
-
-        if (categoryId != null) {
-            spec = spec.and((root, query, cb) -> {
-                Join<Object, Object> categoryJoin = root.join("categories", JoinType.INNER);
-                return cb.equal(categoryJoin.get("category_id"), categoryId);
-            });
-        }
-
-        if (brand != null && !brand.isEmpty()) {
-            spec = spec.and((root, query, cb) ->
-                    cb.equal(root.get("brand"), brand));
-        }
-
-        if (keyword != null && !keyword.isEmpty()) {
-            String likePattern = "%" + keyword.trim().toLowerCase() + "%";
-            spec = spec.and((root, query, cb) ->
-                    cb.like(cb.lower(root.get("name")), likePattern));
-        }
-
-        return productRepository.findAll(spec, pageable);
+            int size) {
+        return filterProducts(minPrice, maxPrice, categoryId, brand, keyword, null, sortBy, page, size);
     }
 
+    public Page<Product> filterProducts(
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            Integer categoryId,
+            String brand,
+            String keyword,
+            Double minRating,
+            String sortBy,
+            int page,
+            int size) {
+        return productSearchService.search(ProductSearchCriteria.builder()
+                .minPrice(minPrice)
+                .maxPrice(maxPrice)
+                .categoryId(categoryId)
+                .brand(brand)
+                .keyword(keyword)
+                .minRating(minRating)
+                .sortBy(sortBy)
+                .page(page)
+                .size(size)
+                .build());
+    }
 
-
-
-    //    public List<String> getSuppliers() {
-//        return productRepository.findAllSuppliers();
-//    }
     public Optional<Product> findById(Integer id) {
         return productRepository.findById(id);
     }
 
-    /** Public product page data; evicted by CatalogCacheListener and on stock changes. Missing ids are not cached. */
+    /**
+     * Public product page data; evicted by CatalogCacheListener and on stock
+     * changes. Missing ids are not cached.
+     */
+    @Transactional(readOnly = true)
     @Cacheable(cacheNames = CacheNames.PRODUCT_DETAIL, key = "#id", unless = "#result == null")
     public ProductDetailView getProductDetail(Integer id) {
-        return productRepository.findById(id).map(ProductDetailView::from).orElse(null);
+        return productRepository.findById(id)
+                .map(product -> {
+                    List<CategoryDto> breadcrumb = product.getCategories().stream()
+                            .min(Comparator.comparing(Category::getCategory_id))
+                            .map(c -> categoryService.getBreadcrumb(c.getCategory_id()))
+                            .orElse(List.of());
+                    List<ProductImageDto> gallery = productImageRepository
+                            .findByProductIdOrdered(product.getProduct_id())
+                            .stream()
+                            .map(ProductImageDto::from)
+                            .toList();
+                    return ProductDetailView.from(product, breadcrumb, gallery);
+                })
+                .orElse(null);
     }
 
-//    public List<Product> findRelatedProducts(Integer id) {
-//        // Example: Find products in the same category
-//        Optional<Product> productOptional = findById(id);
-//        Product product = productOptional.orElse(null);
-//        if (product == null) {
-//            return Collections.emptyList(); // Trả về danh sách rỗng nếu sản phẩm không tồn tại
-//        }
-//        return productRepository.findByCategoriesIn(product.getCategories());
-//    }
     public Page<Product> findRelatedProducts(Integer productId, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         return productRepository.findRelatedProducts(productId, pageable);
     }
+
     public void importProducts(List<Product> importedProducts) {
         for (Product p : importedProducts) {
             Product existing = productRepository.findById(p.getProduct_id())
                     .orElseThrow(() -> new RuntimeException("Product not found: " + p.getProduct_id()));
-            existing.setQuantity(existing.getQuantity() + p.getQuantity()); // cộng thêm số lượng nhập
+            existing.setQuantity(existing.getQuantity() + p.getQuantity());
             productRepository.save(existing);
         }
     }
 
-
     public List<Product> getAllProducts() {
-
-            return productRepository.findAll();
+        return productRepository.findAll();
     }
+
     @Transactional
     public void updateQuantity(Integer productId, Integer quantity) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
-        product.setQuantity(product.getQuantity() + quantity); // nhập thêm => cộng dồn
+        product.setQuantity(product.getQuantity() + quantity);
         productRepository.save(product);
     }
 
