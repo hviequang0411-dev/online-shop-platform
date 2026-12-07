@@ -155,7 +155,7 @@ services:
     restart: unless-stopped
 
   grafana:
-    image: grafana/grafana:12.1.0
+    image: grafana/grafana:12.4.16
     profiles: ["monitoring"]
     depends_on:
       - prometheus
