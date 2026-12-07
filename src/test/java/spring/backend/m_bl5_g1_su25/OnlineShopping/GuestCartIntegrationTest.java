@@ -99,4 +99,99 @@ class GuestCartIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string("8"));
     }
+
+    @Test
+    void guestCartRejectsQuantityAboveStockAndOutOfStockProducts() throws Exception {
+        Product limited = createProduct("Guest Limited", new BigDecimal("50000.00"), 3);
+        Product soldOut = createProduct("Guest Sold Out", new BigDecimal("50000.00"), 0);
+
+        MvcResult first = mockMvc.perform(post("/cart/add")
+                        .with(csrf())
+                        .param("productId", String.valueOf(limited.getProduct_id()))
+                        .param("quantity", "2"))
+                .andExpect(redirectedUrl("/cart/cart-list?result=success"))
+                .andReturn();
+        Cookie guestCookie = first.getResponse().getCookie("SESSION");
+        assertNotNull(guestCookie);
+
+        // 2 already in the cart + 2 more > stock of 3
+        mockMvc.perform(post("/cart/add")
+                        .cookie(guestCookie)
+                        .with(csrf())
+                        .param("productId", String.valueOf(limited.getProduct_id()))
+                        .param("quantity", "2"))
+                .andExpect(redirectedUrl("/cart/cart-list?result=fail"));
+        mockMvc.perform(post("/cart/update")
+                        .cookie(guestCookie)
+                        .with(csrf())
+                        .param("cartItemId", String.valueOf(limited.getProduct_id()))
+                        .param("quantity", "4"))
+                .andExpect(redirectedUrl("/cart/cart-list?result=fail"));
+        mockMvc.perform(post("/cart/add")
+                        .cookie(guestCookie)
+                        .with(csrf())
+                        .param("productId", String.valueOf(soldOut.getProduct_id()))
+                        .param("quantity", "1"))
+                .andExpect(redirectedUrl("/cart/cart-list?result=fail"));
+
+        mockMvc.perform(get("/cart/count").cookie(guestCookie))
+                .andExpect(status().isOk())
+                .andExpect(content().string("2"));
+    }
+
+    @Test
+    void guestCanDeleteALineFromTheSessionCart() throws Exception {
+        Product keep = createProduct("Guest Keep", new BigDecimal("40000.00"), 10);
+        Product remove = createProduct("Guest Remove", new BigDecimal("60000.00"), 10);
+
+        MvcResult first = mockMvc.perform(post("/cart/add")
+                        .with(csrf())
+                        .param("productId", String.valueOf(keep.getProduct_id()))
+                        .param("quantity", "1"))
+                .andReturn();
+        Cookie guestCookie = first.getResponse().getCookie("SESSION");
+        assertNotNull(guestCookie);
+        mockMvc.perform(post("/cart/add")
+                        .cookie(guestCookie)
+                        .with(csrf())
+                        .param("productId", String.valueOf(remove.getProduct_id()))
+                        .param("quantity", "2"))
+                .andExpect(redirectedUrl("/cart/cart-list?result=success"));
+
+        mockMvc.perform(post("/cart/delete")
+                        .cookie(guestCookie)
+                        .with(csrf())
+                        .param("cartItemId", String.valueOf(remove.getProduct_id())))
+                .andExpect(redirectedUrl("/cart/cart-list?result=success"));
+
+        mockMvc.perform(get("/cart/count").cookie(guestCookie))
+                .andExpect(content().string("1"));
+        MvcResult view = mockMvc.perform(get("/cart/cart-list").cookie(guestCookie))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertEquals(0, new BigDecimal("40000.00").compareTo(
+                (BigDecimal) view.getModelAndView().getModel().get("originalPrice")));
+    }
+
+    @Test
+    void guestWithACartMustSignInToCheckout() throws Exception {
+        Product product = createProduct("Guest Checkout", new BigDecimal("70000.00"), 10);
+        MvcResult first = mockMvc.perform(post("/cart/add")
+                        .with(csrf())
+                        .param("productId", String.valueOf(product.getProduct_id()))
+                        .param("quantity", "1"))
+                .andReturn();
+        Cookie guestCookie = first.getResponse().getCookie("SESSION");
+        assertNotNull(guestCookie);
+
+        mockMvc.perform(get("/checkout").cookie(guestCookie))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/authority/signin"));
+        mockMvc.perform(post("/checkout/create")
+                        .cookie(guestCookie)
+                        .with(csrf())
+                        .param("paymentType", "CASH_ON_DELIVERY"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/authority/signin"));
+    }
 }
