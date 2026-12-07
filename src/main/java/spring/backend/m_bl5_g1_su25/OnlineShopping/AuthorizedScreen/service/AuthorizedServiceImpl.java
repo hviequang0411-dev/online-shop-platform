@@ -10,14 +10,18 @@ import org.springframework.transaction.annotation.Transactional;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.dto.request.ForgotPasswordRequest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.dto.request.ResetPasswordRequest;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.dto.request.SignUpRequest;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.entity.EmailVerificationToken;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.entity.PasswordResetToken;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.mapper.AuthorizedMapper;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.repository.EmailVerificationTokenRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.repository.PasswordResetTokenRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.enums.UserStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.CustomerRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.cache.CacheEvictor;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -34,18 +38,84 @@ public class AuthorizedServiceImpl implements AuthorizedService {
     PasswordEncoder passwordEncoder;
     EmailService emailService;
     PasswordResetTokenRepository passwordResetTokenRepository;
+    EmailVerificationTokenRepository emailVerificationTokenRepository;
+    CacheEvictor cacheEvictor;
 
     @Override
     @Transactional
     public Customer signUp(SignUpRequest request) {
+        if (request.getEmail() != null && userRepository.findByEmail(request.getEmail().trim()).isPresent()) {
+            throw new BusinessException("Email đã được sử dụng cho tài khoản khác");
+        }
         User user = authorizedMapper.toUser(request);
+        user.setEmail(request.getEmail().trim());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setCreatedAt(LocalDateTime.now());
+        user.setStatus(UserStatus.PENDING_VERIFICATION);
         User savedUser = userRepository.save(user);
 
         Customer customer = authorizedMapper.toCustomer(request);
         customer.setUser(savedUser);
-        return customerRepository.save(customer);
+        Customer savedCustomer = customerRepository.save(customer);
+
+        issueAndSendVerificationEmail(savedUser);
+        return savedCustomer;
+    }
+
+    @Override
+    @Transactional
+    public boolean verifyEmailToken(String token) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+        Optional<EmailVerificationToken> tokenOpt = emailVerificationTokenRepository.findByToken(token.trim());
+        if (tokenOpt.isEmpty()) {
+            return false;
+        }
+        EmailVerificationToken verifToken = tokenOpt.get();
+        if (verifToken.isUsed() || verifToken.getExpiryDate().isBefore(LocalDateTime.now())) {
+            return false;
+        }
+        User user = verifToken.getUser();
+        verifToken.setUsed(true);
+        emailVerificationTokenRepository.save(verifToken);
+        if (user.getStatus() == UserStatus.PENDING_VERIFICATION) {
+            user.setStatus(UserStatus.ACTIVE);
+            userRepository.save(user);
+            cacheEvictor.userStatusChanged(user.getUser_id());
+        }
+        return true;
+    }
+
+    @Override
+    @Transactional
+    public void resendVerificationEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return;
+        }
+        User user = findUserByEmail(email.trim());
+        if (user == null || Boolean.TRUE.equals(user.getIsDeleted())
+                || user.getStatus() != UserStatus.PENDING_VERIFICATION) {
+            return;
+        }
+        emailVerificationTokenRepository.deleteByUser(user);
+        issueAndSendVerificationEmail(user);
+    }
+
+    private void issueAndSendVerificationEmail(User user) {
+        String token = UUID.randomUUID().toString();
+        emailVerificationTokenRepository.save(EmailVerificationToken.builder()
+                .token(token)
+                .user(user)
+                .expiryDate(LocalDateTime.now().plusHours(24))
+                .createdAt(LocalDateTime.now())
+                .used(false)
+                .build());
+        try {
+            emailService.sendVerificationEmail(user, token);
+        } catch (Exception ex) {
+            log.warn("Failed to queue verification email for user {}", user.getUsername(), ex);
+        }
     }
 
     @Override

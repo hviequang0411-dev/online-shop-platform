@@ -23,6 +23,22 @@
 <!-- Main Container -->
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
 
+    <!-- Homepage Promotional Banners -->
+    <section th:if="${banners != null and !#lists.isEmpty(banners)}" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <a th:each="banner : ${banners}"
+           th:href="${banner.linkUrl ?: '/product/list'}"
+           class="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md transition-all">
+            <div class="flex items-center gap-4 p-4 sm:p-5">
+                <img th:src="${banner.imageUrl}" th:alt="${banner.title}"
+                     class="w-24 h-20 object-cover rounded-2xl shrink-0 bg-slate-100 group-hover:scale-105 transition-transform" loading="lazy" />
+                <div>
+                    <h2 class="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-teal-600" th:text="${banner.title}">Banner</h2>
+                    <p th:if="${banner.subtitle != null}" class="text-xs text-slate-500 mt-1" th:text="${banner.subtitle}">Subtitle</p>
+                </div>
+            </div>
+        </a>
+    </section>
+
     <!-- Favorite Section (If Logged In) -->
     <section th:if="${currentUser != null and homeFavorite != null and !#lists.isEmpty(homeFavorite)}"
              class="relative p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
@@ -58,6 +74,35 @@
                    class="text-xs font-semibold text-slate-800 hover:text-teal-600 truncate block">
                    Tên sản phẩm
                 </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Recently Viewed Section -->
+    <section th:if="${recentlyViewedProducts != null and !#lists.isEmpty(recentlyViewedProducts)}"
+             class="relative p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">Sản phẩm bạn đã xem gần đây</h2>
+                <p class="text-xs text-slate-500">Tiếp tục xem lại những sản phẩm bạn đã ghé qua</p>
+            </div>
+        </div>
+        <div class="flex space-x-4 overflow-x-auto pb-2 scrollbar-thin">
+            <div th:each="rv : ${recentlyViewedProducts}"
+                 class="min-w-[180px] max-w-[180px] bg-slate-50/70 hover:bg-white rounded-2xl border border-slate-200/60 p-3.5 transition-all duration-300 hover:shadow-md hover:border-teal-300 group flex-shrink-0">
+                <a th:href="@{'/product/detailproduct/' + ${rv.product_id}}" class="block overflow-hidden rounded-xl mb-3">
+                    <img th:src="${rv.imageUrl}"
+                         th:alt="${rv.name}"
+                         class="w-full h-28 object-cover rounded-xl transition-transform duration-300 group-hover:scale-105"
+                         loading="lazy" />
+                </a>
+                <a th:href="@{'/product/detailproduct/' + ${rv.product_id}}"
+                   th:text="${rv.name}"
+                   class="text-xs font-semibold text-slate-800 hover:text-teal-600 truncate block mb-1">
+                    Tên sản phẩm
+                </a>
+                <span class="text-xs font-extrabold text-teal-600"
+                      th:text="${#numbers.formatInteger(rv.effectivePrice, 0, 'COMMA')} + '₫'">0₫</span>
             </div>
         </div>
     </section>

@@ -3,139 +3,196 @@ package spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.repository.CartItemRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.repository.ProductRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.User;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
-/**
- * Cart of a visitor who has not signed in. Kept in the HTTP session (stored in Redis by Spring Session)
- * as productId -> quantity only, never as entities, so it stays small and survives redeploys.
- * On sign-in it is merged into the persistent cart (see {@link CartItemService#mergeGuestCart}).
- */
 @Service
 @RequiredArgsConstructor
 public class GuestCartService {
 
-    public static final String SESSION_KEY = "GUEST_CART";
-    static final int MAX_DISTINCT_ITEMS = 50;
+    public static final String SESSION_GUEST_CART_KEY = "GUEST_CART";
 
     private final ProductRepository productRepository;
+    private final CartItemRepository cartItemRepository;
+    private final UserRepository userRepository;
 
-    /** Read-only snapshot; empty when the session has no guest cart. */
-    public Map<Integer, Integer> items(HttpSession session) {
-        Map<Integer, Integer> cart = cart(session, false);
-        return cart == null ? Map.of() : Map.copyOf(cart);
+    public void addToCart(HttpSession session, Integer productId, int quantity) {
+        if (productId == null || quantity <= 0) {
+            throw new BusinessException("Số lượng sản phẩm phải lớn hơn 0");
+        }
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm"));
+        int available = product.getQuantity() != null ? product.getQuantity() : 0;
+        if (available <= 0) {
+            throw new BusinessException("Sản phẩm đã hết hàng");
+        }
+
+        LinkedHashMap<Integer, Integer> cart = readMap(session);
+        int current = cart.getOrDefault(productId, 0);
+        int updated = current + quantity;
+        if (updated > available) {
+            throw new BusinessException("Số lượng vượt quá tồn kho (" + available + ")");
+        }
+        cart.put(productId, updated);
+        saveMap(session, cart);
     }
 
-    public void add(HttpSession session, Integer productId, Integer quantity) {
-        requirePositive(quantity);
-        Product product = requireProduct(productId);
-        Map<Integer, Integer> cart = cart(session, true);
-        if (!cart.containsKey(productId) && cart.size() >= MAX_DISTINCT_ITEMS) {
-            throw new BusinessException("Giỏ hàng đã đạt số lượng sản phẩm tối đa");
+    public void updateCartItem(HttpSession session, Integer productId, int quantity) {
+        if (session == null || productId == null) {
+            return;
         }
-        int total = cart.getOrDefault(productId, 0) + quantity;
-        requireStock(product, total);
-        cart.put(productId, total);
-        save(session, cart);
-    }
-
-    public void update(HttpSession session, Integer productId, Integer quantity) {
-        requirePositive(quantity);
-        Map<Integer, Integer> cart = cart(session, true);
-        if (!cart.containsKey(productId)) {
-            throw new BusinessException("Sản phẩm không có trong giỏ hàng");
+        LinkedHashMap<Integer, Integer> cart = readMap(session);
+        if (quantity <= 0) {
+            cart.remove(productId);
+            saveMap(session, cart);
+            return;
         }
-        requireStock(requireProduct(productId), quantity);
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm"));
+        int available = product.getQuantity() != null ? product.getQuantity() : 0;
+        if (quantity > available) {
+            throw new BusinessException("Số lượng vượt quá tồn kho (" + available + ")");
+        }
         cart.put(productId, quantity);
-        save(session, cart);
+        saveMap(session, cart);
     }
 
-    public void remove(HttpSession session, Integer productId) {
-        Map<Integer, Integer> cart = cart(session, false);
-        if (cart != null && cart.remove(productId) != null) {
-            save(session, cart);
+    public void deleteCartItem(HttpSession session, Integer productId) {
+        if (session == null || productId == null) {
+            return;
+        }
+        LinkedHashMap<Integer, Integer> cart = readMap(session);
+        if (cart.remove(productId) != null) {
+            saveMap(session, cart);
         }
     }
 
-    public void clear(HttpSession session) {
-        session.removeAttribute(SESSION_KEY);
+    public int getCartItemCount(HttpSession session) {
+        if (session == null) {
+            return 0;
+        }
+        LinkedHashMap<Integer, Integer> cart = readMap(session);
+        int sum = 0;
+        for (Integer qty : cart.values()) {
+            if (qty != null && qty > 0) {
+                sum += qty;
+            }
+        }
+        return sum;
     }
 
-    public int count(HttpSession session) {
-        return items(session).values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    /**
-     * Unsaved CartItem views for the cart page. cart_item_id carries the product id, which is what the
-     * guest update/delete endpoints expect. Products that no longer exist are dropped.
-     */
-    public List<CartItem> view(HttpSession session) {
-        Map<Integer, Integer> cart = items(session);
+    @Transactional(readOnly = true)
+    public List<CartItem> buildTransientCartItems(HttpSession session) {
+        if (session == null) {
+            return List.of();
+        }
+        LinkedHashMap<Integer, Integer> cart = readMap(session);
         if (cart.isEmpty()) {
             return List.of();
         }
-        Map<Integer, Product> products = new LinkedHashMap<>();
-        productRepository.findAllById(cart.keySet()).forEach(p -> products.put(p.getProduct_id(), p));
-        List<CartItem> view = new ArrayList<>();
-        cart.forEach((productId, qty) -> {
-            Product product = products.get(productId);
-            if (product != null) {
-                view.add(CartItem.builder().cart_item_id(productId).product(product).quantity(qty).build());
+
+        Map<Integer, Product> productsById = productRepository.findAllById(cart.keySet()).stream()
+                .collect(Collectors.toMap(Product::getProduct_id, Function.identity()));
+
+        List<CartItem> items = new ArrayList<>();
+        for (Map.Entry<Integer, Integer> entry : cart.entrySet()) {
+            Product product = productsById.get(entry.getKey());
+            Integer qty = entry.getValue();
+            if (product == null || qty == null || qty <= 0) {
+                continue;
             }
-        });
-        return view;
+            int available = product.getQuantity() != null ? product.getQuantity() : 0;
+            int cappedQty = available > 0 ? Math.min(qty, available) : qty;
+            CartItem transientItem = new CartItem();
+            // For guest items, cart_item_id carries productId so update/delete forms target the product cleanly.
+            transientItem.setCart_item_id(product.getProduct_id());
+            transientItem.setProduct(product);
+            transientItem.setQuantity(cappedQty);
+            transientItem.setUser(null);
+            items.add(transientItem);
+        }
+        return items;
     }
 
-    public BigDecimal total(List<CartItem> view) {
-        return view.stream()
-                .map(item -> item.getProduct().getEffectivePrice()
-                        .setScale(2, RoundingMode.HALF_UP)
-                        .multiply(BigDecimal.valueOf(item.getQuantity()))
-                        .setScale(2, RoundingMode.HALF_UP))
-                .reduce(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP), BigDecimal::add);
+    @Transactional
+    public void mergeIntoUserCart(HttpSession session, Integer userId) {
+        if (session == null || userId == null) {
+            return;
+        }
+        LinkedHashMap<Integer, Integer> cart = readMap(session);
+        if (cart.isEmpty()) {
+            return;
+        }
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
+            return;
+        }
+
+        for (Map.Entry<Integer, Integer> entry : cart.entrySet()) {
+            Integer productId = entry.getKey();
+            Integer guestQty = entry.getValue();
+            if (productId == null || guestQty == null || guestQty <= 0) {
+                continue;
+            }
+            Product product = productRepository.findById(productId).orElse(null);
+            if (product == null || product.getQuantity() == null || product.getQuantity() <= 0) {
+                continue;
+            }
+            int maxStock = product.getQuantity();
+            CartItem existing = cartItemRepository.findByUser_UserIdAndProduct_ProductId(userId, productId);
+            if (existing != null) {
+                int combined = existing.getQuantity() + guestQty;
+                existing.setQuantity(Math.min(combined, maxStock));
+                cartItemRepository.save(existing);
+            } else {
+                CartItem created = new CartItem();
+                created.setUser(user);
+                created.setProduct(product);
+                created.setQuantity(Math.min(guestQty, maxStock));
+                cartItemRepository.save(created);
+            }
+        }
+        session.removeAttribute(SESSION_GUEST_CART_KEY);
     }
 
     @SuppressWarnings("unchecked")
-    private Map<Integer, Integer> cart(HttpSession session, boolean create) {
-        Object value = session.getAttribute(SESSION_KEY);
-        if (value instanceof Map<?, ?> map) {
-            return new LinkedHashMap<>((Map<Integer, Integer>) map);
+    private LinkedHashMap<Integer, Integer> readMap(HttpSession session) {
+        if (session == null) {
+            return new LinkedHashMap<>();
         }
-        return create ? new LinkedHashMap<>() : null;
+        Object raw = session.getAttribute(SESSION_GUEST_CART_KEY);
+        if (raw instanceof Map<?, ?> map) {
+            LinkedHashMap<Integer, Integer> copy = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> e : map.entrySet()) {
+                if (e.getKey() instanceof Integer k && e.getValue() instanceof Integer v && v > 0) {
+                    copy.put(k, v);
+                }
+            }
+            return copy;
+        }
+        return new LinkedHashMap<>();
     }
 
-    /** Re-set the attribute after every change so Spring Session writes it back to Redis. */
-    private void save(HttpSession session, Map<Integer, Integer> cart) {
+    private void saveMap(HttpSession session, LinkedHashMap<Integer, Integer> cart) {
         if (cart.isEmpty()) {
-            session.removeAttribute(SESSION_KEY);
+            session.removeAttribute(SESSION_GUEST_CART_KEY);
         } else {
-            session.setAttribute(SESSION_KEY, new LinkedHashMap<>(cart));
-        }
-    }
-
-    private Product requireProduct(Integer productId) {
-        return productRepository.findById(productId)
-                .orElseThrow(() -> new BusinessException("Không tìm thấy sản phẩm"));
-    }
-
-    private static void requireStock(Product product, int quantity) {
-        if (product.getQuantity() == null || product.getQuantity() < quantity) {
-            throw new BusinessException("Sản phẩm '" + product.getName() + "' không đủ tồn kho");
-        }
-    }
-
-    private static void requirePositive(Integer quantity) {
-        if (quantity == null || quantity <= 0) {
-            throw new BusinessException("Số lượng sản phẩm phải lớn hơn 0");
+            // Re-set attribute explicitly so Spring Session Redis detects the mutation.
+            session.setAttribute(SESSION_GUEST_CART_KEY, new LinkedHashMap<>(cart));
         }
     }
 }

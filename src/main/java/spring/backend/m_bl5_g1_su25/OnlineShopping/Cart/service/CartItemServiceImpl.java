@@ -19,7 +19,6 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessExce
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -123,30 +122,4 @@ public class CartItemServiceImpl implements CartItemService {
         return totalQuantity != null ? totalQuantity : 0;
     }
 
-    @Override
-    @Transactional
-    public void mergeGuestCart(Integer userId, Map<Integer, Integer> guestItems) {
-        if (guestItems == null || guestItems.isEmpty()) {
-            return;
-        }
-        User user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
-        guestItems.forEach((productId, quantity) -> {
-            if (quantity == null || quantity <= 0) {
-                return;
-            }
-            Product product = productRepository.findById(productId).orElse(null);
-            if (product == null || product.getQuantity() == null || product.getQuantity() <= 0) {
-                return;
-            }
-            CartItem existing = cartItemRepository.findByUser_UserIdAndProduct_ProductId(userId, productId);
-            int current = existing != null ? existing.getQuantity() : 0;
-            int merged = Math.min(current + quantity, product.getQuantity());
-            if (existing != null) {
-                existing.setQuantity(merged);
-                cartItemRepository.save(existing);
-            } else {
-                cartItemRepository.save(CartItem.builder().user(user).product(product).quantity(merged).build());
-            }
-        });
-    }
 }

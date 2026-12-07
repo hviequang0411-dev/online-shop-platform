@@ -6,6 +6,7 @@ import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.PaymentStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 
@@ -50,6 +51,12 @@ public class Order {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     OrderStatus status = OrderStatus.PENDING;
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status", nullable = false, length = 20)
+    PaymentStatus paymentStatus = PaymentStatus.UNPAID;
+    @Column(name = "paid_at")
+    LocalDateTime paidAt;
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     LocalDateTime createdAt;
@@ -65,6 +72,10 @@ public class Order {
     Payment paymentMethod;
     @Column(length = 255, nullable = false)
     String shippingAddress;
+    @Column(name = "voucher_code", length = 50)
+    String voucherCode;
+    @Column(name = "idempotency_key", length = 64)
+    String idempotencyKey;
     @Builder.Default
     @OneToMany(mappedBy = "order")
     private Set<OrderDetail> orderDetails = new HashSet<>();

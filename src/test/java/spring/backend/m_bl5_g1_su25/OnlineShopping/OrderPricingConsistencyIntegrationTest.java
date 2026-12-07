@@ -74,7 +74,7 @@ class OrderPricingConsistencyIntegrationTest extends AbstractIntegrationTest {
         request.setProvince("01");
         request.setWard("00001");
         request.setAddress("789 Hai Ba Trung");
-        request.setPaymentType(PaymentType.CREDIT_CARD);
+        request.setPaymentType(PaymentType.VNPAY);
 
         Integer orderId = orderService.checkout(request);
         Order persisted = orderRepository.findById(orderId).orElseThrow();

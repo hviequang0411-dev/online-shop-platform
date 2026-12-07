@@ -41,6 +41,14 @@ public class CacheEvictor {
         afterCommit(() -> evictKey(CacheNames.USER_STATUS, userId));
     }
 
+    public void homePageChanged() {
+        afterCommit(() -> clear(CacheNames.HOME_PAGE));
+    }
+
+    public void adminDashboardChanged() {
+        afterCommit(() -> clear(CacheNames.ADMIN_DASHBOARD));
+    }
+
     private void evictKey(String cacheName, Object key) {
         if (key == null) {
             return;

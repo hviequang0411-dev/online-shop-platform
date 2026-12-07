@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Banner - AuraShop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" th:href="@{/css/theme.css}" href="/css/theme.css" />
+</head>
+<body class="font-sans bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+<div>
+    <div th:replace="~{component/header :: header}"></div>
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div th:if="${success}" class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800" th:text="${success}"></div>
+        <div th:if="${error}" class="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800" th:text="${error}"></div>
+
+        <h1 class="text-2xl font-extrabold text-slate-900">Quản lý banner trang chủ</h1>
+
+        <form th:action="@{/admin/banners/save}" method="post" enctype="multipart/form-data"
+              class="bg-white rounded-3xl border border-slate-200 p-6 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <input type="hidden" name="bannerId" th:value="${editing.bannerId}" />
+            <div>
+                <label class="block font-bold text-slate-600 mb-1">Tiêu đề *</label>
+                <input type="text" name="title" th:value="${editing.title}" required maxlength="150" class="w-full rounded-xl border border-slate-200 px-3 py-2" />
+            </div>
+            <div>
+                <label class="block font-bold text-slate-600 mb-1">Phụ đề</label>
+                <input type="text" name="subtitle" th:value="${editing.subtitle}" maxlength="255" class="w-full rounded-xl border border-slate-200 px-3 py-2" />
+            </div>
+            <div>
+                <label class="block font-bold text-slate-600 mb-1">Link đích</label>
+                <input type="text" name="linkUrl" th:value="${editing.linkUrl}" placeholder="/product/list" class="w-full rounded-xl border border-slate-200 px-3 py-2" />
+            </div>
+            <div>
+                <label class="block font-bold text-slate-600 mb-1">Đường dẫn ảnh</label>
+                <input type="text" name="imageUrl" th:value="${editing.imageUrl}" placeholder="/uploads/sony_wh1000xm5.jpg" class="w-full rounded-xl border border-slate-200 px-3 py-2" />
+            </div>
+            <div>
+                <label class="block font-bold text-slate-600 mb-1">Hoặc tải ảnh lên</label>
+                <input type="file" name="imageFile" accept="image/*" class="w-full text-xs" />
+            </div>
+            <div class="flex items-end gap-3">
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">Thứ tự</label>
+                    <input type="number" name="sortOrder" th:value="${editing.sortOrder ?: 0}" class="w-20 rounded-xl border border-slate-200 px-3 py-2" />
+                </div>
+                <label class="inline-flex items-center gap-2 font-bold text-slate-700 pb-2">
+                    <input type="checkbox" name="active" value="true" th:checked="${editing.active == null or editing.active}" />
+                    Hiển thị
+                </label>
+                <button type="submit" class="ml-auto px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold">Lưu banner</button>
+            </div>
+        </form>
+
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="border-b border-slate-200 text-slate-500">
+                <tr>
+                    <th class="py-2">Ảnh</th>
+                    <th class="py-2">Tiêu đề</th>
+                    <th class="py-2">Vị trí</th>
+                    <th class="py-2">Thứ tự</th>
+                    <th class="py-2">Trạng thái</th>
+                    <th class="py-2 text-right">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                <tr th:each="b : ${banners}">
+                    <td class="py-3"><img th:src="${b.imageUrl}" th:alt="${b.title}" class="w-20 h-12 object-cover rounded-lg bg-slate-100" /></td>
+                    <td class="py-3">
+                        <p class="font-bold text-slate-900" th:text="${b.title}">Title</p>
+                        <p class="text-slate-500" th:text="${b.subtitle}">Subtitle</p>
+                    </td>
+                    <td class="py-3" th:text="${b.position}">HOME_HERO</td>
+                    <td class="py-3" th:text="${b.sortOrder}">0</td>
+                    <td class="py-3">
+                        <span th:classappend="${b.active} ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
+                              class="px-2 py-0.5 rounded-full font-semibold"
+                              th:text="${b.active ? 'Đang hiện' : 'Tạm ẩn'}">Đang hiện</span>
+                    </td>
+                    <td class="py-3 text-right space-x-2">
+                        <a th:href="@{/admin/banners(editId=${b.bannerId})}" class="text-teal-600 font-bold hover:underline">Sửa</a>
+                        <form th:action="@{'/admin/banners/' + ${b.bannerId} + '/toggle'}" method="post" class="inline">
+                            <button type="submit" class="text-amber-600 font-bold hover:underline" th:text="${b.active ? 'Ẩn' : 'Hiện'}"></button>
+                        </form>
+                        <form th:action="@{'/admin/banners/' + ${b.bannerId} + '/delete'}" method="post" class="inline">
+                            <button type="submit" class="text-rose-600 font-bold hover:underline">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+<div th:replace="~{component/footer :: footer}"></div>
+</body>
+</html>

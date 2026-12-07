@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,191 +8,225 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" th:href="@{/css/theme.css}" href="/css/theme.css" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet"/>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
 </head>
+
 <body class="font-sans bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
 
-<div>
-    <!-- Header -->
-    <div th:replace="~{component/header :: header}"></div>
+    <div>
+        <!-- Header -->
+        <div th:replace="~{component/header :: header}"></div>
 
-    <!-- Breadcrumb -->
-    <div class="bg-white border-b border-slate-200/80">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-            <nav class="flex items-center gap-2 text-xs font-medium text-slate-500">
-                <a th:href="@{/guest}" class="hover:text-teal-600 transition-colors flex items-center gap-1">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                    Trang chủ
-                </a>
-                <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                </svg>
-                <span class="text-teal-600 font-bold">Đơn hàng của tôi</span>
-            </nav>
-        </div>
-    </div>
-
-    <!-- Main Container -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        
-        <!-- Header & Filter Bar -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                </div>
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Đơn Hàng Của Tôi</h1>
-                    <p class="text-xs text-slate-500">Quản lý và tra cứu tiến độ xử lý các đơn đặt hàng</p>
-                </div>
+        <!-- Breadcrumb -->
+        <div class="bg-white border-b border-slate-200/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+                <nav class="flex items-center gap-2 text-xs font-medium text-slate-500">
+                    <a th:href="@{/guest}" class="hover:text-teal-600 transition-colors flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                        </svg>
+                        Trang chủ
+                    </a>
+                    <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                    <span class="text-teal-600 font-bold">Đơn hàng của tôi</span>
+                </nav>
             </div>
+        </div>
 
-            <!-- Status filter dropdown -->
-            <form th:action="@{/order/order-list}" method="get" id="orderFilterForm" class="flex items-center gap-2">
-                <input type="hidden" name="pageNo" th:value="${pageNum}">
-                <input type="hidden" name="pageSize" th:value="${pageSize}">
-                <input type="hidden" name="orderBy" th:value="${orderBy}">
-                <input type="hidden" name="isDesc" th:value="${isDesc}">
+        <!-- Main Container -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
-                <label for="order-type" class="text-xs font-semibold text-slate-600">Lọc theo:</label>
-                <select id="order-type" name="status" onchange="this.form.submit()"
+            <!-- Header & Filter Bar -->
+            <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Đơn Hàng Của Tôi
+                        </h1>
+                        <p class="text-xs text-slate-500">Quản lý và tra cứu tiến độ xử lý các đơn đặt hàng</p>
+                    </div>
+                </div>
+
+                <!-- Status filter dropdown -->
+                <form th:action="@{/order/order-list}" method="get" id="orderFilterForm"
+                    class="flex items-center gap-2">
+                    <input type="hidden" name="pageNo" th:value="${pageNum}">
+                    <input type="hidden" name="pageSize" th:value="${pageSize}">
+                    <input type="hidden" name="orderBy" th:value="${orderBy}">
+                    <input type="hidden" name="isDesc" th:value="${isDesc}">
+
+                    <label for="order-type" class="text-xs font-semibold text-slate-600">Lọc theo:</label>
+                    <select id="order-type" name="status" onchange="this.form.submit()"
                         class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-sm focus:border-teal-500 focus:outline-none">
                     <option value="">Tất cả trạng thái</option>
                     <option value="all">Toàn bộ đơn hàng</option>
                     <option th:each="item : ${allStatus}"
                             th:value="${item.name()}"
-                            th:text="${item}"
+                            th:text="${item.label}"
                             th:selected="${param.status == item.name()}">
-                    </option>
-                </select>
-            </form>
-        </div>
-
-        <!-- Orders List -->
-        <div class="space-y-4">
-            
-            <!-- Empty state -->
-            <div th:if="${orders == null or #lists.isEmpty(orders.content)}"
-                 class="p-12 text-center bg-white rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
-                <div class="w-16 h-16 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto">
-                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                </div>
-                <h3 class="text-base font-bold text-slate-800">Bạn chưa có đơn hàng nào</h3>
-                <p class="text-xs text-slate-500 max-w-sm mx-auto">Khi bạn đặt hàng, danh sách đơn hàng và trạng thái vận chuyển sẽ hiển thị tại đây.</p>
-                <a th:href="@{/guest}" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs shadow-md transition-all active:scale-95">
-                    Mua Sắm Ngay
-                </a>
+                        </option>
+                    </select>
+                </form>
             </div>
 
-            <!-- Orders Table/Cards -->
-            <div th:if="${orders != null and !#lists.isEmpty(orders.content)}" class="space-y-4">
-                <div th:each="item : ${orders.content}"
-                     class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm hover:border-teal-200 transition-all flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1 text-xs">
-                        <!-- Order ID -->
-                        <div>
-                            <span class="block text-slate-400 font-semibold uppercase text-[10px] tracking-wider mb-1">Mã Đơn Hàng</span>
-                            <a th:href="@{|/order/order-list/${item.order_id}|}"
-                               class="font-extrabold text-teal-700 hover:underline text-sm"
-                               th:text="${'#ORD' + item.order_id}">#ORD123</a>
-                        </div>
+            <!-- Orders List -->
+            <div class="space-y-4">
 
-                        <!-- Date -->
-                        <div>
-                            <span class="block text-slate-400 font-semibold uppercase text-[10px] tracking-wider mb-1">Thời Gian Đặt</span>
-                            <span class="font-bold text-slate-800" th:text="${#temporals.format(item.createdAt, 'dd/MM/yyyy HH:mm')}">20.12.2026</span>
-                        </div>
+                <!-- Empty state -->
+                <div th:if="${orders == null or #lists.isEmpty(orders.content)}"
+                    class="p-12 text-center bg-white rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+                    <div
+                        class="w-16 h-16 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-800">Bạn chưa có đơn hàng nào</h3>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto">Khi bạn đặt hàng, danh sách đơn hàng và trạng
+                        thái vận chuyển sẽ hiển thị tại đây.</p>
+                    <a th:href="@{/guest}"
+                        class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs shadow-md transition-all active:scale-95">
+                        Mua Sắm Ngay
+                    </a>
+                </div>
 
-                        <!-- Price -->
-                        <div>
-                            <span class="block text-slate-400 font-semibold uppercase text-[10px] tracking-wider mb-1">Tổng Thanh Toán</span>
-                            <span class="font-black text-slate-900 text-sm"
-                                  th:text="${#numbers.formatDecimal(item.grandTotal, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
-                        </div>
+                <!-- Orders Table/Cards -->
+                <div th:if="${orders != null and !#lists.isEmpty(orders.content)}" class="space-y-4">
+                    <div th:each="item : ${orders.content}"
+                        class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm hover:border-teal-200 transition-all flex flex-col md:flex-row md:items-center justify-between gap-6">
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1 text-xs">
+                            <!-- Order ID -->
+                            <div>
+                                <span
+                                    class="block text-slate-400 font-semibold uppercase text-[10px] tracking-wider mb-1">Mã
+                                    Đơn Hàng</span>
+                                <a th:href="@{|/order/order-list/${item.order_id}|}"
+                                    class="font-extrabold text-teal-700 hover:underline text-sm"
+                                    th:text="${'#ORD' + item.order_id}">#ORD123</a>
+                            </div>
+
+                            <!-- Date -->
+                            <div>
+                                <span
+                                    class="block text-slate-400 font-semibold uppercase text-[10px] tracking-wider mb-1">Thời
+                                    Gian Đặt</span>
+                                <span class="font-bold text-slate-800"
+                                    th:text="${#temporals.format(item.createdAt, 'dd/MM/yyyy HH:mm')}">20.12.2026</span>
+                            </div>
 
                         <!-- Status -->
                         <div>
                             <span class="block text-slate-400 font-semibold uppercase text-[10px] tracking-wider mb-1">Tình Trạng</span>
-                            <span th:text="${item.status}"
-                                  th:classappend="${item.status.name() == 'PENDING' ? 'bg-amber-50 text-amber-700 border-amber-200' : 
-                                                   (item.status.name() == 'PROCESSING' ? 'bg-sky-50 text-sky-700 border-sky-200' : 
-                                                   (item.status.name() == 'DELIVERED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'))}"
+                            <span th:text="${item.status.label}"
+                                  th:classappend="${item.status.name() == 'PENDING' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                                                   (item.status.name() == 'CONFIRMED' or item.status.name() == 'SHIPPING' ? 'bg-sky-50 text-sky-700 border-sky-200' :
+                                                   (item.status.name() == 'DELIVERED' or item.status.name() == 'COMPLETED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                                                   (item.status.name() == 'RETURN_REQUESTED' or item.status.name() == 'RETURNED' ? 'bg-orange-50 text-orange-700 border-orange-200' : 'bg-rose-50 text-rose-700 border-rose-200')))}"
                                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border">
-                                PENDING
+                                Chờ xác nhận
                             </span>
+                            <span class="block text-[10px] text-slate-500 mt-1" th:text="${item.paymentStatus.label}">Chưa thanh toán</span>
                         </div>
-                    </div>
 
                     <!-- Actions -->
                     <div class="flex items-center gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 shrink-0">
                         <!-- Cancel button if PENDING -->
-                        <form th:action="@{|/order/${item.order_id}/status|}" method="post" style="display:inline">
+                        <form th:action="@{|/order/${item.order_id}/status|}" method="post" style="display:inline"
+                              th:if="${item.status == T(spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus).PENDING}">
                             <input type="hidden" name="status" value="CANCELLED"/>
                             <button type="submit"
-                                    th:if="${item.status == T(spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus).PENDING}"
                                     onclick="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này không?')"
                                     class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition-colors">
-                                Hủy Đơn
+                                    Hủy Đơn
+                                </button>
+                            </form>
+
+                        <!-- Confirm receipt button if DELIVERED -->
+                        <form th:action="@{|/order/${item.order_id}/status|}" method="post" style="display:inline"
+                              th:if="${item.status == T(spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus).DELIVERED}">
+                            <input type="hidden" name="status" value="COMPLETED"/>
+                            <button type="submit"
+                                    class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs transition-colors">
+                                Đã Nhận Hàng
                             </button>
                         </form>
 
-                        <a th:href="@{|/order/order-list/${item.order_id}|}"
-                           class="px-4 py-2 rounded-xl border border-slate-200 hover:border-teal-500 hover:text-teal-600 text-slate-700 font-bold text-xs bg-slate-50 transition-all">
-                            Chi Tiết →
-                        </a>
+                            <a th:href="@{|/order/order-list/${item.order_id}|}"
+                                class="px-4 py-2 rounded-xl border border-slate-200 hover:border-teal-500 hover:text-teal-600 text-slate-700 font-bold text-xs bg-slate-50 transition-all">
+                                Chi Tiết →
+                            </a>
+                        </div>
+
                     </div>
 
+                    <!-- Pagination -->
+                    <div th:if="${totalPages != null and totalPages > 1}"
+                        class="flex items-center justify-center gap-1.5 pt-6">
+                        <li th:if="${!orders.first}" class="list-none">
+                            <a th:href="@{/order/order-list(pageNo=${currentPage - 1}, pageSize=${orders.size}, orderBy=${orderBy}, isDesc=${isDesc}, status=${param.status})}"
+                                class="w-8 h-8 flex items-center justify-center border border-slate-200 rounded-xl text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="m15 19-7-7 7-7" />
+                                </svg>
+                            </a>
+                        </li>
+                        <li th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}" class="list-none">
+                            <a th:href="@{/order/order-list(pageNo=${pageNum}, pageSize=${orders.size}, orderBy=${orderBy}, isDesc=${isDesc}, status=${param.status})}"
+                                th:text="${pageNum + 1}"
+                                th:classappend="${pageNum == currentPage} ? 'bg-teal-600 text-white font-bold' : 'border border-slate-200 text-slate-600 hover:bg-slate-100'"
+                                class="w-8 h-8 flex items-center justify-center rounded-xl text-xs transition-colors">
+                            </a>
+                        </li>
+                        <li th:if="${!orders.last}" class="list-none">
+                            <a th:href="@{/order/order-list(pageNo=${currentPage + 1}, pageSize=${orders.size}, orderBy=${orderBy}, isDesc=${isDesc}, status=${param.status})}"
+                                class="w-8 h-8 flex items-center justify-center border border-slate-200 rounded-xl text-xs text-slate-600 hover:bg-slate-100 transition-colors">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="m9 5 7 7-7 7" />
+                                </svg>
+                            </a>
+                        </li>
+                    </div>
                 </div>
 
-                <!-- Pagination -->
-                <div th:if="${totalPages != null and totalPages > 1}" class="flex items-center justify-center gap-1.5 pt-6">
-                    <li th:if="${!orders.first}" class="list-none">
-                        <a th:href="@{/order/order-list(pageNo=${currentPage - 1}, pageSize=${orders.size}, orderBy=${orderBy}, isDesc=${isDesc}, status=${param.status})}"
-                           class="w-8 h-8 flex items-center justify-center border border-slate-200 rounded-xl text-xs text-slate-600 hover:bg-slate-100 transition-colors">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 19-7-7 7-7"/></svg>
-                        </a>
-                    </li>
-                    <li th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}" class="list-none">
-                        <a th:href="@{/order/order-list(pageNo=${pageNum}, pageSize=${orders.size}, orderBy=${orderBy}, isDesc=${isDesc}, status=${param.status})}"
-                           th:text="${pageNum + 1}"
-                           th:classappend="${pageNum == currentPage} ? 'bg-teal-600 text-white font-bold' : 'border border-slate-200 text-slate-600 hover:bg-slate-100'"
-                           class="w-8 h-8 flex items-center justify-center rounded-xl text-xs transition-colors">
-                        </a>
-                    </li>
-                    <li th:if="${!orders.last}" class="list-none">
-                        <a th:href="@{/order/order-list(pageNo=${currentPage + 1}, pageSize=${orders.size}, orderBy=${orderBy}, isDesc=${isDesc}, status=${param.status})}"
-                           class="w-8 h-8 flex items-center justify-center border border-slate-200 rounded-xl text-xs text-slate-600 hover:bg-slate-100 transition-colors">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 5 7 7-7 7"/></svg>
-                        </a>
-                    </li>
-                </div>
             </div>
 
-        </div>
+        </main>
+    </div>
 
-    </main>
-</div>
+    <!-- Footer -->
+    <div th:replace="~{component/footer :: footer}"></div>
 
-<!-- Footer -->
-<div th:replace="~{component/footer :: footer}"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-
-<script>
-    const urlParams = new URLSearchParams(window.location.search);
-    const result = urlParams.get('result');
-    if (result === "success") {
-        toastr.success("Cập nhật trạng thái đơn hàng thành công!");
-    } else if (result === "fail") {
-        toastr.error("Cập nhật trạng thái thất bại, vui lòng thử lại!");
-    }
-</script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const result = urlParams.get('result');
+        if (result === "success") {
+            toastr.success("Cập nhật trạng thái đơn hàng thành công!");
+        } else if (result === "fail") {
+            toastr.error("Cập nhật trạng thái thất bại, vui lòng thử lại!");
+        }
+    </script>
 
 </body>
+
 </html>

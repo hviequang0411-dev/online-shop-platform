@@ -1,20 +1,43 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
     <title>Danh sách đơn hàng</title>
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
 </head>
+
 <body class="container mt-4">
 
 <h2>Danh sách đơn hàng</h2>
+<div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+<div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+<form th:action="@{/staff/orders}" method="get" class="row g-2 mb-3 align-items-center">
+    <div class="col-md-4">
+        <select name="status" class="form-select form-select-sm">
+            <option value="">-- Tất cả trạng thái đơn --</option>
+            <option th:each="s : ${allStatuses}" th:value="${s}" th:text="${s.label}" th:selected="${selectedStatus == s}"></option>
+        </select>
+    </div>
+    <div class="col-md-4">
+        <select name="paymentStatus" class="form-select form-select-sm">
+            <option value="">-- Tất cả trạng thái thanh toán --</option>
+            <option th:each="ps : ${allPaymentStatuses}" th:value="${ps}" th:text="${ps.label}" th:selected="${selectedPaymentStatus == ps}"></option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary btn-sm w-100">Lọc</button>
+    </div>
+</form>
+
 <table class="table table-bordered">
     <thead>
     <tr>
         <th>Mã đơn</th>
         <th>Tổng tiền</th>
-        <th>Trạng thái</th>
+        <th>Trạng thái đơn</th>
+        <th>Thanh toán</th>
         <th>Ngày tạo</th>
         <th>Ngày cập nhật</th>
         <th>Thao tác</th>
@@ -24,17 +47,29 @@
     <tr th:each="order : ${orders}">
         <td th:text="${order.order_id}"></td>
         <td th:text="${order.grandTotal}"></td>
-        <td th:text="${order.status}"></td>
+        <td th:text="${order.status.label}"></td>
+        <td th:text="${order.paymentStatus.label}"></td>
         <td th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
         <td th:text="${#temporals.format(order.updatedAt, 'dd/MM/yyyy HH:mm')}"></td>
         <td>
-<!--            <a th:href="@{'/staff/orders/' + ${order.order_id}}" class="btn btn-info btn-sm">Chi tiết</a>-->
-            <a th:href="@{/staff/orders/detail/{id}(id=${order.order_id})}">Chi tiết</a>
-
+            <a th:href="@{/staff/orders/detail/{id}(id=${order.order_id})}" class="btn btn-sm btn-outline-primary">Chi tiết</a>
         </td>
     </tr>
     </tbody>
 </table>
 
+<nav th:if="${totalPages > 1}" aria-label="Phân trang đơn hàng">
+    <ul class="pagination pagination-sm">
+        <li th:each="pIdx : ${#numbers.sequence(0, totalPages - 1)}"
+            th:classappend="${pIdx == currentPage} ? 'active'"
+            class="page-item">
+            <a class="page-link"
+               th:href="@{/staff/orders(page=${pIdx}, status=${selectedStatus}, paymentStatus=${selectedPaymentStatus})}"
+               th:text="${pIdx + 1}">1</a>
+        </li>
+    </ul>
+</nav>
+
 </body>
+
 </html>

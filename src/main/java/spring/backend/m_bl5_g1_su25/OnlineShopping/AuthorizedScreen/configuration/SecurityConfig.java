@@ -1,8 +1,5 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.configuration;
 
-import jakarta.servlet.http.HttpSession;
-import java.util.Map;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.CartItemService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.GuestCartService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import lombok.extern.slf4j.Slf4j;
@@ -52,6 +49,7 @@ import org.springframework.session.security.SpringSessionBackedSessionRegistry;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.AuthRateLimitFilter;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.LoginAttemptService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.UserStatusRefreshFilter;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Cart.service.GuestCartService;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -69,7 +67,6 @@ public class SecurityConfig {
     private final LoginAttemptService loginAttemptService;
     private final UserStatusRefreshFilter userStatusRefreshFilter;
     private final GuestCartService guestCartService;
-    private final CartItemService cartItemService;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -164,17 +161,24 @@ public class SecurityConfig {
                     "/guest/**",
                     "/product/list",
                     "/product/detailproduct/**",
+                    "/p/**",
+                    "/sitemap.xml",
+                    "/robots.txt",
+                    "/api/search/**",
                     "/cart/product/**",
-                    "/cart/count",
-                    // Visitors can build a cart; it is merged into theirs on sign-in. Checkout still needs login.
                     "/cart/cart-list",
                     "/cart/add",
                     "/cart/update",
                     "/cart/delete",
+                    "/cart/count",
                     "/api/categories/**",
                     "/api/address/**",
+                    "/api/payment/vnpay/ipn",
+                    "/payment/vnpay/return",
                     "/authority/signin",
                     "/authority/signup",
+                    "/authority/verify-email",
+                    "/authority/resend-verification",
                     "/authority/forgot-password",
                     "/authority/reset-password",
                     "/css/**",
@@ -185,7 +189,8 @@ public class SecurityConfig {
                     "/error",
                     "/error/**"
                 ).permitAll()
-                .requestMatchers("/account-list", "/account-edit/**").hasRole("ADMIN")
+                .requestMatchers("/admin/reviews/**").hasAnyRole("STAFF", "ADMIN")
+                .requestMatchers("/admin/**", "/account-list", "/account-edit/**").hasRole("ADMIN")
                 .requestMatchers(
                     "/staff/**",
                     "/product",
@@ -234,30 +239,19 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** Never blocks sign-in: a failed merge leaves the visitor cart in the session and is only logged. */
-    private void mergeGuestCart(HttpServletRequest request, Authentication authentication) {
-        HttpSession session = request.getSession(false);
-        if (session == null || !(authentication.getPrincipal() instanceof CustomUserDetails user)) {
-            return;
-        }
-        Map<Integer, Integer> guestItems = guestCartService.items(session);
-        if (guestItems.isEmpty()) {
-            return;
-        }
-        try {
-            cartItemService.mergeGuestCart(user.getUserId(), guestItems);
-            guestCartService.clear(session);
-        } catch (RuntimeException ex) {
-            log.warn("Could not merge guest cart into the cart of user {}", user.getUserId(), ex);
-        }
-    }
-
     @Bean
     public AuthenticationSuccessHandler authenticationSuccessHandler() {
         HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
         return (HttpServletRequest request, HttpServletResponse response, Authentication authentication) -> {
             loginAttemptService.resetAttempts(authentication.getName());
-            mergeGuestCart(request, authentication);
+            if (authentication.getPrincipal() instanceof CustomUserDetails cud) {
+                // Never block sign-in: on failure the visitor cart stays in the session and is only logged.
+                try {
+                    guestCartService.mergeIntoUserCart(request.getSession(false), cud.getUserId());
+                } catch (RuntimeException ex) {
+                    log.warn("Could not merge guest cart into the cart of user {}", cud.getUserId(), ex);
+                }
+            }
             SavedRequest savedRequest = requestCache.getRequest(request, response);
             if (savedRequest != null) {
                 String targetUrl = savedRequest.getRedirectUrl();

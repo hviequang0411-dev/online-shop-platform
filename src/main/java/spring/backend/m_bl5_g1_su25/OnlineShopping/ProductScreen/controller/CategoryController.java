@@ -13,18 +13,25 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/categories")
 public class CategoryController {
+
     private final CategoryService categoryService;
 
     public CategoryController(CategoryService categoryService) {
         this.categoryService = categoryService;
     }
 
-
     @GetMapping
     public Map<String, Object> getAllCategories() {
         List<CategoryDto> categories = categoryService.getAllCategories();
         Map<String, Object> response = new HashMap<>();
         response.put("categories", categories);
+        return response;
+    }
+
+    @GetMapping("/tree")
+    public Map<String, Object> getCategoryTree() {
+        Map<String, Object> response = new HashMap<>();
+        response.put("categories", categoryService.getCategoryTree());
         return response;
     }
 }

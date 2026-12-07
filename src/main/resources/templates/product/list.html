@@ -30,11 +30,11 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                 </svg>
                 <span class="text-teal-600 font-bold">Danh sách sản phẩm</span>
-                <th:block th:if="${selectedCategory}">
+                <th:block th:each="crumb : ${categoryBreadcrumb}">
                     <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                     </svg>
-                    <span class="text-slate-800 font-bold" th:text="${selectedCategory}">Tên Danh Mục</span>
+                    <a th:href="@{/product/list(category_id=${crumb.category_id})}" class="text-slate-800 font-bold hover:text-teal-600" th:text="${crumb.name}">Danh Mục</a>
                 </th:block>
             </nav>
         </div>
@@ -150,13 +150,26 @@
                     <!-- Thương hiệu -->
                     <div th:if="${brands != null and !#lists.isEmpty(brands)}">
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Thương Hiệu</label>
-                        <select name="brands" class="w-full border border-slate-200 rounded-xl p-2.5 text-xs text-slate-700 bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20">
+                        <select name="brand" class="w-full border border-slate-200 rounded-xl p-2.5 text-xs text-slate-700 bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20">
                             <option value="">Tất cả thương hiệu</option>
                             <option th:each="s : ${brands}" th:value="${s}" th:text="${s}"
-                                    th:selected="${param.brands == s}">
+                                    th:selected="${selectedBrand == s}">
                             </option>
                         </select>
                     </div>
+
+                    <!-- Đánh giá -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Đánh Giá Tối Thiểu</label>
+                        <select name="minRating" class="w-full border border-slate-200 rounded-xl p-2.5 text-xs text-slate-700 bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-500">
+                            <option value="">Tất cả số sao</option>
+                            <option value="4" th:selected="${minRating != null and minRating == 4.0}">Từ 4 sao trở lên</option>
+                            <option value="4.5" th:selected="${minRating != null and minRating == 4.5}">Từ 4.5 sao trở lên</option>
+                        </select>
+                    </div>
+
+                    <input type="hidden" name="keyword" th:value="${keyword}" />
+                    <input type="hidden" name="sortBy" th:value="${sortBy}" />
 
                     <!-- Submit Filter -->
                     <button type="submit"
@@ -175,17 +188,19 @@
 
                     <form method="get" th:action="@{/product/list}" class="flex items-center gap-2">
                         <input type="hidden" name="category_id" th:value="${param.category_id}">
-                        <input type="hidden" name="minPrice" th:value="${param.minPrice}">
-                        <input type="hidden" name="maxPrice" th:value="${param.maxPrice}">
-                        <input type="hidden" name="brands" th:value="${param.brands}">
+                        <input type="hidden" name="priceRange" th:value="${param.priceRange}">
+                        <input type="hidden" name="brand" th:value="${selectedBrand}">
+                        <input type="hidden" name="keyword" th:value="${keyword}">
+                        <input type="hidden" name="minRating" th:value="${minRating}">
 
                         <label for="sortBySelect" class="text-slate-500 font-semibold">Sắp xếp:</label>
                         <select id="sortBySelect" name="sortBy" onchange="this.form.submit()"
                                 class="border border-slate-200 rounded-xl py-1.5 px-3 text-xs font-semibold text-slate-700 bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-500">
-                            <option value="createdAt" th:selected="${param.sortBy == 'createdAt'}">Mới nhất</option>
-                            <option value="price_asc" th:selected="${param.sortBy == 'price_asc'}">Giá: Thấp đến Cao</option>
-                            <option value="price_desc" th:selected="${param.sortBy == 'price_desc'}">Giá: Cao đến Thấp</option>
-                            <option value="sold_count" th:selected="${param.sortBy == 'sold_count'}">Bán chạy nhất</option>
+                            <option value="newest" th:selected="${sortBy == 'newest' or sortBy == 'createdAt'}">Mới nhất</option>
+                            <option value="price_asc" th:selected="${sortBy == 'price_asc'}">Giá: Thấp đến Cao</option>
+                            <option value="price_desc" th:selected="${sortBy == 'price_desc'}">Giá: Cao đến Thấp</option>
+                            <option value="best_selling" th:selected="${sortBy == 'best_selling' or sortBy == 'sold_count'}">Bán chạy nhất</option>
+                            <option value="rating" th:selected="${sortBy == 'rating'}">Đánh giá cao nhất</option>
                         </select>
                     </form>
                 </div>

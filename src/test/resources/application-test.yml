@@ -34,3 +34,10 @@ app:
     login:
       max-attempts: 5
       lock-duration-minutes: 15
+  vnpay:
+    tmn-code: TESTTMN01
+    hash-secret: test-vnpay-hmac-secret-key-0123456789abcdef
+    pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+    return-url: https://shop.test.local/payment/vnpay/return
+  scheduling:
+    enabled: false

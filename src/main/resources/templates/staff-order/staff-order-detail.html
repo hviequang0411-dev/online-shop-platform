@@ -2,38 +2,58 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Order Detail</title>
+    <title>Chi tiết đơn hàng (Nhân viên)</title>
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
 </head>
 <body>
 <div class="container mt-4">
-    <h2>Order Detail</h2>
+    <h2>Chi tiết đơn hàng #<span th:text="${order.order_id}"></span></h2>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
 
     <div class="card mb-3">
         <div class="card-body">
-            <h5 class="card-title">Order Info</h5>
-            <p><strong>Order ID:</strong> <span th:text="${order.order_id}"></span></p>
-            <p><strong>Status:</strong> <span th:text="${order.status}"></span></p>
-            <p><strong>Total:</strong> <span th:text="${order.grandTotal}"></span></p>
-            <p><strong>Payment Method:</strong> <span th:text="${order.paymentMethod.paymentType}"></span></p>
-            <p><strong>Shipping Address:</strong> <span th:text="${order.shippingAddress}"></span></p>
-            <p><strong>Created At:</strong>
+            <h5 class="card-title">Thông tin đơn hàng</h5>
+            <p><strong>Mã đơn:</strong> <span th:text="${order.order_id}"></span></p>
+            <p><strong>Trạng thái đơn:</strong> <span th:text="${order.status.label}"></span></p>
+            <p><strong>Trạng thái thanh toán:</strong> <span th:text="${order.paymentStatus.label}"></span></p>
+            <p><strong>Tổng tiền:</strong> <span th:text="${order.grandTotal}"></span></p>
+            <p><strong>Phương thức thanh toán:</strong> <span th:text="${order.paymentMethod.paymentType}"></span></p>
+            <p><strong>Địa chỉ giao hàng:</strong> <span th:text="${order.shippingAddress}"></span></p>
+            <p><strong>Ngày tạo:</strong>
                 <span th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
             </p>
-            <p><strong>Updated At:</strong>
+            <p><strong>Cập nhật lần cuối:</strong>
                 <span th:text="${#temporals.format(order.updatedAt, 'dd/MM/yyyy HH:mm')}"></span>
             </p>
         </div>
     </div>
 
-    <h4>Order Items</h4>
+    <div class="card mb-3" th:if="${nextStatuses != null and !#lists.isEmpty(nextStatuses)}">
+        <div class="card-body">
+            <h5 class="card-title">Chuyển trạng thái hợp lệ</h5>
+            <div class="d-flex flex-wrap gap-2">
+                <form th:each="next : ${nextStatuses}"
+                      th:action="@{/staff/orders/{id}/status(id=${order.order_id})}"
+                      method="post" class="d-flex gap-2 align-items-center">
+                    <input type="hidden" name="status" th:value="${next.name()}"/>
+                    <input type="hidden" name="redirectTo" value="detail"/>
+                    <input type="text" name="note" maxlength="200" placeholder="Ghi chú (tùy chọn)"
+                           class="form-control form-control-sm" style="width: 190px;"/>
+                    <button type="submit" class="btn btn-sm btn-primary" th:text="${next.label}"></button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <h4>Sản phẩm trong đơn</h4>
     <table class="table table-bordered">
         <thead>
         <tr>
-            <th>Product Name</th>
-            <th>Quantity</th>
-            <th>Total Price</th>
+            <th>Tên sản phẩm</th>
+            <th>Số lượng</th>
+            <th>Thành tiền</th>
         </tr>
         </thead>
         <tbody>
@@ -45,7 +65,29 @@
         </tbody>
     </table>
 
-    <a href="/staff/orders" class="btn btn-primary">Back to Orders</a>
+    <h4>Lịch sử trạng thái</h4>
+    <table class="table table-sm table-striped">
+        <thead>
+        <tr>
+            <th>Thời gian</th>
+            <th>Từ</th>
+            <th>Sang</th>
+            <th>Người thực hiện</th>
+            <th>Ghi chú</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="h : ${statusHistory}">
+            <td th:text="${#temporals.format(h.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></td>
+            <td th:text="${h.fromStatus != null ? h.fromStatus.label : '—'}"></td>
+            <td th:text="${h.toStatus.label}"></td>
+            <td th:text="${h.changedByName != null ? h.changedByName : '—'}"></td>
+            <td th:text="${h.note != null ? h.note : ''}"></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <a href="/staff/orders" class="btn btn-secondary">Quay lại danh sách</a>
 </div>
 </body>
 </html>

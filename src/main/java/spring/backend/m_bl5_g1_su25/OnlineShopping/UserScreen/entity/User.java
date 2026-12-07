@@ -49,7 +49,7 @@ public class User {
     Role role = Role.CUSTOMER;
 
     @Builder.Default
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 30)
     @Enumerated(EnumType.STRING)
     UserStatus status = UserStatus.ACTIVE;
 

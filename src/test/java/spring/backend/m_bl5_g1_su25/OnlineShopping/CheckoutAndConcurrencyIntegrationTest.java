@@ -16,6 +16,7 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.OrderR
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.PaymentType;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.gateway.VnPayGateway;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.service.TransactionService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.CartItem;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.entity.Product;
@@ -42,6 +43,9 @@ class CheckoutAndConcurrencyIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private OrderRepository orderRepository;
+
+    @Autowired
+    private VnPayGateway vnPayGateway;
 
     @Autowired
     private TransactionService transactionService;
@@ -197,26 +201,35 @@ class CheckoutAndConcurrencyIntegrationTest extends AbstractIntegrationTest {
         req.setProvince("01");
         req.setWard("00001");
         req.setAddress("10 Payment Street");
-        req.setPaymentType(PaymentType.CREDIT_CARD);
+        req.setPaymentType(PaymentType.VNPAY);
 
         Integer orderId = orderService.checkout(req);
         Order order = orderRepository.findById(orderId).orElseThrow();
+        long amountVnp = order.getGrandTotal().multiply(BigDecimal.valueOf(100)).longValue();
 
-        mockMvc.perform(post("/payment/process")
-                        .with(user(CustomUserDetails.from(customer)))
-                        .with(csrf())
-                        .param("orderId", String.valueOf(orderId))
-                        .param("paymentMethodId", String.valueOf(order.getPaymentMethod().getPayment_id()))
-                        .param("amount", order.getGrandTotal().toPlainString())
-                        .param("cardFullName", "NGUYEN VAN A")
-                        .param("cardNumber", "4111111111114242")
-                        .param("expiryMonth", "12/28"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/order/order-list/" + orderId + "?result=success"));
+        java.util.Map<String, String> ipnParams = new java.util.TreeMap<>();
+        ipnParams.put("vnp_TmnCode", "TESTTMN01");
+        ipnParams.put("vnp_Amount", String.valueOf(amountVnp));
+        ipnParams.put("vnp_TxnRef", orderId + "-9001");
+        ipnParams.put("vnp_TransactionNo", "14009001");
+        ipnParams.put("vnp_ResponseCode", "00");
+        ipnParams.put("vnp_TransactionStatus", "00");
+        String secureHash = vnPayGateway.signParams(ipnParams);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/payment/vnpay/ipn")
+                        .param("vnp_TmnCode", ipnParams.get("vnp_TmnCode"))
+                        .param("vnp_Amount", ipnParams.get("vnp_Amount"))
+                        .param("vnp_TxnRef", ipnParams.get("vnp_TxnRef"))
+                        .param("vnp_TransactionNo", ipnParams.get("vnp_TransactionNo"))
+                        .param("vnp_ResponseCode", ipnParams.get("vnp_ResponseCode"))
+                        .param("vnp_TransactionStatus", ipnParams.get("vnp_TransactionStatus"))
+                        .param("vnp_SecureHash", secureHash))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.RspCode").value("00"));
 
         Transaction savedTrans = transactionService.findLatestSuccessByOrderId(orderId).orElseThrow();
-        assertEquals("4242", savedTrans.getCardLast4());
-        assertEquals("VISA", savedTrans.getCardBrand());
+        assertEquals("VNPAY", savedTrans.getGateway());
+        assertEquals("00", savedTrans.getResponseCode());
         assertEquals(0, order.getGrandTotal().compareTo(savedTrans.getAmount()));
 
         List<String> transactionColumns = jdbcTemplate.queryForList(
@@ -225,7 +238,11 @@ class CheckoutAndConcurrencyIntegrationTest extends AbstractIntegrationTest {
         );
         assertFalse(transactionColumns.contains("cvv"), "cvv column must not exist in transaction table");
         assertFalse(transactionColumns.contains("card_number"), "card_number column must not exist in transaction table");
+        assertFalse(transactionColumns.contains("card_full_name"), "card_full_name must be dropped in V12");
+        assertFalse(transactionColumns.contains("expiry_month"), "expiry_month must be dropped in V12");
         assertTrue(transactionColumns.contains("card_last4"));
         assertTrue(transactionColumns.contains("card_brand"));
+        assertTrue(transactionColumns.contains("gateway"));
+        assertTrue(transactionColumns.contains("gateway_txn_ref"));
     }
 }

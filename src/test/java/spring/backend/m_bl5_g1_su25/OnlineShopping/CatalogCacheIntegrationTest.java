@@ -24,8 +24,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Catalog data is cached in Redis and evicted when products or categories change. */
 class CatalogCacheIntegrationTest extends AbstractIntegrationTest {
@@ -45,7 +44,12 @@ class CatalogCacheIntegrationTest extends AbstractIntegrationTest {
         Product product = createProduct("Cache Phone Original", new BigDecimal("1000000.00"), 10);
         Integer id = product.getProduct_id();
 
+        String canonicalOriginal = "/p/cache-phone-original-" + id;
         mockMvc.perform(get("/product/detailproduct/" + id))
+                .andExpect(status().isMovedPermanently())
+                .andExpect(header().string("Location", canonicalOriginal));
+
+        mockMvc.perform(get(canonicalOriginal))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Cache Phone Original")));
         assertThat(productDetailCache().get(id)).as("detail page populated the cache").isNotNull();
@@ -65,7 +69,7 @@ class CatalogCacheIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().is3xxRedirection());
 
         assertThat(productDetailCache().get(id)).as("update evicted the cached detail").isNull();
-        mockMvc.perform(get("/product/detailproduct/" + id))
+        mockMvc.perform(get("/p/cache-phone-updated-" + id))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Cache Phone Updated")))
                 .andExpect(content().string(not(containsString("Cache Phone Original"))));

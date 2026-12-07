@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - AuraShop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" th:href="@{/css/theme.css}" href="/css/theme.css" />
+</head>
+<body class="font-sans bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+<div>
+    <div th:replace="~{component/header :: header}"></div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Bảng Điều Khiển Quản Trị (Admin)</h1>
+                <p class="text-xs text-slate-500 mt-1">Doanh thu tính trên đơn đã thanh toán (PAID) không bao gồm đơn hủy, trả hàng hoặc hoàn tiền</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                <a th:href="@{/admin/dashboard(granularity='DAY')}"
+                   th:classappend="${granularity == 'DAY'} ? 'bg-teal-600 text-white' : 'bg-white text-slate-700 border border-slate-200'"
+                   class="px-3 py-2 rounded-xl">Theo ngày</a>
+                <a th:href="@{/admin/dashboard(granularity='WEEK')}"
+                   th:classappend="${granularity == 'WEEK'} ? 'bg-teal-600 text-white' : 'bg-white text-slate-700 border border-slate-200'"
+                   class="px-3 py-2 rounded-xl">Theo tuần</a>
+                <a th:href="@{/admin/dashboard(granularity='MONTH')}"
+                   th:classappend="${granularity == 'MONTH'} ? 'bg-teal-600 text-white' : 'bg-white text-slate-700 border border-slate-200'"
+                   class="px-3 py-2 rounded-xl">Theo tháng</a>
+            </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <p class="text-[11px] font-bold uppercase text-slate-400">Doanh thu ròng (PAID)</p>
+                <p class="text-xl font-black text-teal-600 mt-1"
+                   th:text="${#numbers.formatDecimal(summary.paidRevenue, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</p>
+                <p class="text-xs text-slate-500 mt-1" th:text="${summary.paidOrdersCount + ' đơn đã thanh toán'}">0 đơn</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <p class="text-[11px] font-bold uppercase text-slate-400">Đơn chờ xử lý</p>
+                <p class="text-2xl font-black text-amber-600 mt-1" th:text="${summary.pendingOrdersCount}">0</p>
+                <a th:href="@{/staff/orders(status='PENDING')}" class="text-xs text-teal-600 font-semibold hover:underline">Xem danh sách →</a>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <p class="text-[11px] font-bold uppercase text-slate-400">Tỉ lệ hủy đơn</p>
+                <p class="text-2xl font-black text-rose-600 mt-1" th:text="${summary.cancelRatePercent + '%'}">0%</p>
+                <p class="text-xs text-slate-500 mt-1" th:text="${summary.cancelledOrdersCount + ' / ' + summary.totalOrdersCount + ' tổng đơn'}">0 / 0</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <p class="text-[11px] font-bold uppercase text-slate-400">Sản phẩm sắp hết</p>
+                <p class="text-2xl font-black text-orange-600 mt-1" th:text="${summary.lowStockCount}">0</p>
+                <p class="text-xs text-slate-500 mt-1" th:text="${summary.outOfStockCount + ' hết hàng'}">0 hết hàng</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <p class="text-[11px] font-bold uppercase text-slate-400">Xuất Excel báo cáo</p>
+                <form th:action="@{/admin/reports/orders.xlsx}" method="get" class="mt-2 space-y-2">
+                    <div class="flex gap-1">
+                        <input type="date" name="from" th:value="${defaultFromDate}" class="w-1/2 rounded-lg border border-slate-200 px-2 py-1 text-[11px]" />
+                        <input type="date" name="to" th:value="${defaultToDate}" class="w-1/2 rounded-lg border border-slate-200 px-2 py-1 text-[11px]" />
+                    </div>
+                    <button type="submit" class="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                        Tải .xlsx
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Revenue Chart -->
+        <section class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+            <h2 class="text-base font-bold text-slate-900 mb-4" th:text="'Biểu đồ doanh thu (' + ${granularity} + ')'">Biểu đồ doanh thu</h2>
+            <div class="h-72">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Top Products -->
+            <section class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+                <h2 class="text-base font-bold text-slate-900 mb-4">Top sản phẩm bán chạy (đơn PAID)</h2>
+                <div class="divide-y divide-slate-100" th:if="${!#lists.isEmpty(summary.topProducts)}">
+                    <div th:each="item : ${summary.topProducts}" class="py-3 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <img th:src="${item.imageUrl}" th:alt="${item.name}" class="w-11 h-11 rounded-xl object-cover bg-slate-100" />
+                            <div>
+                                <p class="text-sm font-bold text-slate-800" th:text="${item.name}">Sản phẩm</p>
+                                <p class="text-xs text-slate-500" th:text="${#numbers.formatDecimal(item.price, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</p>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-bold"
+                              th:text="${'Đã bán ' + item.salesCount}">Đã bán 0</span>
+                    </div>
+                </div>
+                <p th:if="${#lists.isEmpty(summary.topProducts)}" class="text-sm text-slate-500">Chưa có dữ liệu đơn hàng PAID.</p>
+            </section>
+
+            <!-- Low Stock Warnings -->
+            <section class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+                <h2 class="text-base font-bold text-slate-900 mb-4">Cảnh báo tồn kho thấp</h2>
+                <div class="overflow-x-auto" th:if="${!#lists.isEmpty(summary.lowStockProducts)}">
+                    <table class="w-full text-left text-xs">
+                        <thead class="text-slate-400 border-b border-slate-100">
+                        <tr>
+                            <th class="py-2">Sản phẩm</th>
+                            <th class="py-2">SKU</th>
+                            <th class="py-2 text-right">Còn lại</th>
+                            <th class="py-2 text-right">Ngưỡng</th>
+                        </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                        <tr th:each="ls : ${summary.lowStockProducts}">
+                            <td class="py-2.5 font-semibold text-slate-800">
+                                <a th:href="@{'/product/detail/' + ${ls.productId}}" th:text="${ls.name}" class="hover:text-teal-600">SP</a>
+                            </td>
+                            <td class="py-2.5 text-slate-500" th:text="${ls.sku ?: '-'}">-</td>
+                            <td class="py-2.5 text-right font-bold"
+                                th:classappend="${ls.quantity == 0} ? 'text-rose-600' : 'text-amber-600'"
+                                th:text="${ls.quantity}">0</td>
+                            <td class="py-2.5 text-right text-slate-500" th:text="${ls.minQuantity}">5</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p th:if="${#lists.isEmpty(summary.lowStockProducts)}" class="text-sm text-slate-500">Tồn kho hiện ở mức an toàn.</p>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div th:replace="~{component/footer :: footer}"></div>
+
+<script th:inline="javascript">
+    (function () {
+        const ctx = document.getElementById('revenueChart');
+        if (!ctx || typeof Chart === 'undefined') return;
+        const labels = /*[[${chartLabels}]]*/ [];
+        const revenues = /*[[${chartRevenues}]]*/ [];
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Doanh thu PAID (VND)',
+                    data: revenues,
+                    backgroundColor: 'rgba(13, 148, 136, 0.75)',
+                    borderColor: '#0D9488',
+                    borderWidth: 1,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    })();
+</script>
+</body>
+</html>

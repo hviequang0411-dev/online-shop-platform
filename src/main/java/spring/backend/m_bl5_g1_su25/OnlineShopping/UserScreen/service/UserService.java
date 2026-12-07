@@ -1,15 +1,15 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.service;
 
 import jakarta.persistence.EntityManager;
-import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.Admin.audit.service.AuditLogService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.SessionInvalidationService;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.common.cache.CacheEvictor;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.dto.response.UserResponse;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Customer;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.entity.Staff;
@@ -20,6 +20,9 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.mapper.UserMapper;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.CustomerRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.StaffRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.repository.UserRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.cache.CacheEvictor;
+
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +35,7 @@ public class UserService {
     private final EntityManager entityManager;
     private final SessionInvalidationService sessionInvalidationService;
     private final CacheEvictor cacheEvictor;
+    private final AuditLogService auditLogService;
 
     public Page<UserResponse> filterUsers(String username, Role role, UserStatus status, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
@@ -80,6 +84,7 @@ public class UserService {
             throw new RuntimeException("User not found with id: " + id);
         }
 
+        UserStatus previousStatus = user.getStatus();
         user.setStatus(status);
         if (status == UserStatus.ACTIVE) {
             user.setFailedLoginAttempts(0);
@@ -87,6 +92,10 @@ public class UserService {
         }
         entityManager.merge(user);
         cacheEvictor.userStatusChanged(id);
+        auditLogService.record("USER_STATUS_UPDATE", "USER", id,
+                Map.of("username", user.getUsername(),
+                        "fromStatus", previousStatus.name(),
+                        "toStatus", status.name()));
 
         if (status != UserStatus.ACTIVE) {
             sessionInvalidationService.expireUserSessions(id);
@@ -123,10 +132,12 @@ public class UserService {
         }
 
         cacheEvictor.userStatusChanged(id);
+        auditLogService.record("USER_ROLE_UPDATE", "USER", id,
+                Map.of("username", user.getUsername(),
+                        "fromRole", previousRole.name(),
+                        "toRole", newRole.name()));
         if (previousRole != newRole) {
             sessionInvalidationService.expireUserSessions(id);
         }
     }
-
-
 }

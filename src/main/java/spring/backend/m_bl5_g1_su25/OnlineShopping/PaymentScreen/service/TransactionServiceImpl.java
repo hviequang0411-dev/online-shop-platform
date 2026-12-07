@@ -11,19 +11,25 @@ import org.springframework.transaction.annotation.Transactional;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.AuthorizedScreen.security.CustomUserDetails;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.entity.Order;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.OrderStatus;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.enums.PaymentStatus;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.repository.OrderRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.OrderScreen.service.OrderService;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.dto.TransactionDTO;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.dto.VnPayIpnResponse;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Payment;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity.Transaction;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.TransactionStatus;
-import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.repository.PaymentRepository;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.gateway.VnPayGateway;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.repository.TransactionRepository;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.UserScreen.enums.Role;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.BusinessException;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.common.exception.ResourceNotFoundException;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.metrics.ShopMetrics;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -33,14 +39,19 @@ public class TransactionServiceImpl implements TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final OrderRepository orderRepos;
-    private final PaymentRepository paymentRepos;
+    private final OrderService orderService;
+    private final VnPayGateway vnPayGateway;
+    private final ShopMetrics shopMetrics;
 
     @Override
     @Transactional
     public Transaction create(TransactionDTO transaction) {
+        if (transaction == null || transaction.getOrderId() == null) {
+            throw new ResourceNotFoundException("Không tìm thấy thông tin đơn hàng");
+        }
         Order order = orderRepos.findByIdForUpdate(transaction.getOrderId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin đơn hàng"));
-        return saveMaskedTransaction(transaction, order, resolvePayableOrderPayment(transaction, order));
+        return saveGatewayTransaction(transaction, order, resolvePayableOrderPayment(transaction, order));
     }
 
     @Override
@@ -48,6 +59,9 @@ public class TransactionServiceImpl implements TransactionService {
     public Transaction createForUser(TransactionDTO transaction, CustomUserDetails actor) {
         if (actor == null) {
             throw new AccessDeniedException("Bạn cần đăng nhập để thanh toán");
+        }
+        if (transaction == null || transaction.getOrderId() == null) {
+            throw new ResourceNotFoundException("Không tìm thấy thông tin đơn hàng");
         }
         Order order = orderRepos.findByIdForUpdate(transaction.getOrderId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin đơn hàng"));
@@ -58,13 +72,85 @@ public class TransactionServiceImpl implements TransactionService {
         if (!isStaffOrAdmin && !isOwner) {
             throw new AccessDeniedException("Bạn không có quyền thanh toán đơn hàng này");
         }
-        return saveMaskedTransaction(transaction, order, resolvePayableOrderPayment(transaction, order));
+        return saveGatewayTransaction(transaction, order, resolvePayableOrderPayment(transaction, order));
     }
 
-    /**
-     * An order can be paid once, only while PENDING, and only with its own Payment record.
-     * The client-supplied paymentMethodId is never trusted on its own.
-     */
+    @Override
+    @Transactional
+    public VnPayIpnResponse processVnPayIpn(Map<String, String> params) {
+        if (!vnPayGateway.verifySignature(params)) {
+            shopMetrics.paymentFailed(new BusinessException("invalid_signature"));
+            return VnPayIpnResponse.of("97", "Invalid Checksum");
+        }
+
+        Integer orderId = VnPayGateway.extractOrderId(params.get("vnp_TxnRef"));
+        if (orderId == null) {
+            shopMetrics.paymentFailed(new ResourceNotFoundException("order_not_found"));
+            return VnPayIpnResponse.of("01", "Order not found");
+        }
+        Order order = orderRepos.findByIdForUpdate(orderId).orElse(null);
+        if (order == null) {
+            shopMetrics.paymentFailed(new ResourceNotFoundException("order_not_found"));
+            return VnPayIpnResponse.of("01", "Order not found");
+        }
+
+        long expectedAmount = order.getGrandTotal()
+                .multiply(BigDecimal.valueOf(100))
+                .setScale(0, RoundingMode.HALF_UP)
+                .longValue();
+        long receivedAmount;
+        try {
+            receivedAmount = Long.parseLong(params.getOrDefault("vnp_Amount", "-1"));
+        } catch (NumberFormatException ex) {
+            shopMetrics.paymentFailed(new BusinessException("invalid_amount"));
+            return VnPayIpnResponse.of("04", "Invalid Amount");
+        }
+        if (receivedAmount != expectedAmount) {
+            shopMetrics.paymentFailed(new BusinessException("invalid_amount"));
+            return VnPayIpnResponse.of("04", "Invalid Amount");
+        }
+
+        String rawTxnRef = params.getOrDefault("vnp_TxnRef", String.valueOf(orderId));
+        String vnpTxnNo = params.getOrDefault("vnp_TransactionNo", "0");
+        String gatewayTxnRef = "VNPAY:" + rawTxnRef + ":" + vnpTxnNo;
+        if (gatewayTxnRef.length() > 100) {
+            gatewayTxnRef = gatewayTxnRef.substring(0, 100);
+        }
+
+        if (transactionRepository.findByGatewayTxnRef(gatewayTxnRef).isPresent()
+                || order.getPaymentStatus() == PaymentStatus.PAID
+                || transactionRepository.existsByOrderIdAndStatus(orderId, TransactionStatus.SUCCESS)) {
+            return VnPayIpnResponse.of("02", "Order already confirmed");
+        }
+
+        if (order.getStatus() != OrderStatus.PENDING) {
+            return VnPayIpnResponse.of("02", "Order invalid state");
+        }
+
+        String responseCode = params.getOrDefault("vnp_ResponseCode", "99");
+        String txnStatus = params.getOrDefault("vnp_TransactionStatus", responseCode);
+        boolean success = "00".equals(responseCode) && "00".equals(txnStatus);
+
+        Transaction transEntity = Transaction.builder()
+                .order(order)
+                .paymentMethod(order.getPaymentMethod())
+                .amount(order.getGrandTotal())
+                .status(success ? TransactionStatus.SUCCESS : TransactionStatus.FAILED)
+                .verificationCode(UUID.randomUUID().toString())
+                .gateway("VNPAY")
+                .gatewayTxnRef(gatewayTxnRef)
+                .responseCode(responseCode)
+                .build();
+        transactionRepository.save(transEntity);
+
+        if (success) {
+            orderService.markPaid(orderId);
+        } else {
+            shopMetrics.paymentFailed(new BusinessException("gateway_declined"));
+        }
+        return VnPayIpnResponse.of("00", "Confirm Success");
+    }
+
     private Payment resolvePayableOrderPayment(TransactionDTO dto, Order order) {
         if (order.getStatus() != OrderStatus.PENDING) {
             throw new BusinessException("Chỉ có thể thanh toán đơn hàng đang chờ xử lý");
@@ -82,19 +168,16 @@ public class TransactionServiceImpl implements TransactionService {
         return payment;
     }
 
-    private Transaction saveMaskedTransaction(TransactionDTO dto, Order order, Payment payment) {
-        String digits = dto.getCardNumber() != null ? dto.getCardNumber().replaceAll("[^0-9]", "") : "";
-        String last4;
-        String brand;
-        if (digits.length() >= 4) {
-            last4 = digits.substring(digits.length() - 4);
-            brand = detectCardBrand(digits);
-        } else if (dto.getCardLast4() != null && dto.getCardLast4().matches("\\d{4}")) {
-            last4 = dto.getCardLast4();
-            brand = dto.getCardBrand() != null && !dto.getCardBrand().isBlank() ? dto.getCardBrand() : "CARD";
-        } else {
-            throw new BusinessException("Số thẻ không hợp lệ");
+    private Transaction saveGatewayTransaction(TransactionDTO dto, Order order, Payment payment) {
+        String txnRef = (dto.getGatewayTxnRef() != null && !dto.getGatewayTxnRef().isBlank())
+                ? dto.getGatewayTxnRef().trim()
+                : "TXN-" + order.getOrder_id() + "-" + UUID.randomUUID();
+        if (txnRef.length() > 100) {
+            txnRef = txnRef.substring(0, 100);
         }
+        String gateway = (dto.getGateway() != null && !dto.getGateway().isBlank())
+                ? dto.getGateway().trim()
+                : (payment.getPaymentType() != null ? payment.getPaymentType().name() : "VNPAY");
 
         Transaction transEntity = Transaction.builder()
                 .order(order)
@@ -102,28 +185,13 @@ public class TransactionServiceImpl implements TransactionService {
                 .amount(order.getGrandTotal())
                 .status(TransactionStatus.SUCCESS)
                 .verificationCode(UUID.randomUUID().toString())
-                .cardFullName(dto.getCardFullName())
-                .cardLast4(last4)
-                .cardBrand(brand)
-                .expiryMonth(dto.getExpiryMonth())
+                .gateway(gateway)
+                .gatewayTxnRef(txnRef)
+                .responseCode(dto.getResponseCode() != null ? dto.getResponseCode() : "00")
                 .build();
-        return transactionRepository.save(transEntity);
-    }
-
-    private String detectCardBrand(String digits) {
-        if (digits.startsWith("4")) {
-            return "VISA";
-        }
-        if (digits.matches("^5[1-5].*") || digits.matches("^2(2[2-9][1-9]|2[3-9]\\d|[3-6]\\d\\d|7[01]\\d|720).*")) {
-            return "MASTERCARD";
-        }
-        if (digits.startsWith("35")) {
-            return "JCB";
-        }
-        if (digits.startsWith("34") || digits.startsWith("37")) {
-            return "AMEX";
-        }
-        return "OTHER";
+        Transaction saved = transactionRepository.save(transEntity);
+        orderService.markPaid(order.getOrder_id());
+        return saved;
     }
 
     @Override
@@ -149,26 +217,5 @@ public class TransactionServiceImpl implements TransactionService {
                 .findLatestByOrderIdAndStatus(orderId, TransactionStatus.SUCCESS, PageRequest.of(0, 1))
                 .stream()
                 .findFirst();
-    }
-
-    @Override
-    public Optional<Transaction> findLatestByUserId(Integer userId) {
-        return transactionRepository
-                .findLatestByUserId(userId, PageRequest.of(0, 1))
-                .stream()
-                .findFirst();
-    }
-
-    @Override
-    public Optional<Transaction> findLatestByUserIdAndCardLast4(Integer userId, String cardLast4) {
-        return transactionRepository
-                .findLatestByUserIdAndCardLast4(userId, cardLast4, PageRequest.of(0, 1))
-                .stream()
-                .findFirst();
-    }
-
-    @Override
-    public List<String> findCardLast4sByUserId(Integer userId) {
-        return transactionRepository.findCardLast4s(userId);
     }
 }

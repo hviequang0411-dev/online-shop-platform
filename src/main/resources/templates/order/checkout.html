@@ -51,6 +51,8 @@
         <div th:if="${error}" class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium" th:text="${error}"></div>
 
         <form th:action="@{/checkout/create}" method="post" id="checkoutForm">
+            <input type="hidden" name="idempotencyKey" th:value="${idempotencyKey}" />
+            <input th:each="cid : ${selectedCartItemIds}" type="hidden" name="cartItemIds" th:value="${cid}" />
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 
                 <!-- Left: Shipping & Payment forms (8 cols) -->
@@ -69,36 +71,65 @@
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                            <!-- Saved Addresses Selector -->
+                            <div class="sm:col-span-2 space-y-2" th:if="${savedAddresses != null and !#lists.isEmpty(savedAddresses)}">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-slate-700 uppercase tracking-wider">Chọn địa chỉ đã lưu</span>
+                                    <a th:href="@{/profile/addresses}" class="text-teal-600 hover:underline font-semibold">Quản lý sổ địa chỉ</a>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <label th:each="addr : ${savedAddresses}"
+                                           class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-teal-500 cursor-pointer">
+                                        <input type="radio" name="addressId" th:value="${addr.user_address_id}"
+                                               th:checked="${defaultAddress != null and addr.user_address_id == defaultAddress.user_address_id}"
+                                               th:attr="data-province=${addr.ward.provinces.province_code}"
+                                               class="mt-0.5 text-teal-600 address-mode-radio"/>
+                                        <span class="text-xs leading-snug">
+                                            <strong th:text="${addr.recipientName}">Tên</strong>
+                                            <span th:if="${addr.label != null}" class="text-slate-500" th:text="${' (' + addr.label + ')'}"></span>
+                                            <span th:if="${addr.default}" class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-teal-100 text-teal-700 font-bold">Mặc định</span>
+                                            <span class="block text-slate-500" th:text="${addr.phoneNumber}">090...</span>
+                                            <span class="block text-slate-700" th:text="${addr.streetAddress + ', ' + addr.ward.name + ', ' + addr.ward.provinces.name}">Địa chỉ</span>
+                                        </span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:border-teal-500 cursor-pointer">
+                                        <input type="radio" name="addressId" value="" class="text-teal-600 address-mode-radio"/>
+                                        <span class="text-xs font-bold text-slate-700">+ Nhập địa chỉ giao hàng mới</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div id="manualAddressFields" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label for="name" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tên Người Nhận *</label>
                                 <input type="text" name="name" id="name" required placeholder="vd: Nguyễn Văn A"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
+                                       class="manual-required w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
                             </div>
 
                             <div>
                                 <label for="phone" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Số Điện Thoại *</label>
                                 <input type="tel" name="phone" id="phone" required placeholder="vd: 0987654321"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
+                                       class="manual-required w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
                             </div>
 
                             <div class="sm:col-span-2">
                                 <label for="your_email" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Địa Chỉ Email *</label>
-                                <input type="email" name="email" id="your_email" required placeholder="vd: email@example.com (để nhận hóa đơn)"
+                                <input type="email" name="email" id="your_email" placeholder="vd: email@example.com (để nhận hóa đơn)"
                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
                             </div>
 
                             <div>
                                 <label for="province" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tỉnh / Thành Phố *</label>
                                 <select id="province" name="province" required
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-teal-500">
+                                        class="manual-required w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-teal-500">
                                     <option value="">-- Đang tải tỉnh/thành... --</option>
                                 </select>
                             </div>
 
                             <div>
-                                <label for="ward" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Quận / Huyện / Xã *</label>
+                                <label for="ward" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Phường / Xã *</label>
                                 <select id="ward" name="ward" required
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-teal-500">
+                                        class="manual-required w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-teal-500">
                                     <option value="">-- Chọn Tỉnh trước --</option>
                                 </select>
                             </div>
@@ -106,7 +137,17 @@
                             <div class="sm:col-span-2">
                                 <label for="address" class="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">Số Nhà, Tên Đường Cụ Thể *</label>
                                 <input type="text" name="address" id="address" required placeholder="vd: Số 123 đường Cầu Giấy, Tòa nhà FPT"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
+                                       class="manual-required w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition-all" />
+                            </div>
+
+                            <div class="sm:col-span-2 flex flex-wrap items-center gap-3 pt-1">
+                                <label class="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
+                                    <input type="checkbox" name="saveAddress" value="true" class="rounded border-slate-300 text-teal-600"/>
+                                    <span>Lưu địa chỉ này vào sổ địa chỉ</span>
+                                </label>
+                                <input type="text" name="addressLabel" maxlength="50" placeholder="Nhãn (vd: Nhà riêng)"
+                                       class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs"/>
+                            </div>
                             </div>
                         </div>
                     </div>
@@ -123,7 +164,7 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             
                             <!-- COD -->
                             <label class="relative flex flex-col p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-teal-400 cursor-pointer transition-all has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50/40">
@@ -137,24 +178,14 @@
                                 <p class="text-[11px] text-slate-500 mt-1">Thanh toán khi nhận hàng trực tiếp từ shipper</p>
                             </label>
 
-                            <!-- Credit Card -->
-                            <label class="relative flex flex-col p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-teal-400 cursor-pointer transition-all has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50/40">
-                                <input name="paymentType" value="CREDIT_CARD" type="radio" class="sr-only" />
+                            <!-- VNPay Sandbox -->
+                            <label th:if="${vnpayEnabled}" class="relative flex flex-col p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-teal-400 cursor-pointer transition-all has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50/40">
+                                <input name="paymentType" value="VNPAY" type="radio" class="sr-only" />
                                 <div class="flex items-center justify-between mb-2">
-                                    <span class="text-xs font-bold text-slate-900">Thẻ Tín Dụng</span>
+                                    <span class="text-xs font-bold text-slate-900">VNPay (ATM / QR / Ví)</span>
                                     <span class="w-4 h-4 rounded-full border border-slate-300"></span>
                                 </div>
-                                <p class="text-[11px] text-slate-500 mt-1">Hỗ trợ Visa, MasterCard, JCB toàn cầu</p>
-                            </label>
-
-                            <!-- Debit Card -->
-                            <label class="relative flex flex-col p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-teal-400 cursor-pointer transition-all has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50/40">
-                                <input name="paymentType" value="DEBIT_CARD" type="radio" class="sr-only" />
-                                <div class="flex items-center justify-between mb-2">
-                                    <span class="text-xs font-bold text-slate-900">Thẻ ATM / Debit</span>
-                                    <span class="w-4 h-4 rounded-full border border-slate-300"></span>
-                                </div>
-                                <p class="text-[11px] text-slate-500 mt-1">Internet Banking qua cổng thanh toán</p>
+                                <p class="text-[11px] text-slate-500 mt-1">Cổng thanh toán VNPay an toàn (HMAC-SHA512)</p>
                             </label>
 
                         </div>
@@ -170,31 +201,50 @@
                             Chi Tiết Thanh Toán
                         </h3>
 
+                        <!-- Voucher Code Input -->
+                        <div class="space-y-2 pb-4 border-b border-slate-100">
+                            <label for="voucherCodeInput" class="block text-xs font-bold text-slate-700">Mã giảm giá / Voucher</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="voucherCodeInput" name="voucherCode"
+                                       th:value="${appliedVoucherCode}"
+                                       placeholder="Nhập mã (vd: AURA10)..."
+                                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 uppercase focus:bg-white focus:outline-none focus:border-teal-500" />
+                                <button type="button" id="applyVoucherBtn"
+                                        class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shrink-0 transition-colors">
+                                    Áp dụng
+                                </button>
+                            </div>
+                            <p id="voucherQuoteMessage" class="text-[11px] font-medium text-emerald-600 hidden"></p>
+                            <p th:if="${voucherWarning}" th:text="${voucherWarning}" class="text-[11px] font-medium text-amber-600"></p>
+                        </div>
+
                         <div class="space-y-3 text-xs">
                             <div class="flex items-center justify-between text-slate-600">
                                 <span>Tạm tính tiền hàng:</span>
-                                <span class="font-semibold text-slate-800" th:text="${#numbers.formatDecimal(originalPrice ?: 0, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                                <span id="summary-subtotal" class="font-semibold text-slate-800" th:text="${#numbers.formatDecimal(originalPrice ?: 0, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
                             </div>
 
                             <div class="flex items-center justify-between text-emerald-600 font-medium">
-                                <span>Giảm giá & Voucher:</span>
-                                <span th:text="'-' + ${#numbers.formatDecimal(savings ?: 0, 0, 'COMMA', 0, 'POINT')} + '₫'">-0₫</span>
+                                <span>Giảm giá &amp; Voucher:</span>
+                                <span id="summary-discount" th:text="'-' + ${#numbers.formatDecimal(savings ?: 0, 0, 'COMMA', 0, 'POINT')} + '₫'">-0₫</span>
                             </div>
 
                             <div class="flex items-center justify-between text-slate-600">
                                 <span>Thuế VAT (8%):</span>
-                                <span class="font-semibold text-slate-800" th:text="${#numbers.formatDecimal(tax ?: 0, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                                <span id="summary-tax" class="font-semibold text-slate-800" th:text="${#numbers.formatDecimal(tax ?: 0, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
                             </div>
 
                             <div class="flex items-center justify-between text-slate-600">
                                 <span>Phí vận chuyển:</span>
-                                <span class="font-bold text-teal-600">0₫ (Miễn phí)</span>
+                                <span id="summary-shipping"
+                                      th:class="${storePickup == null or storePickup.signum() == 0} ? 'font-bold text-teal-600' : 'font-semibold text-slate-800'"
+                                      th:text="${storePickup == null or storePickup.signum() == 0} ? '0₫ (Miễn phí)' : (${#numbers.formatDecimal(storePickup, 0, 'COMMA', 0, 'POINT')} + '₫')">0₫ (Miễn phí)</span>
                             </div>
 
                             <div class="pt-4 border-t border-slate-100 flex items-baseline justify-between">
                                 <span class="text-sm font-bold text-slate-900">Tổng thanh toán:</span>
                                 <div class="text-right">
-                                    <span class="text-xl font-black bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 bg-clip-text text-transparent"
+                                    <span id="summary-total" class="text-xl font-black bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 bg-clip-text text-transparent"
                                           th:text="${#numbers.formatDecimal(total ?: 0, 0, 'COMMA', 0, 'POINT')} + '₫'">
                                         0₫
                                     </span>
@@ -276,9 +326,78 @@
 
     document.getElementById("province")?.addEventListener("change", (e) => {
         loadWards(e.target.value);
+        refreshQuote();
     });
 
-    document.addEventListener("DOMContentLoaded", loadProvinces);
+    function syncAddressMode() {
+        const selected = document.querySelector('input[name="addressId"]:checked');
+        const useSaved = selected && selected.value !== '';
+        const manualBox = document.getElementById('manualAddressFields');
+        if (manualBox) {
+            manualBox.style.display = useSaved ? 'none' : '';
+            manualBox.querySelectorAll('.manual-required').forEach(el => {
+                el.required = !useSaved;
+            });
+        }
+    }
+
+    function formatVnd(amount) {
+        const num = Math.round(Number(amount || 0));
+        return num.toLocaleString('en-US') + '₫';
+    }
+
+    async function refreshQuote() {
+        const voucherEl = document.getElementById('voucherCodeInput');
+        const msgEl = document.getElementById('voucherQuoteMessage');
+        const selectedAddr = document.querySelector('input[name="addressId"]:checked');
+        const addressId = (selectedAddr && selectedAddr.value) ? selectedAddr.value : '';
+        const provinceCode = (!addressId && document.getElementById('province')?.value)
+            ? document.getElementById('province').value : '';
+        const params = new URLSearchParams();
+        if (voucherEl?.value?.trim()) params.set('voucherCode', voucherEl.value.trim());
+        if (addressId) params.set('addressId', addressId);
+        if (provinceCode) params.set('provinceCode', provinceCode);
+        document.querySelectorAll('input[name="cartItemIds"]').forEach(el => params.append('cartItemIds', el.value));
+
+        try {
+            const res = await fetch('/api/checkout/quote?' + params.toString());
+            if (!res.ok) return;
+            const q = await res.json();
+            document.getElementById('summary-subtotal').textContent = formatVnd(q.subtotal);
+            document.getElementById('summary-discount').textContent = '-' + formatVnd(q.discount);
+            document.getElementById('summary-tax').textContent = formatVnd(q.tax);
+            const shipEl = document.getElementById('summary-shipping');
+            if (Number(q.shippingFee || 0) <= 0) {
+                shipEl.textContent = '0₫ (Miễn phí)';
+                shipEl.className = 'font-bold text-teal-600';
+            } else {
+                shipEl.textContent = formatVnd(q.shippingFee);
+                shipEl.className = 'font-semibold text-slate-800';
+            }
+            document.getElementById('summary-total').textContent = formatVnd(q.grandTotal);
+            if (msgEl) {
+                if (q.message) {
+                    msgEl.textContent = q.message;
+                    msgEl.className = q.valid ? 'text-[11px] font-medium text-emerald-600' : 'text-[11px] font-medium text-rose-600';
+                } else {
+                    msgEl.className = 'hidden';
+                }
+            }
+        } catch (e) {
+            console.error('Lỗi cập nhật báo giá checkout:', e);
+        }
+    }
+
+    document.getElementById('applyVoucherBtn')?.addEventListener('click', refreshQuote);
+    document.querySelectorAll('.address-mode-radio').forEach(r => r.addEventListener('change', () => {
+        syncAddressMode();
+        refreshQuote();
+    }));
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadProvinces();
+        syncAddressMode();
+    });
 </script>
 
 </body>

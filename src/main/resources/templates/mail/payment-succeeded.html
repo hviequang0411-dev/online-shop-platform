@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body style="font-family: Arial, sans-serif; color: #1e293b; background: #f8fafc; padding: 24px;">
+<div style="max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 12px; padding: 28px; border: 1px solid #e2e8f0;">
+    <h2 style="color: #0f766e; margin-top: 0;">Thanh toán thành công cho đơn hàng #<span th:text="${event.orderId}">0</span></h2>
+    <p>Xin chào <strong th:text="${event.recipientName}">Quý khách</strong>,</p>
+    <p>Chúng tôi đã nhận được thanh toán số tiền <strong th:text="${#numbers.formatDecimal(event.amount, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</strong> qua <strong th:text="${event.gateway}">VNPAY</strong>.</p>
+</div>
+</body>
+</html>

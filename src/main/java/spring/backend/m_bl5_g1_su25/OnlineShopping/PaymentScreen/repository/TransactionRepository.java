@@ -11,9 +11,12 @@ import spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.enums.Transacti
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Integer> {
+    Optional<Transaction> findByGatewayTxnRef(String gatewayTxnRef);
+
     @Query("""
         SELECT t FROM Transaction t
         JOIN t.paymentMethod p
@@ -33,25 +36,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Intege
         ORDER BY t.createdAt DESC
     """)
     List<Transaction> findLatestByUserId(@Param("userId") Integer userId, Pageable pageable);
-
-    @Query("""
-        SELECT t FROM Transaction t
-        JOIN t.paymentMethod p
-        WHERE (:userId IS NULL OR p.user.user_id = :userId)
-          AND t.cardLast4 = :cardLast4
-        ORDER BY t.createdAt DESC
-    """)
-    List<Transaction> findLatestByUserIdAndCardLast4(@Param("userId") Integer userId,
-                                                     @Param("cardLast4") String cardLast4,
-                                                     Pageable pageable);
-
-    @Query("""
-        SELECT DISTINCT t.cardLast4 FROM Transaction t
-        JOIN t.paymentMethod p
-        WHERE (:userId IS NULL OR p.user.user_id = :userId)
-          AND t.cardLast4 IS NOT NULL
-    """)
-    List<String> findCardLast4s(@Param("userId") Integer userId);
 
     @Query("""
         SELECT t FROM Transaction t

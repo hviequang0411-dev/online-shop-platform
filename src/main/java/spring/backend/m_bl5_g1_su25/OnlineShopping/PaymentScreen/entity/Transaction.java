@@ -1,7 +1,6 @@
 package spring.backend.m_bl5_g1_su25.OnlineShopping.PaymentScreen.entity;
 
 import jakarta.persistence.*;
-
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.CreationTimestamp;
@@ -17,7 +16,7 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@FieldDefaults(level= AccessLevel.PRIVATE)
+@FieldDefaults(level = AccessLevel.PRIVATE)
 @Table(name = "`transaction`")
 public class Transaction {
     @Id
@@ -32,7 +31,7 @@ public class Transaction {
     @JoinColumn(name = "payment_id")
     Payment paymentMethod;
 
-    @Column(precision = 18, scale = 2)  // amount of money
+    @Column(precision = 18, scale = 2)
     BigDecimal amount;
 
     @Builder.Default
@@ -43,16 +42,23 @@ public class Transaction {
     @Column(length = 255)
     String verificationCode;
 
-    @Column(length = 255)
-    String cardFullName;
+    // Nullable legacy masked card metadata retained for historical transaction display only.
     @Column(name = "card_last4", length = 4)
     String cardLast4;
+
     @Column(name = "card_brand", length = 30)
     String cardBrand;
-    @Column(length = 255)
-    String expiryMonth;
+
+    @Column(name = "gateway", length = 30)
+    String gateway;
+
+    @Column(name = "gateway_txn_ref", length = 100, unique = true)
+    String gatewayTxnRef;
+
+    @Column(name = "response_code", length = 20)
+    String responseCode;
 
     @CreationTimestamp
-    @Column(nullable = false,updatable = false)
+    @Column(nullable = false, updatable = false)
     LocalDateTime createdAt;
 }

@@ -6,6 +6,7 @@ import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import spring.backend.m_bl5_g1_su25.OnlineShopping.ProductScreen.enums.Status;
+import spring.backend.m_bl5_g1_su25.OnlineShopping.common.text.VietnameseTextUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -18,7 +19,8 @@ import java.util.Set;
 @Entity
 @Table(name = "Product")
 @EntityListeners(CatalogCacheListener.class)
-@Getter @Setter
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class Product {
@@ -29,8 +31,14 @@ public class Product {
     @Column(nullable = false, length = 255)
     String name;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, columnDefinition = "TEXT")
     String description;
+
+    @Column(length = 255)
+    String slug;
+
+    @Column(name = "search_text", columnDefinition = "TEXT")
+    String searchText;
 
     @Column(length = 255)
     String instruc;
@@ -73,11 +81,7 @@ public class Product {
     LocalDateTime updatedAt;
 
     @ManyToMany
-    @JoinTable(
-            name = "product_category",
-            joinColumns = @JoinColumn(name = "product_id"),
-            inverseJoinColumns = @JoinColumn(name = "category_id")
-    )
+    @JoinTable(name = "product_category", joinColumns = @JoinColumn(name = "product_id"), inverseJoinColumns = @JoinColumn(name = "category_id"))
     private Set<Category> categories = new HashSet<>();
 
     @Column(nullable = false, precision = 18, scale = 2)
@@ -100,6 +104,9 @@ public class Product {
 
     int soldCount;
 
+    @Column(name = "weight_grams", nullable = false)
+    Integer weightGrams = 500;
+
     @Version
     @Column(nullable = false)
     Long version = 0L;
@@ -107,8 +114,16 @@ public class Product {
     @Transient
     private Map<String, String> additionalProperties = new HashMap<>();
 
+    @PrePersist
+    @PreUpdate
+    void syncSlugAndSearchText() {
+        slug = VietnameseTextUtils.toSlug(name);
+        searchText = VietnameseTextUtils.buildSearchText(name, brand, description);
+    }
+
     /**
-     * The price the customer pays and every page shows: the sale price when it is a real reduction,
+     * The price the customer pays and every page shows: the sale price when it is a
+     * real reduction,
      * otherwise the list price.
      */
     public BigDecimal getEffectivePrice() {
@@ -120,6 +135,10 @@ public class Product {
 
     public boolean isOnSale() {
         return getEffectivePrice() != null && price != null && getEffectivePrice().compareTo(price) < 0;
+    }
+
+    public int getWeightGramsOrDefault() {
+        return (weightGrams != null && weightGrams > 0) ? weightGrams : 500;
     }
 
     public void setAdditionalProperty(String key, String value) {

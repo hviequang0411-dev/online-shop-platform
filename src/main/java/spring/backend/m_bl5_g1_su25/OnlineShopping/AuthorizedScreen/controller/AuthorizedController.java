@@ -42,6 +42,9 @@ public class AuthorizedController {
                             @RequestParam(value = "disabled", required = false) String disabled,
                             @RequestParam(value = "expired", required = false) String expired,
                             @RequestParam(value = "rateLimited", required = false) String rateLimited,
+                            @RequestParam(value = "registered", required = false) String registered,
+                            @RequestParam(value = "verified", required = false) String verified,
+                            @RequestParam(value = "verifyError", required = false) String verifyError,
                             Model model) {
         model.addAttribute("SignInRequest", new SignInRequest());
         if (rateLimited != null) {
@@ -49,13 +52,42 @@ public class AuthorizedController {
         } else if (locked != null) {
             model.addAttribute("error", "Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.");
         } else if (disabled != null) {
-            model.addAttribute("error", "Tài khoản không được phép hoạt động hoặc đã bị khóa.");
+            model.addAttribute("error", "Tài khoản chưa xác thực email hoặc đã bị khóa.");
         } else if (expired != null) {
             model.addAttribute("error", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+        } else if (verifyError != null) {
+            model.addAttribute("error", "Liên kết xác thực email không hợp lệ hoặc đã hết hạn.");
         } else if (error != null) {
             model.addAttribute("error", "Tài khoản hoặc mật khẩu không đúng");
         }
+        if (registered != null) {
+            model.addAttribute("successMessage",
+                    "Đăng ký thành công! Vui lòng kiểm tra email để xác thực tài khoản trước khi đăng nhập.");
+        } else if (verified != null) {
+            model.addAttribute("successMessage",
+                    "Xác thực email thành công! Bạn có thể đăng nhập ngay bây giờ.");
+        }
         return "/authority/signin";
+    }
+
+    @GetMapping("/authority/verify-email")
+    public String verifyEmail(@RequestParam("token") String token) {
+        if (authorizedService.verifyEmailToken(token)) {
+            return "redirect:/authority/signin?verified";
+        }
+        return "redirect:/authority/signin?verifyError";
+    }
+
+    @PostMapping("/authority/resend-verification")
+    public String resendVerification(@RequestParam("email") String email, RedirectAttributes redirectAttributes) {
+        try {
+            authorizedService.resendVerificationEmail(email);
+        } catch (Exception ignored) {
+            // Keep response neutral to prevent account enumeration
+        }
+        redirectAttributes.addFlashAttribute("successMessage",
+                "Nếu email đang chờ xác thực, chúng tôi đã gửi lại liên kết kích hoạt tài khoản.");
+        return "redirect:/authority/signin";
     }
 
     @GetMapping("/authority/forgot-password")
@@ -81,6 +113,7 @@ public class AuthorizedController {
             "Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu đã được gửi. Vui lòng kiểm tra hộp thư của bạn.");
         return "redirect:/authority/signin";
     }
+
     @GetMapping("/authority/reset-password")
     public String showResetPasswordForm(@RequestParam("token") String token, Model model) {
         if (!authorizedService.isValidToken(token)) {
@@ -114,7 +147,7 @@ public class AuthorizedController {
                     "Đặt lại mật khẩu thành công! Vui lòng đăng nhập với mật khẩu mới.");
                 return "redirect:/authority/signin";
             } else {
-                model.addAttribute("error", "Liên kết đặt lại mật kh��u không hợp lệ hoặc đã hết hạn");
+                model.addAttribute("error", "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn");
                 return "/authority/reset-password";
             }
         } catch (Exception e) {
@@ -125,7 +158,7 @@ public class AuthorizedController {
 
     @PostMapping("/authority/signup")
     public String signUp(@ModelAttribute SignUpRequest SignUprequest, Model model) {
-        try{
+        try {
             if (SignUprequest.getUsername() == null || SignUprequest.getUsername().trim().isEmpty()) {
                 model.addAttribute("error", "Tên đăng nhập không được để trống");
                 model.addAttribute("SignUprequest", SignUprequest);
@@ -144,7 +177,7 @@ public class AuthorizedController {
                 return "authority/signup";
             }
 
-            SignUprequest.setUsername(SignUprequest.getUsername().trim());//xóa khoảng trắng
+            SignUprequest.setUsername(SignUprequest.getUsername().trim());
 
             if (authorizedService.findUserByUsername(SignUprequest.getUsername()) != null) {
                 model.addAttribute("error", "Tên đăng nhập đã tồn tại. Vui lòng chọn tên đăng nhập khác.");
@@ -153,7 +186,7 @@ public class AuthorizedController {
             }
 
             authorizedService.signUp(SignUprequest);
-            return "redirect:/authority/signin?success";
+            return "redirect:/authority/signin?registered";
         } catch (Exception e) {
             model.addAttribute("error", "Đăng ký không thành công: " + e.getMessage());
             model.addAttribute("SignUprequest", SignUprequest);

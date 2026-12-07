@@ -13,9 +13,7 @@ public class TransactionDTO {
     Integer orderId;
     Integer paymentMethodId;
     BigDecimal amount;
-    String cardFullName;
-    String cardNumber;
-    String cardLast4;
-    String cardBrand;
-    String expiryMonth;
+    String gateway;
+    String gatewayTxnRef;
+    String responseCode;
 }

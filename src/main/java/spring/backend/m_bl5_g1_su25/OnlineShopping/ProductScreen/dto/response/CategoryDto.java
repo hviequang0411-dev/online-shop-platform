@@ -11,12 +11,18 @@ import java.io.Serializable;
 public class CategoryDto implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 
     Integer category_id;
     String name;
+    Integer parentId;
+    String slug;
 
     public static CategoryDto from(Category category) {
-        return new CategoryDto(category.getCategory_id(), category.getName());
+        return new CategoryDto(
+                category.getCategory_id(),
+                category.getName(),
+                category.getParentId(),
+                category.getSlug());
     }
 }

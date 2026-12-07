@@ -111,6 +111,7 @@ app:
       productDetail: ${CACHE_TTL_PRODUCT_DETAIL:10m}
       homePage: ${CACHE_TTL_HOME_PAGE:5m}
       userStatus: ${CACHE_TTL_USER_STATUS:30s}
+      adminDashboard: ${CACHE_TTL_ADMIN_DASHBOARD:60s}
   actuator:
     # Optional HTTP Basic account (granted ROLE_ADMIN on /actuator/** only) for Prometheus scraping.
     # Leave empty to allow only ADMIN users of the application.
@@ -122,6 +123,7 @@ app:
       store: ${RATE_LIMIT_STORE:redis}
       signin-per-minute: ${RATE_LIMIT_SIGNIN_PER_MINUTE:10}
       forgot-password-per-minute: ${RATE_LIMIT_FORGOT_PASSWORD_PER_MINUTE:5}
+      resend-verification-per-minute: ${RATE_LIMIT_RESEND_VERIFICATION_PER_MINUTE:5}
     login:
       max-attempts: ${LOGIN_MAX_ATTEMPTS:5}
       lock-duration-minutes: ${LOGIN_LOCK_DURATION_MINUTES:15}
@@ -137,3 +139,28 @@ app:
       access-key: ${S3_ACCESS_KEY:}
       secret-key: ${S3_SECRET_KEY:}
       path-style-access: ${S3_PATH_STYLE_ACCESS:true}
+  vnpay:
+    tmn-code: ${VNPAY_TMN_CODE:}
+    hash-secret: ${VNPAY_HASH_SECRET:}
+    pay-url: ${VNPAY_PAY_URL:}
+    return-url: ${VNPAY_RETURN_URL:}
+  orders:
+    unpaid-expire-minutes: ${ORDER_UNPAID_EXPIRE_MINUTES:30}
+    auto-cancel-cron: ${ORDER_AUTO_CANCEL_CRON:0 * * * * *}
+  outbox:
+    poll-ms: ${OUTBOX_POLL_MS:5000}
+  scheduling:
+    enabled: ${SCHEDULING_ENABLED:true}
+  shipping:
+    provider: ${SHIPPING_PROVIDER:zone}
+    warehouse-province-code: ${SHIPPING_WAREHOUSE_PROVINCE:01}
+    free-shipping-threshold: ${SHIPPING_FREE_THRESHOLD:500000}
+    intra-province-fee: ${SHIPPING_INTRA_PROVINCE_FEE:15000}
+    same-region-fee: ${SHIPPING_SAME_REGION_FEE:25000}
+    cross-region-fee: ${SHIPPING_CROSS_REGION_FEE:35000}
+    base-weight-grams: ${SHIPPING_BASE_WEIGHT_GRAMS:1000}
+    extra-per-kg-fee: ${SHIPPING_EXTRA_PER_KG_FEE:5000}
+    ghn:
+      api-url: ${GHN_API_URL:}
+      token: ${GHN_TOKEN:}
+      shop-id: ${GHN_SHOP_ID:}

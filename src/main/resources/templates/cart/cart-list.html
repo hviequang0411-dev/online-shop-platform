@@ -75,11 +75,23 @@
 
                 <!-- Items Loop -->
                 <div th:if="${cartItems != null and !#lists.isEmpty(cartItems.content)}" class="space-y-4">
+                    <div th:if="${isGuestCart == null or !isGuestCart}"
+                         class="flex items-center justify-between px-4 py-2.5 bg-white rounded-2xl border border-slate-200/80 text-xs">
+                        <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="selectAllCartItems" checked class="rounded text-teal-600 focus:ring-teal-500" />
+                            <span>Chọn tất cả sản phẩm trong trang này</span>
+                        </label>
+                    </div>
                     <div th:each="item : ${cartItems.content}"
                          class="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-teal-200 transition-all flex flex-col sm:flex-row items-center gap-4 sm:gap-6 justify-between">
                         
                         <!-- Product Thumb & Title -->
                         <div class="flex items-center gap-4 w-full sm:w-auto flex-1">
+                            <input type="checkbox" checked
+                                   th:if="${(isGuestCart == null or !isGuestCart) and item.cart_item_id != null}"
+                                   th:value="${item.cart_item_id}"
+                                   th:attr="data-line-total=${item.product.effectivePrice * item.quantity}"
+                                   class="cart-select-item rounded text-teal-600 focus:ring-teal-500 shrink-0" />
                             <a th:href="@{'/product/detailproduct/' + ${item.product.product_id}}"
                                class="w-20 h-20 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
                                 <img th:src="${item.product.imageUrl}"
@@ -191,7 +203,9 @@
 
                         <div class="flex items-center justify-between text-slate-600">
                             <span>Phí vận chuyển:</span>
-                            <span class="font-bold text-teal-600">Miễn phí (Freeship)</span>
+                            <span th:if="${storePickup == null or storePickup.signum() == 0}" class="font-bold text-teal-600">Miễn phí (Freeship)</span>
+                            <span th:if="${storePickup != null and storePickup.signum() > 0}" class="font-semibold text-slate-800"
+                                  th:text="${#numbers.formatDecimal(storePickup, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
                         </div>
 
                         <div class="pt-4 border-t border-slate-100 flex items-baseline justify-between">
@@ -207,7 +221,7 @@
                     </div>
 
                     <!-- Checkout Button -->
-                    <a th:href="@{/checkout}"
+                    <a id="proceedToCheckoutBtn" th:href="@{/checkout}"
                        class="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm shadow-md shadow-teal-600/25 transition-all duration-200 active:scale-98">
                         <span>Tiến Hành Đặt Hàng</span>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
@@ -226,14 +240,26 @@
                 <!-- Voucher Box -->
                 <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm space-y-3">
                     <label for="voucher" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Mã Giảm Giá / Voucher</label>
-                    <form class="flex gap-2" onsubmit="event.preventDefault(); alert('Mã ưu đãi đã được áp dụng!');">
-                        <input type="text" id="voucher" placeholder="Nhập mã (vd: AURA50)..."
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500" />
+                    <form th:action="@{/cart/voucher}" method="post" class="flex gap-2">
+                        <input type="hidden" name="redirectTo" value="/cart/cart-list" />
+                        <input type="text" id="voucher" name="voucherCode" th:value="${appliedVoucherCode}"
+                               placeholder="Nhập mã (vd: AURA10)..."
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-teal-500 uppercase" />
                         <button type="submit"
                                 class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shrink-0 transition-colors">
                             Áp dụng
                         </button>
                     </form>
+                    <form th:if="${appliedVoucherCode != null}" th:action="@{/cart/voucher}" method="post">
+                        <input type="hidden" name="action" value="clear" />
+                        <input type="hidden" name="redirectTo" value="/cart/cart-list" />
+                        <button type="submit" class="text-[11px] font-semibold text-rose-600 hover:underline">
+                            Bỏ mã <span th:text="${appliedVoucherCode}"></span>
+                        </button>
+                    </form>
+                    <p th:if="${voucherSuccess}" th:text="${voucherSuccess}" class="text-xs font-medium text-emerald-600"></p>
+                    <p th:if="${voucherError}" th:text="${voucherError}" class="text-xs font-medium text-rose-600"></p>
+                    <p th:if="${voucherWarning}" th:text="${voucherWarning}" class="text-xs font-medium text-amber-600"></p>
                 </div>
 
             </div>
@@ -280,6 +306,40 @@
             form.submit();
         });
     });
+
+    function syncCheckoutSelection() {
+        const boxes = Array.from(document.querySelectorAll('.cart-select-item'));
+        const checkoutBtn = document.getElementById('proceedToCheckoutBtn');
+        if (!checkoutBtn || boxes.length === 0) return;
+
+        const checked = boxes.filter(b => b.checked);
+        const selectAll = document.getElementById('selectAllCartItems');
+        if (selectAll) {
+            selectAll.checked = checked.length === boxes.length;
+        }
+        if (checked.length === 0) {
+            checkoutBtn.href = '/checkout';
+            checkoutBtn.classList.add('opacity-50', 'pointer-events-none');
+            return;
+        }
+        checkoutBtn.classList.remove('opacity-50', 'pointer-events-none');
+        if (checked.length === boxes.length) {
+            checkoutBtn.href = '/checkout';
+        } else {
+            const params = new URLSearchParams();
+            checked.forEach(b => params.append('cartItemIds', b.value));
+            checkoutBtn.href = '/checkout?' + params.toString();
+        }
+    }
+
+    document.getElementById('selectAllCartItems')?.addEventListener('change', (e) => {
+        document.querySelectorAll('.cart-select-item').forEach(b => {
+            b.checked = e.target.checked;
+        });
+        syncCheckoutSelection();
+    });
+    document.querySelectorAll('.cart-select-item').forEach(b => b.addEventListener('change', syncCheckoutSelection));
+    syncCheckoutSelection();
 </script>
 
 </body>
