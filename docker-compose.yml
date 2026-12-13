@@ -141,7 +141,7 @@ services:
     restart: unless-stopped
 
   prometheus:
-    image: prom/prometheus:v3.5.0
+    image: prom/prometheus:v3.16.0
     profiles: ["monitoring"]
     depends_on:
       - app
